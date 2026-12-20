@@ -555,4 +555,8 @@
 			[IMPROVEMENT] kleinere Optimierungen in der UI
  7.2.2		[IMPROVEMENT] Verbrauch von ElevenLabs wird angezeigt
 			[IMPROVEMENT] Plugin Installation optimiert
+ 7.2.3		[IMPROVEMENT] Unter der ElevenLabs-Modellauswahl werden Verbrauch und Kontingent angezeigt.
+			[BUGFIX] Beim Upgrade wird die Online-Prüfung pausiert und der gespeicherte Playerstatus wiederhergestellt, um einen unbeabsichtigten Wiedergabestart zu vermeiden.
+			[IMPROVEMENT] Der systemd-Timer übernimmt die Online-Prüfung. Der Minuten-Cronjob dient als Ersatz, und eine Sperre verhindert parallele Prüfungen.
+			[BUGFIX] AudioClip Call wurde von cifs auf http umgestellt
  
