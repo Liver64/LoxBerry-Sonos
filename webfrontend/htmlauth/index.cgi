@@ -1,9 +1,12 @@
 #!/usr/bin/perl -w
 # =============================================================================
 # Sonos4Lox / Sonos UI - index.cgi
+# Removed checks LB Version less v4.x.x.x.: V02.0 2026-07-21
 # Refactor InterfaceSelfCheck: V01.0 2026-06-09
 # Consolidated index.cgi: V01.0 2026-06-10 (Logik base + CSS/liquid-glass adjustments)
 # Sonos Theme Selector: V11.0 2026-06-23
+# Classic Mac system/user theme normalization: V42.0 2026-07-22
+# Soundbar Core Table Frame: V11.0 2026-06-27
 # =============================================================================
 # Copyright 2026 Oliver Lewald
 #
@@ -29,7 +32,6 @@ use LoxBerry::Log;
 use LoxBerry::Storage;
 use LoxBerry::IO;
 use LoxBerry::JSON;
-
 use CGI::Carp qw(fatalsToBrowser);
 use CGI qw/:standard/;
 use CGI ();
@@ -127,16 +129,12 @@ our $error_message     = "";
 our $vlan_hint        = 0;
 our $vlan_hint_reason = '';
 our $vlan_hint_ips    = [];
-
 # Failed manual IP validation result for template output
 our $vlan_unicast_failed      = 0;
 our $vlan_unicast_failed_text = '';
-
 # JS popup hint after an unsuccessful MULTICAST/BROADCAST scan
 our $show_unicast_scan_hint = 0;
-
 our $FORCE_UNICAST_SCAN = 0;
-
 ##########################################################################
 # Default config upgrade logic (write missing defaults once)
 ##########################################################################
@@ -167,6 +165,12 @@ if (!defined $cfg->{TTS}->{regionms}) {
     $cfg->{TTS}->{regionms} = $azureregion;
     $defaultSave = "true";
 }
+# ResponsiveVoice uses a plugin-provided fixed API key. Keep it in the
+# configuration so the VoiceEngine itself contains no credential literal.
+if (!defined $cfg->{TTS}->{responsivevoice_key} || $cfg->{TTS}->{responsivevoice_key} eq '') {
+    $cfg->{TTS}->{responsivevoice_key} = "WQAwyp72";
+    $defaultSave = "true";
+}
 if (!defined $cfg->{TTS}->{phonemute}) {
     $cfg->{TTS}->{phonemute} = "8";
     $defaultSave = "true";
@@ -186,6 +190,11 @@ if (!defined $cfg->{VARIOUS}->{cron}) {
 if (!defined $cfg->{SYSTEM}->{checkonline} || $cfg->{SYSTEM}->{checkonline} ne "true") {
 	$cfg->{SYSTEM}->{checkonline} = "true";
 	$defaultSave = "true";
+}
+if (!defined $cfg->{SYSTEM}->{httpsinterface} || $cfg->{SYSTEM}->{httpsinterface} eq '') {
+    my %expected_interfaces = s4l_expected_system_interfaces();
+    $cfg->{SYSTEM}->{httpsinterface} = $expected_interfaces{httpsinterface};
+    $defaultSave = "true";
 }
 if (!defined $cfg->{VARIOUS}->{volmax}) {
     $cfg->{VARIOUS}->{volmax} = "0";
@@ -275,24 +284,19 @@ my $sversion  = LoxBerry::System::pluginversion();
 my $lbversion = LoxBerry::System::lbversion() // '0';
 my ($lbv) = $lbversion =~ /^(\d+)/;
 $lbv //= 0;
-
 our $theme = $generalcfg->{Base}->{Theme};
 our $sonos_theme_info = s4l_get_sonos_theme_info();
-
 $cgi = CGI->new;
 $cgi->import_names('R');
 $mqttcred = LoxBerry::IO::mqtt_connectiondetails();
-
 our $s4l_wallpaper_message = "";
 our $htmlhead = s4l_build_htmlhead();
-
 #########################################################################
 # Handle AJAX requests
 #########################################################################
 our $q = $cgi->Vars;
 our $IS_AJAX_REQUEST = 0;
 our $AJAX_ACTION     = '';
-
 # ------------------------------------------------------------
 # AJAX: Validator for ICS/JSON (called via ?action=validate_ics)
 # ------------------------------------------------------------
@@ -314,7 +318,7 @@ if ($q->{action} && $q->{action} ne 'save_vlan_ip') {   # <-- nur hier ne 'save_
     $IS_AJAX_REQUEST = 1;
     $AJAX_ACTION     = $q->{action} // '';
     print "Content-type: application/json\n\n";
-	
+
     if ($AJAX_ACTION eq "soundbars") {
         print JSON::encode_json($cfg->{sonoszonen});
         exit;
@@ -367,7 +371,7 @@ if ($q->{action} && $q->{action} ne 'save_vlan_ip') {   # <-- nur hier ne 'save_
 		exit;
 	}
 	if ($AJAX_ACTION eq "getsonosversions") {
-		my $plugindb_file     = "REPLACELBHOMEDIR/data/system/plugindatabase.json";
+		my $plugindb_file     = "/opt/loxberry/data/system/plugindatabase.json";
 		my $release_cfg_url   = "https://raw.githubusercontent.com/Liver64/LoxBerry-Sonos/master/webfrontend/html/release/release.cfg";
 		my $releases_atom_url = "https://github.com/Liver64/LoxBerry-Sonos/releases.atom";
 		my $installed     = '';
@@ -550,17 +554,10 @@ $navbar{99}{Name} = "$SL{'BASIS.MENU_LOGFILES'}";
 $navbar{99}{URL}  = './index.cgi?do=logfiles';
 if ($mqttcred and $cfg->{LOXONE}->{LoxDaten} eq "true")  {
     $navbar{5}{Name} = "$SL{'BASIS.MENU_MQTT'}";
-    if ($lbv < 3) {
-        my $cfgfile = $lbhomedir . '/config/plugins/mqttgateway/mqtt.json';
-        my $json = LoxBerry::JSON->new();
-        $cfgm = $json->open(filename => $cfgfile);
-        $navbar{5}{URL} = '/admin/plugins/mqttgateway/index.cgi';
-    } else {
-        my $cfgfile = $lbhomedir . '/config/system/mqttgateway.json';
-        my $json = LoxBerry::JSON->new();
-        $cfgm = $json->open(filename => $cfgfile);
-        $navbar{5}{URL} = '/admin/system/mqtt.cgi';
-    }
+    my $cfgfile = $lbhomedir . '/config/system/mqttgateway.json';
+    my $json = LoxBerry::JSON->new();
+    $cfgm = $json->open(filename => $cfgfile);
+    $navbar{5}{URL} = '/admin/system/mqtt.cgi';
     $navbar{5}{target} = '_blank';
 }
 if ($log->loglevel() eq "7") {
@@ -573,13 +570,11 @@ if ($log->loglevel() eq "7") {
 if ((defined $cgi->param('sonos_wallpaper_upload') && $cgi->param('sonos_wallpaper_upload'))
     || (defined $cgi->param('sonos_wallpaper_reset') && $cgi->param('sonos_wallpaper_reset'))) {
     $template->param(FORMNO => 'form');
-
     # Sonos4Lox_SonosThemeSelector_V12
     # Wallpaper submit is handled before the normal settings save routine.
     # The upload controls are part of the main multipart form; this branch
     # prevents the regular settings save from running for Upload/Default only.
     s4l_handle_liquid_glass_wallpaper_upload();
-
     $sonos_theme_info = s4l_get_sonos_theme_info();
     $htmlhead = s4l_build_htmlhead();
 }
@@ -654,7 +649,6 @@ elsif ($R::do eq "logfiles") {
 }
 elsif ($R::do eq "scanning") {
     LOGTITLE "Execute scan";
-
     # Reset manual/unicast fallback state for this explicit scan request
     $vlan_hint                = 0;
     $vlan_hint_reason         = '';
@@ -663,9 +657,7 @@ elsif ($R::do eq "scanning") {
     $vlan_unicast_failed_text = '';
     $show_unicast_scan_hint   = 0;
     $FORCE_UNICAST_SCAN       = 0;
-
     scan();
-
     $template->param("SETTINGS", "1");
     form();
 }
@@ -678,7 +670,6 @@ elsif ($R::do eq "volume") {
 $error_message = "Invalid do parameter: " . ($R::do // '');
 error();
 exit;
-
 #####################################################
 # Sonos theme selector helpers
 #####################################################
@@ -691,17 +682,18 @@ sub s4l_normalize_theme_name
     $value =~ s/_/-/g;
     $value =~ s/\.css$//;
     $value =~ s/^theme-//;
-
     # SONOS_THEME_SELECTOR_V05_2026_06_21:
     # Keep native LoxBerry theme names such as "glass" instead of collapsing
     # them to "system". The saved Sonos plugin-theme value is still validated
     # later against the explicit allow-list, but the effective system theme
     # must remain detectable so the white Sonos logo is used for theme-glass.
     return 'system' if $value eq '' || $value eq 'default' || $value eq 'auto';
-    return 'classic-mac' if $value eq 'mac-classic';
+    # Canonicalize all known Classic Mac system/user theme ids so the
+    # THEMEMAC template branch is selected reliably.
+    return 'classic-mac' if $value eq 'mac-classic'
+                         || $value eq 'user-classic-mac';
     return $value;
 }
-
 sub s4l_system_theme_css_exists
 {
     my ($theme_name) = @_;
@@ -711,13 +703,11 @@ sub s4l_system_theme_css_exists
         "$lbhomedir/webfrontend/html/system/css/theme-$theme_name.css",
         "$lbhomedir/webfrontend/html/system/theme-$theme_name.css",
     );
-
     foreach my $css_file (@css_files) {
         return 1 if -e $css_file;
     }
     return 0;
 }
-
 sub s4l_can_use_plugin_liquid_glass_wallpaper
 {
     # SONOS_THEME_SELECTOR_V11_2026_06_23:
@@ -726,28 +716,22 @@ sub s4l_can_use_plugin_liquid_glass_wallpaper
     # as a real LoxBerry system theme, the system theme owns the complete
     # background handling and everything from "Wallpaper" to the right must
     # remain hidden. Classic Mac never uses the wallpaper controls either.
-    return 0 if $lbv < 4;
     return 0 if s4l_system_theme_css_exists('liquid-glass');
-
     my $effective_theme = s4l_effective_theme_lc();
     return ($effective_theme eq 'liquid-glass') ? 1 : 0;
 }
-
 sub s4l_get_sonos_theme_info
 {
     my $saved_theme = 'system';
     if (ref($cfg) eq 'HASH' && ref($cfg->{UI}) eq 'HASH') {
         $saved_theme = s4l_normalize_theme_name($cfg->{UI}->{sonostheme});
     }
-
     my %plugin_theme_allowed = (
-        'classic-mac'  => ($lbv >= 4 && !s4l_system_theme_css_exists('classic-mac')) ? 1 : 0,
-        'liquid-glass' => ($lbv >= 4 && !s4l_system_theme_css_exists('liquid-glass')) ? 1 : 0,
+        'classic-mac'  => (!s4l_system_theme_css_exists('classic-mac')) ? 1 : 0,
+        'liquid-glass' => (!s4l_system_theme_css_exists('liquid-glass')) ? 1 : 0,
     );
-
-    my $show_selector = ($lbv >= 4 && ($plugin_theme_allowed{'classic-mac'} || $plugin_theme_allowed{'liquid-glass'})) ? 1 : 0;
+    my $show_selector = ($plugin_theme_allowed{'classic-mac'} || $plugin_theme_allowed{'liquid-glass'}) ? 1 : 0;
     my $effective_theme = ($show_selector && $plugin_theme_allowed{$saved_theme}) ? $saved_theme : 'system';
-
     return {
         saved          => $saved_theme,
         effective      => $effective_theme,
@@ -755,7 +739,6 @@ sub s4l_get_sonos_theme_info
         allowed        => \%plugin_theme_allowed,
     };
 }
-
 sub s4l_validate_sonos_theme_for_save
 {
     my ($requested_theme) = @_;
@@ -765,7 +748,6 @@ sub s4l_validate_sonos_theme_for_save
     return $requested_theme if $info->{show_selector} && $info->{allowed}->{$requested_theme};
     return 'system';
 }
-
 sub s4l_effective_theme_lc
 {
     my $system_theme = s4l_normalize_theme_name($theme);
@@ -774,21 +756,17 @@ sub s4l_effective_theme_lc
     }
     return $system_theme;
 }
-
 sub s4l_render_sonos_theme_options_html
 {
     return '' if ref($sonos_theme_info) ne 'HASH';
-
     my $effective = $sonos_theme_info->{effective} // 'system';
     my @options = ({ value => 'system', label => 'System' });
-
     if ($sonos_theme_info->{allowed}->{'classic-mac'}) {
         push @options, { value => 'classic-mac', label => 'Classic Mac' };
     }
     if ($sonos_theme_info->{allowed}->{'liquid-glass'}) {
         push @options, { value => 'liquid-glass', label => 'Liquid Glass' };
     }
-
     my $html = '';
     for my $option (@options) {
         my $selected = ($option->{value} eq $effective) ? ' selected="selected"' : '';
@@ -796,7 +774,6 @@ sub s4l_render_sonos_theme_options_html
     }
     return $html;
 }
-
 sub s4l_set_sonos_theme_template_params
 {
     return if !$template || ref($sonos_theme_info) ne 'HASH';
@@ -804,21 +781,18 @@ sub s4l_set_sonos_theme_template_params
     $template->param('SONOS_THEME_OPTIONS_HTML'  => s4l_render_sonos_theme_options_html());
     $template->param('SONOS_THEME_SELECTED'      => $sonos_theme_info->{effective} // 'system');
 }
-
 sub s4l_get_liquid_glass_wallpaper_brightness
 {
     my $value = 43;
     if (ref($cfg) eq 'HASH' && ref($cfg->{UI}) eq 'HASH' && defined $cfg->{UI}->{liquid_glass_wallpaper_brightness}) {
         $value = $cfg->{UI}->{liquid_glass_wallpaper_brightness};
     }
-
     $value = 43 if $value !~ /^\d+(?:\.\d+)?$/;
     $value = int($value + 0.5);
     $value = 0 if $value < 0;
     $value = 100 if $value > 100;
     return $value;
 }
-
 sub s4l_save_liquid_glass_wallpaper_brightness
 {
     my ($value) = @_;
@@ -829,7 +803,6 @@ sub s4l_save_liquid_glass_wallpaper_brightness
     $value = 100 if $value > 100;
     $cfg->{UI}->{liquid_glass_wallpaper_brightness} = $value;
 }
-
 sub s4l_liquid_glass_wallpaper_dim_values
 {
     my $brightness = s4l_get_liquid_glass_wallpaper_brightness();
@@ -838,19 +811,15 @@ sub s4l_liquid_glass_wallpaper_dim_values
     $secondary = 0 if $secondary < 0;
     return (sprintf('%.2f', $primary), sprintf('%.2f', $secondary));
 }
-
-
 sub s4l_wallpaper_dir
 {
     return $lbpdatadir . "/themes";
 }
-
 sub s4l_custom_wallpaper_files
 {
     my $dir = s4l_wallpaper_dir();
     return map { "$dir/liquid-glass-background.$_" } qw(png jpg jpeg webp);
 }
-
 sub s4l_find_custom_wallpaper
 {
     for my $file (s4l_custom_wallpaper_files()) {
@@ -858,14 +827,12 @@ sub s4l_find_custom_wallpaper
     }
     return '';
 }
-
 sub s4l_delete_custom_wallpaper
 {
     for my $file (s4l_custom_wallpaper_files()) {
         unlink $file if -e $file;
     }
 }
-
 sub s4l_wallpaper_cache_buster
 {
     my $file = s4l_find_custom_wallpaper();
@@ -875,14 +842,10 @@ sub s4l_wallpaper_cache_buster
     my @stat = stat($file);
     return $stat[9] || time();
 }
-
 sub s4l_liquid_glass_wallpaper_style_tag
 {
-    return '' if $lbv < 4;
-
     my $url = '/plugins/' . $lbpplugindir . '/LayoutUI/themes/theme-wallpaper.cgi?v=' . s4l_wallpaper_cache_buster();
     my ($dim_primary, $dim_secondary) = s4l_liquid_glass_wallpaper_dim_values();
-
     return '<style id="s4lox-liquid-glass-wallpaper-style">' . "\n"
         . 'body.theme-liquid-glass {' . "\n"
         . '--s4lox-liquid-glass-wallpaper-dim-primary: ' . $dim_primary . ';' . "\n"
@@ -903,56 +866,44 @@ sub s4l_liquid_glass_wallpaper_style_tag
         . '}' . "\n"
         . '</style>' . "\n";
 }
-
 sub s4l_detect_wallpaper_magic
 {
     my ($file) = @_;
     return '' if !$file || !-r $file;
-
     open(my $fh, '<:raw', $file) or return '';
     read($fh, my $head, 16);
     close($fh);
-
     return 'png'  if $head =~ /^\x89PNG\r\n\x1a\n/s;
     return 'jpg'  if $head =~ /^\xff\xd8\xff/s;
     return 'webp' if $head =~ /^RIFF.{4}WEBP/s;
     return '';
 }
-
 sub s4l_handle_liquid_glass_wallpaper_upload
 {
     return if !s4l_can_use_plugin_liquid_glass_wallpaper();
-
     my $reset_requested  = defined $cgi->param('sonos_wallpaper_reset')  && $cgi->param('sonos_wallpaper_reset');
     my $upload_requested = defined $cgi->param('sonos_wallpaper_upload') && $cgi->param('sonos_wallpaper_upload');
-
     if ($reset_requested) {
         s4l_delete_custom_wallpaper();
         $s4l_wallpaper_message = 'Liquid Glass wallpaper reset to default.';
         return;
     }
-
     return if !$upload_requested;
-
     my $upload = $cgi->upload('sonos_wallpaper_file');
     if (!$upload) {
         $s4l_wallpaper_message = 'Wallpaper upload failed: no file was received by index.cgi.';
         return;
     }
-
     my $filename = $cgi->param('sonos_wallpaper_file') // '';
     my ($ext) = lc($filename) =~ /\.([a-z0-9]+)$/;
     $ext = '' if !defined $ext;
-
     if ($ext eq 'jpeg') {
         $ext = 'jpg';
     }
-
     if ($ext !~ /^(png|jpg|webp)$/) {
         $s4l_wallpaper_message = 'Wallpaper upload rejected: allowed formats are PNG, JPG and WEBP.';
         return;
     }
-
     my $max_size = 5 * 1024 * 1024;
     my $dir = s4l_wallpaper_dir();
     eval { make_path($dir) if !-d $dir; };
@@ -960,14 +911,11 @@ sub s4l_handle_liquid_glass_wallpaper_upload
         $s4l_wallpaper_message = 'Wallpaper upload failed: could not create data directory.';
         return;
     }
-
     my $tmp = "$dir/liquid-glass-background.upload";
-
     open(my $out, '>:raw', $tmp) or do {
         $s4l_wallpaper_message = 'Wallpaper upload failed: could not write uploaded file.';
         return;
     };
-
     binmode($upload);
     eval { seek($upload, 0, 0); };
     my $size = 0;
@@ -990,75 +938,79 @@ sub s4l_handle_liquid_glass_wallpaper_upload
         print {$out} $buffer;
     }
     close($out);
-
     if ($too_large) {
         unlink $tmp if -e $tmp;
         $s4l_wallpaper_message = 'Wallpaper upload rejected: maximum size is 5 MB.';
         return;
     }
-
     my $detected_ext = s4l_detect_wallpaper_magic($tmp);
     if ($size <= 0 || $detected_ext eq '') {
         unlink $tmp if -e $tmp;
         $s4l_wallpaper_message = 'Wallpaper upload rejected: invalid image file.';
         return;
     }
-
     # Use the detected image type for the stored filename. This avoids false
     # rejects when browsers/devices provide a valid image with a misleading
     # or normalized filename extension.
     $ext = $detected_ext;
     my $target = "$dir/liquid-glass-background.$ext";
-
     s4l_delete_custom_wallpaper();
     rename($tmp, $target) or do {
         unlink $tmp if -e $tmp;
         $s4l_wallpaper_message = 'Wallpaper upload failed: could not activate uploaded file.';
         return;
     };
-
     chmod 0644, $target;
     $s4l_wallpaper_message = 'Liquid Glass wallpaper uploaded successfully.';
 }
-
 sub s4l_build_htmlhead
 {
     my $head = '';
-
-    if ($lbv < 4) {
-        return '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv3.css"/>';
-    }
-
     my $effective_theme = (ref($sonos_theme_info) eq 'HASH') ? ($sonos_theme_info->{effective} // 'system') : 'system';
     if ($effective_theme eq 'classic-mac' || $effective_theme eq 'liquid-glass') {
         $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/themes/theme-'.$effective_theme.'.css?v='.$sversion.'"/>' . "\n";
         $head .= '<script>(function(){var themeClass="theme-'.$effective_theme.'";function applySonosTheme(){var body=document.body;if(!body){window.setTimeout(applySonosTheme,0);return;}Array.prototype.slice.call(body.classList).forEach(function(cls){if(/^theme-/.test(cls)){body.classList.remove(cls);}});body.classList.add(themeClass);}applySonosTheme();})();</script>' . "\n";
     }
-
     if (s4l_can_use_plugin_liquid_glass_wallpaper()) {
         $head .= s4l_liquid_glass_wallpaper_style_tag();
     }
-
-    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv4.css"/>';
-    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/liquid-glass/sonos-liquid-glass.css?v=2"/>';
-    $head .= '<script defer src="/plugins/'.$lbpplugindir.'/LayoutUI/liquid-glass/lb-liquid-glass-slider.js?v=1"></script>';
-    $head .= '<script defer src="/plugins/'.$lbpplugindir.'/LayoutUI/liquid-glass/sonos-liquid-glass-effects.js?v=1"></script>';
-    $head .= '<script defer src="/plugins/'.$lbpplugindir.'/LayoutUI/liquid-glass/sonos-liquid-glass.js?v=1"></script>';
+    my $sonos_lbv4_css_file = $lbphtmldir . '/LayoutUI/sonos.css';
+    my $sonos_lbv4_css_ver  = defined($sversion) ? $sversion : '1';
+    if (-e $sonos_lbv4_css_file) {
+        my @sonos_lbv4_css_stat = stat($sonos_lbv4_css_file);
+        if (@sonos_lbv4_css_stat && $sonos_lbv4_css_stat[9]) {
+            $sonos_lbv4_css_ver .= '-' . $sonos_lbv4_css_stat[9];
+        }
+    }
+    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos.css?v='.$sonos_lbv4_css_ver.'"/>';
     return $head;
 }
-
 #####################################################
 # Interface self-check / refresh
 #####################################################
-sub s4l_expected_system_interfaces
+sub s4l_https_webserver_port
 {
-    return (
-        httpinterface => "http://$host:$lbport/plugins/$lbpplugindir/interfacedownload",
-        smbinterface  => "smb://$lbip/plugindata/$lbpplugindir/interfacedownload",
-        cifsinterface => "x-file-cifs://$lbip/plugindata/$lbpplugindir/interfacedownload",
-    );
+    my $sslport = 443;
+    if (ref($generalcfg) eq 'HASH'
+        && ref($generalcfg->{Webserver}) eq 'HASH'
+        && defined $generalcfg->{Webserver}->{Sslport}
+        && $generalcfg->{Webserver}->{Sslport} =~ /^\d+$/
+        && $generalcfg->{Webserver}->{Sslport} > 0) {
+        $sslport = $generalcfg->{Webserver}->{Sslport};
+    }
+    return $sslport;
 }
 
+sub s4l_expected_system_interfaces
+{
+    my $sslport = s4l_https_webserver_port();
+    return (
+        httpinterface  => "http://$host:$lbport/plugins/$lbpplugindir/interfacedownload",
+        httpsinterface => "https://$host:$sslport/plugins/$lbpplugindir/interfacedownload",
+        smbinterface   => "smb://$lbip:$lbport/plugindata/$lbpplugindir/interfacedownload",
+        cifsinterface  => "x-file-cifs://$lbip/plugindata/$lbpplugindir/interfacedownload",
+    );
+}
 sub s4l_extract_interface_host
 {
     my ($value) = @_;
@@ -1068,30 +1020,25 @@ sub s4l_extract_interface_host
     }
     return '';
 }
-
 sub s4l_is_ipv4
 {
     my ($value) = @_;
     return 0 if !defined $value;
     return ($value =~ /^(?:\d{1,3}\.){3}\d{1,3}$/) ? 1 : 0;
 }
-
 sub s4l_check_system_interfaces
 {
     my ($context, $refresh) = @_;
     $context = 'Plugin GUI' if !defined $context || $context eq '';
     $refresh = 0 if !defined $refresh;
-
     my %expected = s4l_expected_system_interfaces();
-    my @keys = qw(httpinterface smbinterface cifsinterface);
-
+    my @keys = qw(httpinterface httpsinterface smbinterface cifsinterface);
     foreach my $key (@keys) {
         my $current = $cfg->{SYSTEM}->{$key} // '';
         my $wanted  = $expected{$key};
         my $current_host = s4l_extract_interface_host($current);
-
-        # Only IP based stale checks are enforced. Hostname based httpinterface
-        # values are allowed because LoxBerry may intentionally use lbhostname().
+        # Only IP based stale checks are enforced. Hostname based HTTP/HTTPS
+        # interface values are allowed because LoxBerry may intentionally use lbhostname().
         if ($current ne '' && s4l_is_ipv4($current_host) && $current_host ne $lbip) {
             LOGWARN("index.cgi: $context: SYSTEM.$key uses stale IP '$current_host', current LoxBerry IP is '$lbip'.");
             if ($refresh) {
@@ -1106,7 +1053,6 @@ sub s4l_check_system_interfaces
         }
     }
 }
-
 #####################################################
 # Form (main page renderer)
 #####################################################
@@ -1120,19 +1066,20 @@ sub form
     }
 	my $theme_lc = s4l_effective_theme_lc();
 	s4l_set_sonos_theme_template_params();
-
-	if ($lbv >= 4) {
-		$template->param("LBV4", 1);
-	}
-
-	if ($lbv >= 4 && $theme_lc =~ /glass/ && $theme_lc ne "classic-mac") {
+	$template->param("LBV4", 1);
+	if ($theme_lc =~ /glass/ && $theme_lc ne "classic-mac") {
 		$template->param("THEMEGLASS", 1);
 	}
-
-	if ($lbv >= 4 && $theme_lc eq "classic-mac") {
+	# S4LOX_THEME_LIQUID_V244:
+	# Precise switch for template-only Liquid Glass branches. THEMEGLASS remains
+	# the broad compatibility flag, while THEME_LIQUID is only true for the
+	# Liquid Glass system/user/plugin theme names.
+	if ($theme_lc eq "liquid-glass" || $theme_lc eq "user-liquid-glass") {
+		$template->param("THEME_LIQUID", 1);
+	}
+	if ($theme_lc eq "classic-mac") {
 		$template->param("THEMEMAC", 1);
 	}
-
 	if (s4l_can_use_plugin_liquid_glass_wallpaper()) {
 		$template->param("SONOS_WALLPAPER_SHOW", 1);
 		$template->param("SONOS_WALLPAPER_CUSTOM_ACTIVE", s4l_find_custom_wallpaper() ? 1 : 0);
@@ -1152,7 +1099,6 @@ sub form
     $template->param("T2S_ENGINE" => $cfg->{TTS}->{t2s_engine});
     $template->param("APIKEY"     => $cfg->{TTS}->{apikeys}->{$cfg->{TTS}->{t2s_engine}});
     $template->param("SECKEY"     => $cfg->{TTS}->{secretkeys}->{$cfg->{TTS}->{t2s_engine}});
-    $template->param("ELEVENLABSMODELL" => length($cfg->{TTS}->{elevenlabsmodell} // "") ? $cfg->{TTS}->{elevenlabsmodell} : "eleven_multilingual_v2");
     $template->param("VOICE"      => $cfg->{TTS}->{voice});
     $template->param("CODE"       => $cfg->{TTS}->{messageLang});
     $template->param("DATADIR"    => $cfg->{SYSTEM}->{path});
@@ -1191,7 +1137,6 @@ sub form
     LOGDEB "Radio Stations have been loaded.";
     $rowsradios .= "<input type='hidden' id='countradios' name='countradios' value='$countradios'>\n";
     $template->param("ROWSRADIO", $rowsradios);
-
     # ---------------------------------------------------------------
     # Manual Unicast fallback block
     # Important:
@@ -1199,21 +1144,17 @@ sub form
     # Auto Discovery must only run after clicking "Scan Player"
     # via do=scanning, or after submitting manual IPs.
     # ---------------------------------------------------------------
-
     # Build failed IP text from:
     # 1) failed manual validation in manual_unicast_ip_handler()
     # 2) optional unicast_failed hint returned by Discovery.php
     my $failed_ip_text = $vlan_unicast_failed_text // '';
-
     if ($vlan_hint_reason eq 'unicast_failed') {
         my @scan_failed_ips = ();
-
         if (ref($vlan_hint_ips) eq 'ARRAY') {
             @scan_failed_ips = @{$vlan_hint_ips};
         } elsif (defined $vlan_hint_ips && $vlan_hint_ips ne '') {
             @scan_failed_ips = ($vlan_hint_ips);
         }
-
         if (@scan_failed_ips) {
             my $scan_failed_text = join(', ', @scan_failed_ips);
             $failed_ip_text = ($failed_ip_text ne '')
@@ -1221,14 +1162,13 @@ sub form
                 : $scan_failed_text;
         }
     }
-
     $template->param(
 		VLAN_HINT                => $vlan_hint ? 1 : 0,
 		VLAN_HINT_UNICAST_FAILED => ($failed_ip_text ne '') ? 1 : 0,
 		VLAN_UNICAST_FAILED      => $failed_ip_text,
 		SHOW_UNICAST_SCAN_HINT   => $show_unicast_scan_hint ? 1 : 0,
 	);
-	
+
     # ---------------------------------------------------------------------
     # Load Sonos players / zones
     # ---------------------------------------------------------------------
@@ -1267,11 +1207,8 @@ sub form
 						  . "</a>"
 						  . "</td>\n";
 		if (-e $statusfile) {
-			my $zone_input_class = ($theme_lc eq "classic-mac")
-				? "player-zone-input"
-				: "player-zone-input player-zone-online";
-
-			$rowssonosplayer .= "<td style='height: 28px; width: 16%;'>"
+			my $zone_input_class = "player-zone-input zone-online lb-input";
+			$rowssonosplayer .= "<td style='height: 28px; width: 21%;'>"
 							  . "<input type='text' "
 							  . "class='$zone_input_class' "
 							  . "id='zone$countplayers' "
@@ -1281,9 +1218,9 @@ sub form
 							  . "value='$room'>"
 							  . "</td>\n";
 		} else {
-			$rowssonosplayer .= "<td style='height: 28px; width: 16%;'>"
+			$rowssonosplayer .= "<td style='height: 28px; width: 21%;'>"
 							  . "<input type='text' "
-							  . "class='player-zone-input' "
+							  . "class='player-zone-input lb-input' "
 							  . "id='zone$countplayers' "
 							  . "name='zone$countplayers' "
 							  . "size='40' "
@@ -1291,55 +1228,68 @@ sub form
 							  . "value='$room'>"
 							  . "</td>\n";
 		}
-		$rowssonosplayer .= "<td class='checkbox-cell'>"
-                  . "<div class='checkbox-positioner'>"
-                  . "<input type='checkbox' "
-                  . "class='chk-checked checkbox-input' "
-                  . "name='mainchk$countplayers' "
-                  . "id='mainchk$countplayers' "
-                  . "value='" . ($zone->[6] // '') . "' "
-                  . "data-role='none'>"
-                  . "</div>"
-                  . "</td>\n";
+		my $model_value = $zone->[2] // '';
+		my $ip_value    = $zone->[0] // '';
 		if (($zone->[9] // '') eq "1") {
-			$rowssonosplayer .= "<td style='height: 28px; width: 19%;'><input type='text' id='model$countplayers' name='model$countplayers' size='30' readonly='true' value='" . ($zone->[2] // '') . "'></td>\n";
 			$template->param("SWGEN", "1");
-		} else {
-			$rowssonosplayer .= "<td style='height: 28px; width: 19%;'><input type='text' id='model$countplayers' name='model$countplayers' size='30' readonly='true' value='" . ($zone->[2] // '') . "'></td>\n";
 		}
+		$rowssonosplayer .= "<td style='height: 28px; width: 16%;'>"
+						  . "<input type='text' "
+						  . "id='model$countplayers' "
+						  . "name='model$countplayers' "
+						  . "class='lb-input' "
+						  . "data-role='none' "
+						  . "size='30' "
+						  . "disabled='disabled' "
+						  . "value='$model_value'>"
+						  . "<input type='hidden' "
+						  . "name='model$countplayers' "
+						  . "value='$model_value'>"
+						  . "</td>\n";
 		if (-e $filename) {
-			$rowssonosplayer .= "<td style='height: 28px; width: 2%;'><img src='/plugins/$lbpplugindir/images/icon-" . ($zone->[7] // '') . ".png' border='0' width='50' height='50' align='middle'/></td>\n";
+			$rowssonosplayer .= "<td style='height: 28px; width: 2%;'>"
+							  . "<img src='/plugins/$lbpplugindir/images/icon-" . ($zone->[7] // '') . ".png' border='0' width='50' height='50' align='middle'/>"
+							  . "</td>\n";
 		} else {
-			$rowssonosplayer .= "<td style='height: 28px; width: 2%;'><img src='/plugins/$lbpplugindir/images/sonos_logo_sm.png' border='0' width='50' height='50' align='middle'/></td>\n";
+			$rowssonosplayer .= "<td style='height: 28px; width: 2%;'>"
+							  . "<img src='/plugins/$lbpplugindir/images/sonos_logo_sm.png' border='0' width='50' height='50' align='middle'/>"
+							  . "</td>\n";
 		}
-		$rowssonosplayer .= "<td style='height: 28px; width: 19%;'><input type='text' id='ip$countplayers' name='ip$countplayers' size='30' readonly='true' value='" . ($zone->[0] // '') . "'</td>\n";
+		$rowssonosplayer .= "<td style='height: 28px; width: 18%;'>"
+						  . "<input type='text' "
+						  . "id='ip$countplayers' "
+						  . "name='ip$countplayers' "
+						  . "class='lb-input' "
+						  . "data-role='none' "
+						  . "size='30' "
+						  . "disabled='disabled' "
+						  . "value='$ip_value'>"
+						  . "<input type='hidden' "
+						  . "name='ip$countplayers' "
+						  . "value='$ip_value'>"
+						  . "</td>\n";
 		my $audioclip_ok = ($zone->[11]) ? 1 : 0;
 		my $is_classic_mac = ($theme_lc eq "classic-mac") ? 1 : 0;
-
 		my $audioclip_symbol = "";
 		my $audioclip_font_size = $is_classic_mac ? "27px" : "20px";
-
 		if ($audioclip_ok) {
 			$audioclip_symbol = $is_classic_mac ? "&#9632;" : "&#128994;";
 			$audioclip_ok_count++;
 		} else {
 			$audioclip_symbol = $is_classic_mac ? "&#9634;" : "&#128308;";
 		}
-
 		$rowssonosplayer .= "<td style='height: 30px; width: 10px; text-align: center; vertical-align: middle;'>"
 						  . "<span style='font-size: $audioclip_font_size;'>$audioclip_symbol</span>"
 						  . "</td>\n";
-		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' id='t2svol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='t2svol$countplayers' value='" . ($zone->[3] // '') . "'></td>\n";
-		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' id='sonosvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='sonosvol$countplayers' value='" . ($zone->[4] // '') . "'></td>\n";
-		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' id='maxvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='maxvol$countplayers' value='" . ($zone->[5] // '') . "'></td>\n";
+		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='t2svol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='t2svol$countplayers' value='" . ($zone->[3] // '') . "'></td>\n";
+		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='sonosvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='sonosvol$countplayers' value='" . ($zone->[4] // '') . "'></td>\n";
+		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='maxvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='maxvol$countplayers' value='" . ($zone->[5] // '') . "'></td>\n";
 		my $sb_value = (($zone->[13] // '') eq "SB") ? "SB" : "NOSB";
 		$countsoundbars++ if $sb_value eq "SB";
 		my $start_time = $zone->[15] // '';
 		my $end_time   = $zone->[16] // '';
-
 		my $has_time_range = ($start_time ne '' || $end_time ne '');
 		my $outside_time_range = 0;
-
 		if ($has_time_range) {
 			if ($currtime ge $start_time && $currtime lt $end_time) {
 				$outside_time_range = 0;
@@ -1347,16 +1297,12 @@ sub form
 				$outside_time_range = 1;
 			}
 		}
-
 		my $time_cell_class = $outside_time_range
 			? "player-time-cell player-time-outside"
 			: "player-time-cell";
-
-		# LBV4: keep native browser time picker, prevent jQuery Mobile enhancement
-		# LBV3: leave unchanged, because native picker already works there
-		my $time_data_role   = ($lbv >= 4) ? " data-role='none'" : "";
-		my $time_input_class = ($lbv >= 4) ? "player-time-input lb-input" : "player-time-input";
-
+		# Keep native browser time picker, prevent jQuery Mobile enhancement
+		my $time_data_role   = " data-role='none'";
+		my $time_input_class = "player-time-input lb-input";
 		$rowssonosplayer .= "<td class='$time_cell_class'>"
 						  . "<input id='pl-start-time$countplayers' "
 						  . "class='$time_input_class' "
@@ -1365,7 +1311,6 @@ sub form
 						  . "value='$start_time'"
 						  . "$time_data_role>"
 						  . "</td>\n";
-
 		$rowssonosplayer .= "<td class='$time_cell_class'>"
 						  . "<input id='pl-end-time$countplayers' "
 						  . "class='$time_input_class' "
@@ -1400,17 +1345,18 @@ sub form
 			my $tvmonnight_val          = $sbcfg->{tvmonnight}         // 'false';
 			my $surrlevel_style         = ($tvmonsurr_val eq 'true') ? "" : "display:none;";
 			my $tvmon_master_style      = "";
-			$rowssoundbar .= "<table class='tables sb_table_compact sb_single_table' border='0' id='tblsb_$room' name='tblsb_$room'>\n";
-			$rowssoundbar .= "<tbody>\n";
-			$rowssoundbar .= "<tr class='tvmon_switch_row tvmon_master' style='$tvmon_master_style'>\n";
-			$rowssoundbar .= "<td id='soundbar_topcell_$room' colspan='13' class='sb_topcell'>\n";
-			$rowssoundbar .= "<div class='sb_topline_inner'>\n";
+			my $sb_select_data_role = " data-role='none'";
+			$rowssoundbar .= "<div class='lb-table-frame lb-table-frame-dropdowns lb-table-frame-fit lb-table-frame-mask-corners sb_table_frame'>\n";
+			$rowssoundbar .= "<table class='lb-table lb-table-compact lb-table-dropdowns-visible sb_table_compact sb_single_table' border='0' id='tblsb_$room' name='tblsb_$room'>\n";
+			$rowssoundbar .= "<thead>\n";
+			$rowssoundbar .= "<tr class='lb-table-header-row sb_topline_row tvmon_master' style='$tvmon_master_style'>\n";
+			$rowssoundbar .= "<th id='soundbar_topcell_$room' colspan='13' class='lb-table-header-cell sb_topcell' scope='colgroup'>\n";
 			$rowssoundbar .= "<div class='sb_topline_wrap'>\n";
-			$rowssoundbar .= "<label for='sbzone_$room' class='sb_topline_label' style='font-weight:bold;'>Soundbar:</label>\n";
+			$rowssoundbar .= "<label for='sbzone_$room' class='sb_topline_label'>Soundbar:</label>\n";
 			if (-e $statusfile) {
-				$rowssoundbar .= "<div class='sb_topline_input_wrap'><input type='text' id='sbzone_$room' name='sbzone_$room' readonly='true' value='$room' class='sb_topline_input sb_topline_input_online'></div>\n";
+				$rowssoundbar .= "<div class='sb_topline_input_wrap'><input type='text' id='sbzone_$room' name='sbzone_$room' readonly='true' value='$room' class='sb_topline_input zone-online lb-input' data-role='none'></div>\n";
 			} else {
-				$rowssoundbar .= "<div class='sb_topline_input_wrap'><input type='text' id='sbzone_$room' name='sbzone_$room' readonly='true' value='$room' class='sb_topline_input sb_topline_input_offline'></div>\n";
+				$rowssoundbar .= "<div class='sb_topline_input_wrap'><input type='text' id='sbzone_$room' name='sbzone_$room' readonly='true' value='$room' class='sb_topline_input lb-input' data-role='none'></div>\n";
 			}
 			$rowssoundbar .= "<div class='sb_topline_switch_wrap'>\n";
 			$rowssoundbar .= render_lb_flipswitch(
@@ -1420,111 +1366,77 @@ sub form
 				onchange => "toggleSoundbar('$room')",
 				style    => "margin:0;"
 			);
-			$rowssoundbar .= "</div>\n</div>\n</div>\n</td>\n</tr>\n";
-						my $tvmon_header_style = "";
-
-				# Use the effective Sonos theme here, not only the global LoxBerry theme.
-				# Otherwise the TV monitor header may still get the legacy green
-				# background when the plugin-local Liquid Glass theme is active.
-				if ($lbv >= 4 && ($theme_lc eq 'glass' || $theme_lc eq 'rounded-glass' || $theme_lc eq 'liquid-glass')) {
-					$tvmon_header_style = '';
-				}
-				elsif ($lbv >= 4 && $theme_lc eq 'classic-mac') {
-					$tvmon_header_style = " style='background-color:#000000;'";
-				}
-				else {
-					$tvmon_header_style = " style='background-color:#6db33f;'";
-				}
-
-				$rowssoundbar .= "<tr class='tvmon_header' id='soundbar_header_$room'$tvmon_header_style>\n";
-			$rowssoundbar .= "<th class='sb_col_switch'>$SL{'SOUNDBARS.LABEL_SPEECH'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_switch'>$SL{'SOUNDBARS.LABEL_SURROUND'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_level sb_tvsurrlevel_col_$room' style='$surrlevel_style'>SurLev</th>\n";
-			$rowssoundbar .= "<th class='sb_col_switch'>$SL{'SOUNDBARS.LABEL_SUB'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_level sb_tvsublevel_col_$room'>$SL{'SOUNDBARS.LABEL_SUB_GAIN'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_num' id='tvmtvol' name='tvmtvol'>$SL{'SOUNDBARS.LABEL_TVVOL'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_num' id='tvmttreble' name='tvmttreble'>$SL{'SOUNDBARS.LABEL_TVTREBLE'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_num' id='tvmtbass' name='tvmtbass'>$SL{'SOUNDBARS.LABEL_TVBASS'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_group'>$SL{'SOUNDBARS.LABEL_GRPZONE'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_time'>$SL{'SOUNDBARS.LABEL_FROM_TIME'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_switch sb_night_col_$room' style='$night_style'>$SL{'SOUNDBARS.LABEL_NIGHT'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_switch sb_night_col_$room' style='$night_style'>$SL{'SOUNDBARS.LABEL_SUB'}</th>\n";
-			$rowssoundbar .= "<th class='sb_col_level sb_night_col_$room sb_nightsublevel_col_$room' style='$night_style'>$SL{'SOUNDBARS.LABEL_SUB_GAIN'}</th>\n";
-			$rowssoundbar .= "</tr>\n";
-			$rowssoundbar .= "<tr class='tvmon_body' id='soundbar_row_$room'>\n";
-			$rowssoundbar .= "<td class='sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
+			$rowssoundbar .= "</div>\n</div>\n</th>\n</tr>\n";
+			$rowssoundbar .= "<tr class='lb-table-header-row tvmon_header' id='soundbar_header_$room'>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SPEECH'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SURROUND'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_tvsurrlevel_col_$room\' style='$surrlevel_style'>SurLev</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SUB'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_tvsublevel_col_$room\'>$SL{'SOUNDBARS.LABEL_SUB_GAIN'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_num\' id='tvmtvol' name='tvmtvol'>$SL{'SOUNDBARS.LABEL_TVVOL'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_num\' id='tvmttreble' name='tvmttreble'>$SL{'SOUNDBARS.LABEL_TVTREBLE'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_num\' id='tvmtbass' name='tvmtbass'>$SL{'SOUNDBARS.LABEL_TVBASS'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_group\'>$SL{'SOUNDBARS.LABEL_GRPZONE'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_time\'>$SL{'SOUNDBARS.LABEL_FROM_TIME'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch sb_night_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_NIGHT'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch sb_night_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_SUB'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_night_col_$room sb_nightsublevel_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_SUB_GAIN'}</th>\n";
+			$rowssoundbar .= "</tr>\n</thead>\n<tbody>\n";
+			$rowssoundbar .= "<tr class='lb-table-body-row tvmon_body' id='soundbar_row_$room'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
 			$rowssoundbar .= render_lb_flipswitch(id => "tvmonspeech_$room", name => "tvmonspeech_$room", value => $tvmonspeech_val);
 			$rowssoundbar .= "</div>\n</fieldset></td>\n";
-			$rowssoundbar .= "<td class='sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
 			$rowssoundbar .= render_lb_flipswitch(id => "tvmonsurr_$room", name => "tvmonsurr_$room", value => $tvmonsurr_val, onchange => "toggleSoundbarSurrLevel('$room')");
 			$rowssoundbar .= "</div>\n</fieldset></td>\n";
-			$rowssoundbar .= "<td class='sb_col_level sb_tvsurrlevel_col_$room' style='$surrlevel_style'>\n<div class='sb_select_wrap sb_select_wrap_mid_left'><fieldset style='margin:0; padding:0; border:none; width:100%;'>\n";
-			$rowssoundbar .= "<select id='tvsurrlevel_$room' name='tvsurrlevel_$room' data-mini='true' data-native-menu='true' data-role='none' style='width:100%' class='lb-select'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_level sb_tvsurrlevel_col_$room' style='$surrlevel_style'>\n<div class='sb_select_wrap sb_select_wrap_mid_left'><fieldset style='margin:0; padding:0; border:none; width:100%;'>\n";
+			$rowssoundbar .= "<select id='tvsurrlevel_$room' name='tvsurrlevel_$room' data-mini='true' data-native-menu='true'$sb_select_data_role style='width:100%' class='lb-select'>\n";
 			for my $i (-15 .. 15) { my $sel = ($i == $tvsurrlevel_val) ? " selected='selected'" : ""; $rowssoundbar .= "<option value='$i'$sel>$i</option>\n"; }
 			$rowssoundbar .= "</select></fieldset></div>\n</td>\n";
-			$rowssoundbar .= "<td class='sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
 			$rowssoundbar .= render_lb_flipswitch(id => "tvmonnightsub_$room", name => "tvmonnightsub_$room", value => $tvmonnightsub_val);
 			$rowssoundbar .= "</div>\n</fieldset></td>\n";
-			$rowssoundbar .= "<td class='sb_col_level sb_tvsublevel_col_$room'>\n<div class='sb_select_wrap sb_select_wrap_mid_left'><fieldset style='margin:0; padding:0; border:none; width:100%;'>\n";
-			$rowssoundbar .= "<select id='tvsublevel_$room' name='tvsublevel_$room' data-mini='true' data-native-menu='true' data-role='none' style='width:100%' class='lb-select'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_level sb_tvsublevel_col_$room'>\n<div class='sb_select_wrap sb_select_wrap_mid_left'><fieldset style='margin:0; padding:0; border:none; width:100%;'>\n";
+			$rowssoundbar .= "<select id='tvsublevel_$room' name='tvsublevel_$room' data-mini='true' data-native-menu='true'$sb_select_data_role style='width:100%' class='lb-select'>\n";
 			for my $i (-15 .. 15) { my $sel = ($i == $tvsublevel_val) ? " selected='selected'" : ""; $rowssoundbar .= "<option value='$i'$sel>$i</option>\n"; }
 			$rowssoundbar .= "</select></fieldset></div>\n</td>\n";
-			$rowssoundbar .= "<td class='sb_col_num'>\n<div class='sb_input_wrap'><input class='tvvol' type='text' id='tvvol_$room' size='100' data-validation-error-msg='$error_volume' name='tvvol_$room' value='" . ($sbcfg->{tvvol} // '') . "'></div>\n</td>\n";
-			$rowssoundbar .= "<td class='sb_col_num'>\n<div class='sb_input_wrap'><input class='tvtreble' type='text' id='tvtreble_$room' size='100' name='tvtreble_$room' value='" . ($sbcfg->{tvtreble} // '') . "'></div>\n</td>\n";
-			$rowssoundbar .= "<td class='sb_col_num'>\n<div class='sb_input_wrap'><input class='tvbass' type='text' id='tvbass_$room' size='100' name='tvbass_$room' value='" . ($sbcfg->{tvbass} // '') . "'></div>\n</td>\n";
-			
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvvol' type='text' id='tvvol_$room' size='100' data-validation-error-msg='$error_volume' name='tvvol_$room' value='" . ($sbcfg->{tvvol} // '') . "'></div>\n</td>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvtreble' type='text' id='tvtreble_$room' size='100' name='tvtreble_$room' value='" . ($sbcfg->{tvtreble} // '') . "'></div>\n</td>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvbass' type='text' id='tvbass_$room' size='100' name='tvbass_$room' value='" . ($sbcfg->{tvbass} // '') . "'></div>\n</td>\n";
+
 			my $tip_room = $room;
 			$tip_room =~ s/[^A-Za-z0-9_\-]/_/g;
 			my $tip_id = "tvgrpstop_tip_" . $tip_room;
 			my @saved_players = @{ (ref($sbcfg->{tvgrpstop}) eq 'ARRAY') ? $sbcfg->{tvgrpstop} : [] };
-
-			$rowssoundbar .= "<td class='sb_col_group sb_select_wrap sb_player_select_wrap'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_group sb_select_wrap sb_player_select_wrap'>\n";
 			$rowssoundbar .= "<div class='sb_player_dropdown_wrap' onmouseenter='showTooltip(\"#$tip_id\")' onmouseleave='hideTooltip(\"#$tip_id\")' onmousedown='hideTooltip(\"#$tip_id\")' onclick='hideTooltip(\"#$tip_id\")'>\n";
-			if ($lbv >= 4) {
-				$rowssoundbar .= "<details class='sb_player_details'>\n";
-				$rowssoundbar .= "<summary>$SL{'SOUNDBARS.LABEL_SELECT'}</summary>\n";
-				$rowssoundbar .= "<div class='sb_player_details_content'>\n";
-				foreach my $other_room (@all_rooms) {
-					next if $other_room eq $room;
-
-					my $checked = (grep { $_ eq $other_room } @saved_players) ? " checked='checked'" : "";
-
-					$rowssoundbar .= "<label class='sb_player_check_label'>";
-					$rowssoundbar .= "<input type='checkbox' name='tvgrpstop_$room' value='$other_room'$checked data-role='none'> ";
-					$rowssoundbar .= "$other_room";
-					$rowssoundbar .= "</label>\n";
-				}
-				$rowssoundbar .= "</div>\n";
-				$rowssoundbar .= "</details>\n";
-			} else {
-				$rowssoundbar .= "<div data-role='collapsible' data-collapsed='true' data-mini='true' style='cursor:pointer;' onmousedown='hideTooltip(\"#$tip_id\")' onclick='hideTooltip(\"#$tip_id\")'>\n";
-				$rowssoundbar .= "<h4 style='cursor:pointer;' onmousedown='hideTooltip(\"#$tip_id\")' onclick='hideTooltip(\"#$tip_id\")'>$SL{'SOUNDBARS.LABEL_SELECT'}</h4>\n";
-				foreach my $other_room (@all_rooms) {
-					next if $other_room eq $room;
-
-					my $checked = (grep { $_ eq $other_room } @saved_players) ? " checked='checked'" : "";
-
-					$rowssoundbar .= "<label style='cursor:pointer;'>";
-					$rowssoundbar .= "<input type='checkbox' name='tvgrpstop_$room' value='$other_room'$checked style='cursor:pointer;'>";
-					$rowssoundbar .= "$other_room";
-					$rowssoundbar .= "</label>\n";
-				}
-				$rowssoundbar .= "</div>\n";
+			$rowssoundbar .= "<details class='lb-multiselect lb-multiselect-list sb_player_details'>\n";
+			$rowssoundbar .= "<summary>$SL{'SOUNDBARS.LABEL_SELECT'}</summary>\n";
+			$rowssoundbar .= "<div class='lb-multiselect-menu sb_player_details_content'>\n";
+			foreach my $other_room (@all_rooms) {
+				next if $other_room eq $room;
+				my $checked = grep { $_ eq $other_room } @saved_players ? " checked='checked'" : "";
+				$rowssoundbar .= "<label class='lb-multiselect-option sb_player_check_label'>";
+				$rowssoundbar .= "<input type='checkbox' name='tvgrpstop_$room' value='$other_room'$checked data-role='none'> ";
+				$rowssoundbar .= "$other_room";
+				$rowssoundbar .= "</label>\n";
 			}
-			$rowssoundbar .= "<div id='$tip_id' style='display:none; position:absolute; left:50%; bottom:42px; transform:translateX(-50%); padding:8px 12px; border-radius:6px; z-index:9999; text-align:left;'>$SL{'SOUNDBARS.TOOLTIP_PLAYER'} '$room' $SL{'SOUNDBARS.TOOLTIP_PLAYER1'}<div style='position:absolute; left:50%; transform:translateX(-50%); bottom:-8px; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid #6db33f;'></div></div>\n";
+			$rowssoundbar .= "</div>\n";
+			$rowssoundbar .= "</details>\n";
+			$rowssoundbar .= "<div id='$tip_id' style='display:none; position:absolute; left:50%; bottom:42px; transform:translateX(-50%); padding:8px 12px; border-radius:6px; z-index:9999; text-align:left;'>$SL{'SOUNDBARS.TOOLTIP_PLAYER'} '$room' $SL{'SOUNDBARS.TOOLTIP_PLAYER1'}<div style='position:absolute; left:50%; transform:translateX(-50%); bottom:-8px; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid var(--lb-tooltip-bg, var(--lb-primary));'></div></div>\n";
 			$rowssoundbar .= "</div>\n";
 			$rowssoundbar .= "</td>\n";
-			$rowssoundbar .= "<td class='sb_col_time'>\n<div class='sb_time_wrap'><input id='fromtime_$room' class='sb_time_input lb-input' data-role='none' type='time' name='fromtime_$room' value='$fromtime_val' oninput=\"toggleNightFieldsByTime('$room')\" onchange=\"toggleNightFieldsByTime('$room')\"></div>\n</td>\n";
-			$rowssoundbar .= "<td class='sb_col_switch sb_night_col_$room' style='$night_style'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_time'>\n<div class='sb_time_wrap'><input id='fromtime_$room' class='sb_time_input lb-input' data-role='none' type='time' name='fromtime_$room' value='$fromtime_val' oninput=\"toggleNightFieldsByTime('$room')\" onchange=\"toggleNightFieldsByTime('$room')\"></div>\n</td>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch sb_night_col_$room' style='$night_style'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
 			$rowssoundbar .= render_lb_flipswitch(id => "tvmonnight_$room", name => "tvmonnight_$room", value => $tvmonnight_val);
 			$rowssoundbar .= "</div>\n</fieldset></td>\n";
-			$rowssoundbar .= "<td class='sb_col_switch sb_night_col_$room' style='$night_style'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch sb_night_col_$room' style='$night_style'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
 			$rowssoundbar .= render_lb_flipswitch(id => "tvmonnightsubn_$room", name => "tvmonnightsubn_$room", value => $tvmonnightsubn_val);
 			$rowssoundbar .= "</div>\n</fieldset></td>\n";
-			$rowssoundbar .= "<td class='sb_col_level sb_night_col_$room sb_nightsublevel_col_$room' style='$night_style'>\n<div class='sb_select_wrap sb_select_wrap_mid_right'><fieldset style='margin:0; padding:0; border:none; width:100%;'>\n";
-			$rowssoundbar .= "<select id='tvmonnightsublevel_$room' name='tvmonnightsublevel_$room' data-mini='true' data-native-menu='true' data-role='none' style='width:100%' class='lb-select'>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_level sb_night_col_$room sb_nightsublevel_col_$room' style='$night_style'>\n<div class='sb_select_wrap sb_select_wrap_mid_right'><fieldset style='margin:0; padding:0; border:none; width:100%;'>\n";
+			$rowssoundbar .= "<select id='tvmonnightsublevel_$room' name='tvmonnightsublevel_$room' data-mini='true' data-native-menu='true'$sb_select_data_role style='width:100%' class='lb-select'>\n";
 			for my $i (-15 .. 15) { my $sel = ($i == $tvmonnightsublevel_val) ? " selected='selected'" : ""; $rowssoundbar .= "<option value='$i'$sel>$i</option>\n"; }
-			$rowssoundbar .= "</select></fieldset></div>\n</td>\n</tr>\n</tbody>\n</table>\n";
+			$rowssoundbar .= "</select></fieldset></div>\n</td>\n</tr>\n</tbody>\n</table>\n</div>\n";
 		}
 	}
 	#$countplayers = 0;
@@ -1532,22 +1444,8 @@ sub form
         $rowssonosplayer .= "<tr><td colspan=10>" . $SL{'ZONES.SONOS_EMPTY_ZONES'} . "</td></tr>\n";
     }
     $rowssonosplayer .= "<input type='hidden' id='countplayers' name='countplayers' value='$countplayers'>\n";
-	my $scan_row_style = '';
-
-	if ($lbv >= 4 && ($theme_lc eq 'glass' || $theme_lc eq 'rounded-glass' || $theme_lc eq 'liquid-glass')) {
-		# Glass / Liquid Glass theme: no colored scan row background
-		$scan_row_style = '';
-	}
-	elsif ($lbv >= 4 && $theme_lc eq 'classic-mac') {
-		# Classic Mac theme: black scan row background
-		$scan_row_style = " style='background-color: #000000 !important;'";
-	}
-	else {
-		# Default / LBV3 / other themes: green scan row background
-		$scan_row_style = " style='background-color: #6db33f !important;'";
-	}
-
-	$rowssonosplayer .= "<tr$scan_row_style><td colspan='12' style='text-align: center; height: 41px;'>"
+	$rowssonosplayer .= "<tr class='lb-table-footer-row'>"
+				  . "<td colspan='12' class='lb-table-footer-cell lb-table-actions'>"
 				  . "<a onClick='discover(); return false;' "
 				  . "id='btnplayerscan' "
 				  . "href='#' "
@@ -1557,60 +1455,51 @@ sub form
 				  . "$SL{'T2S.BUTTON_SCAN'}"
 				  . "</a>"
 				  . "</td></tr>";
-
 	$template->param("ROWSSONOSPLAYER", $rowssonosplayer);
     $template->param(
         AUDIOCLIP_OK_COUNT    => $audioclip_ok_count,
         AUDIOCLIP_TOTAL_COUNT => $countplayers,
     );
-    
+
 	if ($countplayers > 0 && $audioclip_ok_count == $countplayers) {
         $template->param(AUDIOCLIP_ALL_SUPPORTED => 1);
     } else {
         $template->param(AUDIOCLIP_ALL_SUPPORTED => 0);
     }
     LOGDEB "Sonos Player list loaded. Audioclip capability: $audioclip_ok_count of $countplayers zones support Audioclip.";
-    
+
 	if ($countsoundbars < 1) {
         $rowssoundbar .= "<tr class='tvmon_extra tvmon_master' style='$tvmon_master_style'><td colspan=8>" . $SL{'ZONES.SONOS_EMPTY_SOUNDBARS'} . "</td></tr>\n";
     }
     $rowssoundbar .= "<input type='hidden' id='countsoundbars' name='countsoundbars' value='$countsoundbars'>\n";
-    
+
 	$template->param("ROWSOUNDBARS", $rowssoundbar);
     LOGDEB "Sonos soundbars have been discovered.";
-	
+
     my $mshtml = LoxBerry::Web::mslist_select_html(
 		FORMID    => 'ms',
 		SELECTED  => $jsonobj->{LOXONE}->{Loxone},
 		DATA_MINI => 1,
 		LABEL     => "",
 	);
-
-
-	# LBV4: Use native LoxBerry theme select instead of jQuery Mobile selectmenu
-	if ($lbv >= 4) {
-
-		# Add lb-select class to the generated <select>
-		if ($mshtml =~ /<select\b[^>]*\bclass=/i) {
-			$mshtml =~ s/(<select\b[^>]*\bclass=["'])([^"']*)/$1$2 lb-select/i;
-		} else {
-			$mshtml =~ s/<select\b/<select class="lb-select"/i;
-		}
-
-		# Prevent jQuery Mobile enhancement in LBV4
-		if ($mshtml =~ /<select\b[^>]*\bdata-role=/i) {
-			$mshtml =~ s/(<select\b[^>]*\bdata-role=["'])[^"']*(["'])/$1none$2/i;
-		} else {
-			$mshtml =~ s/<select\b/<select data-role="none"/i;
-		}
-
-		# Optional: data-mini is only relevant for jQuery Mobile
-		$mshtml =~ s/\sdata-mini=["'][^"']*["']//ig;
+	# Use native LoxBerry theme select instead of jQuery Mobile selectmenu
+	# Add lb-select class to the generated <select>
+	if ($mshtml =~ /<select\b[^>]*\bclass=/i) {
+		$mshtml =~ s/(<select\b[^>]*\bclass=["'])([^"']*)/$1$2 lb-select/i;
+	} else {
+		$mshtml =~ s/<select\b/<select class="lb-select"/i;
 	}
-
+	# Prevent jQuery Mobile enhancement
+	if ($mshtml =~ /<select\b[^>]*\bdata-role=/i) {
+		$mshtml =~ s/(<select\b[^>]*\bdata-role=["'])[^"']*(["'])/$1none$2/i;
+	} else {
+		$mshtml =~ s/<select\b/<select data-role="none"/i;
+	}
+	# Optional: data-mini is only relevant for jQuery Mobile
+	$mshtml =~ s/\sdata-mini=["'][^"']*["']//ig;
 	$template->param('MS', $mshtml);
-	
-	
+
+
     LOGDEB "List of available Miniserver(s) has been loaded.";
     my $dir = $lbpdatadir . '/' . $ttsfolder . '/' . $mp3folder . '/';
     my $mp3_list = '';
@@ -1661,7 +1550,6 @@ sub form
     printtemplate();
     exit;
 }
-
 #####################################################
 # Scan Sonos players / zones
 # MULTICAST/BROADCAST:
@@ -1678,29 +1566,22 @@ sub form
 sub scan
 {
     my @manual_unicast_ips = @_;
-
     LOGINF "Auto-Discovery: Scan for Sonos Zones has been executed.";
-
     my $ttl       = 0;
     my $mcast_ttl = 2;
     my $extra_args = " --force=1";
-
     if ($FORCE_UNICAST_SCAN) {
         $ttl = 0;
         $extra_args = " --force=1 --unicast-only=1";
-
         if (@manual_unicast_ips) {
             my @clean_ips;
-
             foreach my $ip (@manual_unicast_ips) {
                 next if !defined $ip;
                 $ip =~ s/^\s+|\s+$//g;
                 next if $ip eq '';
                 next if !_is_valid_ipv4($ip);
-
                 push @clean_ips, $ip;
             }
-
             if (@clean_ips) {
                 my $ip_arg = join(',', @clean_ips);
                 $extra_args .= " --unicast-ips=$ip_arg";
@@ -1711,48 +1592,34 @@ sub scan
         } else {
             LOGWARN "Auto-Discovery: UNICAST mode requested without explicit IPs.";
         }
-
         LOGINF "Auto-Discovery: Manual VLAN IP scan requested – using UNICAST-ONLY mode.";
     }
-
     my $cmd = "/usr/bin/php $lbphtmldir/$scanzonesfile --ttl=$ttl --mcast-ttl=$mcast_ttl$extra_args";
-
     LOGDEB "Auto-Discovery: Executing command: $cmd";
-
     my $response = qx($cmd);
     $response =~ s/^\s+|\s+$//g;
-
     if ($response eq "") {
         LOGWARN "Auto-Discovery: Empty response from Discovery.php. Manual Sonos IP input will be shown.";
-
         $vlan_hint        = 1;
         $vlan_hint_reason = 'empty_scan_result';
         $vlan_hint_ips    = [];
-
         # Show JS warning only after a failed MULTICAST/BROADCAST scan,
         # not after a manual UNICAST scan.
         $show_unicast_scan_hint = 1 if !$FORCE_UNICAST_SCAN;
-
         return($countplayers);
     }
-
     # No players found: empty array or empty object
     if ($response =~ /^\[\s*\]$/ || $response =~ /^\{\s*\}$/) {
         LOGINF "Auto-Discovery: No new players found. Manual Sonos IP input will be shown.";
-
         $vlan_hint        = 1;
         $vlan_hint_reason = 'no_new_players';
         $vlan_hint_ips    = [];
-
         # Show JS warning only after a failed MULTICAST/BROADCAST scan,
         # not after a manual UNICAST scan.
         $show_unicast_scan_hint = 1 if !$FORCE_UNICAST_SCAN;
-
         return($countplayers);
     }
-
     LOGOK "Auto-Discovery: JSON data received from Discovery.php.";
-
     my $newzones;
     eval { $newzones = decode_json($response); 1; } or do {
         LOGERR "Auto-Discovery: Invalid JSON from Discovery.php: $@";
@@ -1760,114 +1627,85 @@ sub scan
         error();
         return($countplayers);
     };
-
     if (ref($newzones) ne 'HASH') {
         LOGERR "Auto-Discovery: Unexpected JSON structure (not a HASH).";
         $error_message = $SL{'ERRORS.ERR_SCAN'};
         error();
         return($countplayers);
     }
-
     # ---- VLAN Hint Detection ----
     if (exists $newzones->{'__vlan_hint__'}) {
         $vlan_hint        = 1;
         $vlan_hint_reason = $newzones->{'reason'}    // 'ssdp_failed_no_static_ips';
         $vlan_hint_ips    = $newzones->{'tried_ips'} // [];
-
         LOGWARN "Auto-Discovery: VLAN hint received from Discovery.php (reason: $vlan_hint_reason).";
         LOGWARN "Auto-Discovery: SSDP discovery failed completely or unicast fallback failed.";
         LOGWARN "Auto-Discovery: Manual Sonos IP input will be shown.";
-
         # Show JS warning only after a failed MULTICAST/BROADCAST scan,
         # not after a manual UNICAST scan.
         $show_unicast_scan_hint = 1 if !$FORCE_UNICAST_SCAN;
-
         return($countplayers);
     }
-
     # ---- Normal flow: stage discovered players in memory only ----
     $cfg->{sonoszonen} = {} if ref($cfg->{sonoszonen}) ne 'HASH';
-
     my $added = 0;
-
     foreach my $room (keys %{$newzones}) {
         next if exists $cfg->{sonoszonen}->{$room};
-
         # Add player only to the current runtime config object.
         # Do NOT write s4lox_config.json here.
         # The player will be saved only when the user presses Save.
         $cfg->{sonoszonen}->{$room} = $newzones->{$room};
-
         $added++;
         LOGOK "Auto-Discovery: Player '$room' staged in UI. It will be saved only after pressing Save.";
     }
-
     if ($added > 0) {
         $vlan_hint        = 0;
         $vlan_hint_reason = '';
         $vlan_hint_ips    = [];
-
         LOGOK "Auto-Discovery: $added new player(s) staged in UI. Configuration was not written yet.";
     } else {
         $vlan_hint        = 1;
         $vlan_hint_reason = 'no_new_players';
         $vlan_hint_ips    = [];
-
         # Show JS warning only after a MULTICAST/BROADCAST scan without new players,
         # not after a manual UNICAST scan.
         $show_unicast_scan_hint = 1 if !$FORCE_UNICAST_SCAN;
-
         LOGINF "Auto-Discovery: Scan returned players, but no new player was added to the UI.";
         LOGINF "Auto-Discovery: Manual Sonos IP input will be shown.";
     }
-
     return($countplayers);
 }
-
-
 sub _is_valid_ipv4
 {
     my ($ip) = @_;
     return 0 unless defined $ip;
-
     $ip =~ s/^\s+|\s+$//g;
-
     return 0 unless $ip =~ /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-
     for my $octet ($1, $2, $3, $4) {
         return 0 if $octet < 0 || $octet > 255;
     }
-
     return 1;
 }
-
 sub validate_sonos_unicast_ip
 {
     my ($ip) = @_;
-
     $ip =~ s/^\s+|\s+$//g if defined $ip;
-
     return (0, "Invalid IPv4 format") unless _is_valid_ipv4($ip);
-
     my $url = "http://$ip:1400/info";
-
     my $ua = LWP::UserAgent->new(
         timeout      => 4,
         max_redirect => 0,
         env_proxy    => 0,
         agent        => "Sonos4Lox-Discovery/1.0",
     );
-
     my $res = $ua->get(
         $url,
         'Accept'     => 'application/json',
         'Connection' => 'close',
     );
-
     if (!$res->is_success) {
         return (0, "HTTP request failed: " . $res->status_line);
     }
-
     my $json;
     eval {
         $json = decode_json($res->decoded_content(charset => 'none'));
@@ -1875,7 +1713,6 @@ sub validate_sonos_unicast_ip
     } or do {
         return (0, "Invalid JSON response from $url");
     };
-
     if (
         ref($json) ne 'HASH'
         || ref($json->{device}) ne 'HASH'
@@ -1884,15 +1721,11 @@ sub validate_sonos_unicast_ip
     ) {
         return (0, "Response is not valid Sonos /info JSON");
     }
-
     my $rincon = $json->{device}->{id}   // '';
     my $room   = $json->{device}->{name} // '';
     my $model  = $json->{device}->{modelDisplayName} // $json->{device}->{model} // '';
-
     return (1, "OK: '$room' ($model), RINCON: $rincon");
 }
-
-
 #####################################################
 # Validate manual Sonos UNICAST IPs
 # Important:
@@ -1902,43 +1735,34 @@ sub validate_sonos_unicast_ip
 sub validate_manual_unicast_ips
 {
     my @new_ips = @_;
-
     my @valid;
     my @failed;
-
     for my $ip (@new_ips) {
         $ip =~ s/^\s+|\s+$//g;
         next if $ip eq '';
-
         my ($ok, $msg) = validate_sonos_unicast_ip($ip);
-
         if (!$ok) {
             push @failed, "$ip ($msg)";
             LOGWARN "Auto-Discovery: IP '$ip' failed validation: $msg";
             next;
         }
-
         push @valid, $ip;
         LOGOK "Auto-Discovery: IP '$ip' validated successfully: $msg";
     }
-
     if (@valid) {
         LOGOK "Auto-Discovery: Valid IP(s) for current UNICAST scan: " . join(", ", @valid);
     } else {
         LOGWARN "Auto-Discovery: No valid IPs for current UNICAST scan.";
     }
-
     if (@failed) {
         LOGWARN "Auto-Discovery: Failed IP(s): " . join(", ", @failed);
     }
-
     return {
         added  => [],
         valid  => \@valid,
         failed => \@failed,
     };
 }
-
 #####################################################
 # VLAN IP form submit handler
 # Verarbeitet den POST von action=save_vlan_ip:
@@ -1950,84 +1774,65 @@ sub validate_manual_unicast_ips
 sub manual_unicast_ip_handler
 {
     my $raw_ips = $cgi->param('vlan_ips') // $q->{vlan_ips} // $R::vlan_ips // '';
-
     LOGINF "Auto-Discovery: Raw submitted IP string: '$raw_ips'";
     LOGDEB "Auto-Discovery: Available CGI params: " . join(', ', $cgi->param);
-	
+
 	# This handler processes manual UNICAST input.
     # Do not show the MULTICAST/BROADCAST warning popup here.
     $show_unicast_scan_hint = 0;
-
     # The manual IP block should stay visible after this action unless
     # a valid scan actually adds new players successfully.
     $vlan_hint        = 1;
     $vlan_hint_reason = 'manual_unicast_input';
     $vlan_hint_ips    = [];
-
     # Comma, semicolon or whitespace separated IPs
     my @ips = grep { $_ ne '' } split /[\s,;]+/, $raw_ips;
-
     if (!@ips) {
         LOGWARN "manual_unicast_ip_handler: No IPs submitted – returning to form.";
-
         $vlan_unicast_failed      = 0;
         $vlan_unicast_failed_text = '';
-
         $navbar{1}{active} = 1;
         $template->param("SETTINGS", "1");
         form();
         return;
     }
-
     my $result = validate_manual_unicast_ips(@ips);
-
     my $added_count  = scalar @{ $result->{added}  // [] };
     my $valid_count  = scalar @{ $result->{valid}  // [] };
     my $failed_count = scalar @{ $result->{failed} // [] };
-
     LOGINF "Auto-Discovery: Validation result: $valid_count valid, $failed_count failed, $added_count newly saved.";
-
     if ($failed_count > 0) {
         $vlan_unicast_failed      = 1;
         $vlan_unicast_failed_text = join(', ', @{ $result->{failed} // [] });
-
         LOGWARN "Auto-Discovery: Failed submitted IP(s): $vlan_unicast_failed_text";
     } else {
         $vlan_unicast_failed      = 0;
         $vlan_unicast_failed_text = '';
     }
-
     if ($valid_count < 1) {
         LOGWARN "Auto-Discovery: No valid reachable Sonos IP submitted. Nothing will be saved.";
-
         $navbar{1}{active} = 1;
         $template->param("SETTINGS", "1");
         form();
         return;
     }
-
     LOGINF "Auto-Discovery: Clearing discovery cache and running UNICAST scan...";
-
     # Clear cache so Discovery.php does not return an old empty result
     unlink($cache_file) if defined $cache_file && -e $cache_file;
-
     # Run Discovery.php in unicast-only mode using vlan_static_ips from config
     $FORCE_UNICAST_SCAN = 1;
 	scan(@{ $result->{valid} // [] });
 	$FORCE_UNICAST_SCAN = 0;
-
     # If at least one submitted IP failed validation, keep the manual block visible
     # even if another valid IP was successfully scanned.
     if ($failed_count > 0) {
         $vlan_hint = 1;
     }
-
     $navbar{1}{active} = 1;
     $template->param("SETTINGS", "1");
     form();
     return;
 }
-
 #####################################################
 # Save details (options page)
 #####################################################
@@ -2044,8 +1849,6 @@ sub save_details
     $cfg->{MP3}->{volumeup} = "$R::volume";
     $cfg->{VARIOUS}->{announceradio} = "$R::announceradio";
     $cfg->{VARIOUS}->{announceradio_always} = "$R::announceradio_always";
-    $cfg->{VARIOUS}->{phonemute} = "$R::phonemute";
-    $cfg->{VARIOUS}->{phonestop} = "$R::phonestop";
     $cfg->{VARIOUS}->{volmax} = "$R::volmax";
     if ($R::follow_host ne "") {
         $cfg->{VARIOUS}->{follow_host} = "$R::follow_host";
@@ -2193,10 +1996,6 @@ sub save
     $cfg->{TTS}->{apikeys}->{$cfg->{TTS}->{t2s_engine}} = $cfg->{TTS}->{apikey};
     $cfg->{TTS}->{secretkey}      = "$R::seckey";
     $cfg->{TTS}->{secretkeys}->{$cfg->{TTS}->{t2s_engine}} = $cfg->{TTS}->{secretkey};
-    if ($cfg->{TTS}->{t2s_engine} eq "9011" && defined $R::elevenlabsmodell &&
-        $R::elevenlabsmodell =~ /\A[A-Za-z0-9_-]+\z/) {
-        $cfg->{TTS}->{elevenlabsmodell} = "$R::elevenlabsmodell";
-    }
     $cfg->{TTS}->{voice}          = "$R::voice";
     $cfg->{TTS}->{regionms}       = $azureregion;
     $cfg->{TTS}->{t2son}          = "$R::t2son";
@@ -2214,7 +2013,7 @@ sub save
     $cfg->{LOCATION}->{googletown}  = "$R::googletown";
     $cfg->{LOCATION}->{googlestreet}= "$R::googlestreet";
     $cfg->{LOCATION}->{town}        = "$R::town";
-    $cfg->{SYSTEM}->{checkonline}   = "$R::checkonline";
+    $cfg->{SYSTEM}->{checkonline}   = "true";
     $cfg->{SYSTEM}->{mp3path}       = "$R::STORAGEPATH/$ttsfolder/$mp3folder";
     $cfg->{SYSTEM}->{ttspath}       = "$R::STORAGEPATH/$ttsfolder";
     $cfg->{SYSTEM}->{path}          = "$R::STORAGEPATH";
@@ -2260,11 +2059,9 @@ sub save
     for (my $i = 1; $i <= $countplayers; $i++) {
         if (param("chkplayers$i")) {
 			my $room1 = param("zone$i") // '';
-
 			# Get the zone IP before deleting the zone from config.
 			# Prefer submitted form value, fallback to existing config.
 			my $deleted_ip = param("ip$i") // '';
-
 			if (
 				$deleted_ip eq ''
 				&& ref($cfg->{sonoszonen}) eq 'HASH'
@@ -2273,12 +2070,9 @@ sub save
 			) {
 				$deleted_ip = $cfg->{sonoszonen}->{$room1}->[0] // '';
 			}
-
 			$deleted_ip =~ s/^\s+|\s+$//g;
-
 			delete $cfg->{sonoszonen}->{$room1};
 			LOGOK "Sonos Zone '$room1' has been deleted from main config";
-
 			if (-r $lbpconfigdir . "/" . $volumeconfigfile) {
 				for (my $e = 1; $e <= $size; $e++) {
 					delete $vcfg->[$e - 1]->{Player}->{$room1};
@@ -2288,7 +2082,7 @@ sub save
 			}
 			unlink($cache_file) if defined $cache_file && -e $cache_file;
         } else {
-            my $emergecalltts = (param("mainchk$i") eq "on") ? "on" : "off";
+            my $emergecalltts = "off";
             my @player = (
                 param("ip$i"),
                 param("rincon$i"),
@@ -2368,7 +2162,6 @@ sub save
 			}
             my $zone_name = param("zone$i") // '';
             $cfg->{sonoszonen}->{$zone_name} = \@player;
-
             # If this player was discovered but not saved before,
             # add it to the Volume Profiles now.
             ensure_zone_in_volume_profiles(
@@ -2441,7 +2234,6 @@ sub save_zone
     $jsonparser->write();
     return $vcfg;
 }
-
 #####################################################
 # Ensure saved zone exists in Volume Profiles
 # Used when a newly discovered player is finally saved by the user.
@@ -2450,19 +2242,15 @@ sub save_zone
 sub ensure_zone_in_volume_profiles
 {
     my ($room, $sur, $sub) = @_;
-
     return if !defined $room || $room eq '';
     return if !-r ($lbpconfigdir . "/" . $volumeconfigfile);
     return if ref($vcfg) ne 'ARRAY';
-
     my ($surround, $subwoofer, $Subwoofer_level);
-
     if (defined $sur && $sur eq "NOSUR") {
         $surround = "na";
     } else {
         $surround = "true";
     }
-
     if (defined $sub && $sub eq "NOSUB") {
         $subwoofer       = "na";
         $Subwoofer_level = "";
@@ -2470,19 +2258,14 @@ sub ensure_zone_in_volume_profiles
         $subwoofer       = "true";
         $Subwoofer_level = "";
     }
-
     my $changed = 0;
-
     for (my $e = 1; $e <= $size; $e++) {
         next if ref($vcfg->[$e - 1]) ne 'HASH';
-
         if (ref($vcfg->[$e - 1]->{Player}) ne 'HASH') {
             $vcfg->[$e - 1]->{Player} = {};
         }
-
         # Do not overwrite existing profile data.
         next if exists $vcfg->[$e - 1]->{Player}->{$room};
-
         my @voldetails = ({
             "Bass"            => "",
             "Loudness"        => "true",
@@ -2494,18 +2277,15 @@ sub ensure_zone_in_volume_profiles
             "Treble"          => "",
             "Volume"          => "",
         });
-
         $vcfg->[$e - 1]->{Player}->{$room} = \@voldetails;
         $changed = 1;
     }
-
     if ($changed) {
         $jsonparser->write();
         LOGOK "Sonos Zone '$room' has been added to Volume Profiles.";
     } else {
         LOGDEB "Sonos Zone '$room' already exists in Volume Profiles. Nothing changed.";
     }
-
     return;
 }
 #####################################################
@@ -2542,28 +2322,14 @@ sub volumes {
             . "</div>";
     };
 	my $volume_theme_lc = s4l_effective_theme_lc();
-	my $volume_is_classic_mac = ($lbv >= 4 && $volume_theme_lc eq "classic-mac") ? 1 : 0;
-	my $volume_is_liquid_glass = ($lbv >= 4 && $volume_theme_lc eq "liquid-glass") ? 1 : 0;
-
-	my $vol_profile_label_style = $volume_is_classic_mac
-		? "height:36px; width:190px; padding:4px 8px; background:transparent; color:#000000; white-space:nowrap;"
-		: "height:36px; width:190px; padding:4px 8px; background:#6dac20; color:#ffffff; white-space:nowrap;";
-
-	my $vol_profile_name_cell_style = $volume_is_classic_mac
-		? "height:36px; width:200px; max-width:200px; padding:4px 4px; background:transparent; text-align:left; white-space:nowrap;"
-		: "height:36px; width:200px; max-width:200px; padding:4px 4px; background:#6dac20; text-align:left; white-space:nowrap;";
-
-	my $vol_profile_spacer_style = $volume_is_classic_mac
-		? "height:36px; padding:4px 4px; background:transparent;"
-		: "height:36px; padding:4px 4px; background:#6dac20;";
-
-	my $vol_profile_actions_style = $volume_is_classic_mac
-		? "height:36px; padding:4px 6px; text-align:right; white-space:nowrap; background:transparent;"
-		: "height:36px; padding:4px 6px; text-align:right; white-space:nowrap; background:#6dac20;";
+	#my $vol_profile_label_style      = "height:36px; width:190px; padding:4px 8px; white-space:nowrap;";
+	#my $vol_profile_name_cell_style  = "height:36px; width:200px; max-width:200px; padding:4px 4px; text-align:left; white-space:nowrap;";
+	#my $vol_profile_spacer_style     = "height:36px; padding:4px 4px;";
+	#my $vol_profile_actions_style    = "height:36px; padding:4px 6px; text-align:right; white-space:nowrap;";
     for (my $id = 1; $id <= $last_id; $id++) {
         $countplayers = 0;
-        $rowsvolplayer .= "<table class='tables' style='width:100%; margin-top:0 !important;' id='tblvol_prof$id' name='tblvol_prof$id' border='0'>\n";
-
+		$rowsvolplayer .= "<div class='lb-table-frame lb-table-frame-dropdowns lb-table-frame-mask-corners volume-profile-table-frame'>\n";
+		$rowsvolplayer .= "<table class='lb-table sonos-volume-profile-table lb-table-dropdowns-visible' style='width:100%; margin-top:0 !important;' id='tblvol_prof$id' name='tblvol_prof$id' border='0'>\n";
 		my $profile_actions = ""
 			. "<span style='position:relative; display:inline-block; margin-right:8px;'>"
 			. "<img value='$id' id='btnload$id' name='btnload$id' class='ico-load' "
@@ -2573,13 +2339,13 @@ sub volumes {
 			. "src='/plugins/$lbpplugindir/images/musik-note.png' border='0' width='30' height='30'>"
 			. "<div id='btnload_tip_$id' "
 			. "style='display:none; position:absolute; left:50%; bottom:38px; transform:translateX(-50%); "
-			. "padding:8px 12px; border-radius:6px; z-index:9999; text-align:left;'>"
+			. "padding:8px 12px; border-radius:6px; z-index:9999; text-align:left; "
+			. "background:var(--lb-primary); color:var(--lb-btn-primary-text, #ffffff); box-shadow:0 2px 10px rgba(0,0,0,0.25);'>"
 			. "Load current values from Sonos devices"
 			. "<div style='position:absolute; left:50%; transform:translateX(-50%); bottom:-8px; width:0; height:0; "
-			. "border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid #6db33f;'></div>"
+			. "border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid var(--lb-primary);'></div>"
 			. "</div>"
 			. "</span>";
-
 		if ($last_id > 1) {
 			$profile_actions .= ""
 				. "<span style='position:relative; display:inline-block;'>"
@@ -2590,34 +2356,20 @@ sub volumes {
 				. "src='/plugins/$lbpplugindir/images/recycle-bin.png' border='0' width='30' height='30'>"
 				. "<div id='btndel_tip_$id' "
 				. "style='display:none; position:absolute; left:50%; bottom:38px; transform:translateX(-50%); "
-				. "padding:8px 12px; border-radius:6px; z-index:9999; text-align:left;'>"
+				. "padding:8px 12px; border-radius:6px; z-index:9999; text-align:left; "
+				. "background:var(--lb-primary); color:var(--lb-btn-primary-text, #ffffff); box-shadow:0 2px 10px rgba(0,0,0,0.25);'>"
 				. "Delete current Profile"
 				. "<div style='position:absolute; left:50%; transform:translateX(-50%); bottom:-8px; width:0; height:0; "
-				. "border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid #6db33f;'></div>"
+				. "border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid var(--lb-primary);'></div>"
 				. "</div>"
 				. "</span>";
 		}
-		$rowsvolplayer .= "<tr>\n";
-		$rowsvolplayer .= "<td style='$vol_profile_label_style'>"
+		$rowsvolplayer .= "<tr class='lb-table-header-row volume-profile-title-row'>\n";
+		$rowsvolplayer .= "<td class='lb-table-header-cell'>"
 						. "&nbsp;Profile #$id"
 						. "</td>\n";
-		$rowsvolplayer .= "<td colspan='3' style='$vol_profile_name_cell_style'>\n";
+		$rowsvolplayer .= "<td colspan='3' class='lb-table-header-cell'>\n";
 		my $profile_name_class = "volume-profile-name-input lb-input";
-		my $profile_name_style_extra = "";
-
-		if ($lbv >= 4 && defined $theme && lc($theme) eq "glass") {
-			$profile_name_class .= " volume-profile-name-input-glass";
-			$profile_name_style_extra =
-					  "background:#526970 !important; "
-					. "background-color:#526970 !important; "
-					. "background-image:none !important; "
-					. "color:#ffffff !important; "
-					. "-webkit-text-fill-color:#ffffff !important; "
-					. "caret-color:#ffffff !important; "
-					. "border-color:rgba(255,255,255,0.35) !important; "
-					. "box-shadow:none !important; "
-					. "text-shadow:none !important; ";
-				}
 		$rowsvolplayer .= "<input "
 						. "type='text' "
 						. "id='profile$id' "
@@ -2628,148 +2380,124 @@ sub volumes {
 						. "data-role='none' "
 						. "style='width:180px !important; min-width:180px !important; max-width:180px !important; "
 						. "height:32px !important; margin:0 !important; padding:0 10px !important; "
-						. "box-sizing:border-box !important; "
-						. "$profile_name_style_extra'>\n";
+						. "box-sizing:border-box !important;'>\n";
 		$rowsvolplayer .= "</td>\n";
-		$rowsvolplayer .= "<td colspan='4' style='$vol_profile_spacer_style'>&nbsp;</td>\n";
-		$rowsvolplayer .= "<td colspan='2' style='$vol_profile_actions_style'>"
+		$rowsvolplayer .= "<td colspan='4' class='lb-table-header-cell'>&nbsp;</td>\n";
+		$rowsvolplayer .= "<td colspan='2' class='lb-table-header-cell lb-table-actions'>"
 						. "$profile_actions"
 						. "</td>\n";
 		$rowsvolplayer .= "</tr>\n";
-
-		$rowsvolplayer .= "<tr class='volume-profile-column-header'>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-room'>&nbsp;Rooms</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-value'>V</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-value'>T</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-value'>B</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-toggle'>L</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-toggle'>SR</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-toggle'>SW</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-value'>SWL</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-check'>MA</th>\n";
-		$rowsvolplayer .= "<th class='volume-profile-header-check'>ME</th>\n";
+		$rowsvolplayer .= "<tr class='lb-table-header-row volume-profile-column-header'>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-room'>&nbsp;Rooms</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>V</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>T</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>B</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>L</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>SR</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>SW</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>SWL</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-check'>MA</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-check'>ME</th>\n";
 		$rowsvolplayer .= "</tr>\n";
-	
-        foreach my $key (sort keys %$config) {
-            $countplayers++;
-            my $zid = $countplayers . "_" . $id;
-            my $error_volume      = $SL{'T2S.ERROR_VOLUME_PLAYER'};
-            my $error_treble_bass = $SL{'VOLUME_PROFILES.ERROR_TREBLE_BASS_PLAYER'};
-            my $error_sbass       = $SL{'VOLUME_PROFILES.ERROR_SUB_LEVEL_PLAYER'};
-            my $surround_cap = $config->{$key}->[10];
-            my $sub_cap      = $config->{$key}->[8];
-            my $surround_disabled = ($surround_cap && $surround_cap eq 'NOSUR') ? 1 : 0;
-            my $sub_disabled      = ($sub_cap && $sub_cap eq 'NOSUB') ? 1 : 0;
-            my $loudness_value  = $vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Loudness}  // 'false';
-            my $surround_value  = $vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Surround}  // 'false';
-            my $subwoofer_value = $vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Subwoofer} // 'false';
-            if ($surround_value eq 'na')  { $surround_value  = 'false'; $surround_disabled = 1; }
-            if ($subwoofer_value eq 'na') { $subwoofer_value = 'false'; $sub_disabled      = 1; }
-            $rowsvolplayer .= "<tr>";
-            my $statusfile = $lbpdatadir . '/PlayerStatus/s4lox_on_' . $key . '.txt';
-            if (-e $statusfile) {
-
-			my $volume_zone_class = $volume_is_classic_mac
-				? "volume-zone-input"
-				: "volume-zone-input volume-zone-online";
-
-			my $volume_zone_style = "width:100%; box-sizing:border-box;";
-
-			if (!$volume_is_classic_mac && !$volume_is_liquid_glass) {
-				$volume_zone_style .= " "
-					. "background:#6dac20 !important; "
-					. "background-color:#6dac20 !important; "
-					. "background-image:none !important; "
-					. "color:#ffffff !important; "
-					. "-webkit-text-fill-color:#ffffff !important; "
-					. "caret-color:#ffffff !important; "
-					. "text-shadow:none !important;";
+		foreach my $key (sort keys %$config) {
+			$countplayers++;
+			my $zid = $countplayers . "_" . $id;
+			my $error_volume      = $SL{'T2S.ERROR_VOLUME_PLAYER'};
+			my $error_treble_bass = $SL{'VOLUME_PROFILES.ERROR_TREBLE_BASS_PLAYER'};
+			my $error_sbass       = $SL{'VOLUME_PROFILES.ERROR_SUB_LEVEL_PLAYER'};
+			my $surround_cap = $config->{$key}->[10];
+			my $sub_cap      = $config->{$key}->[8];
+			my $surround_disabled = ($surround_cap && $surround_cap eq 'NOSUR') ? 1 : 0;
+			my $sub_disabled      = ($sub_cap && $sub_cap eq 'NOSUB') ? 1 : 0;
+			my $loudness_value  = $vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Loudness}  // 'false';
+			my $surround_value  = $vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Surround}  // 'false';
+			my $subwoofer_value = $vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Subwoofer} // 'false';
+			if ($surround_value eq 'na') {
+				$surround_value = 'false';
+				$surround_disabled = 1;
 			}
-
-				$rowsvolplayer .= "<td style='height: 15px; width: 160px;'>"
+			if ($subwoofer_value eq 'na') {
+				$subwoofer_value = 'false';
+				$sub_disabled = 1;
+			}
+			$rowsvolplayer .= "<tr class='lb-table-body-row'>";
+			my $statusfile = $lbpdatadir . '/PlayerStatus/s4lox_on_' . $key . '.txt';
+			if (-e $statusfile) {
+				my $volume_zone_class = "volume-zone-input zone-online";
+				my $volume_zone_style = "width:100%; box-sizing:border-box;";
+				$rowsvolplayer .= "<td class='lb-table-cell' style='width:160px;'>"
 								. "<input type='text' "
 								. "id='zone_$zid' "
 								. "name='zone_$zid' "
 								. "readonly='true' "
 								. "value='$key' "
-								. "class='$volume_zone_class' "
+								. "class='$volume_zone_class lb-input' "
+								. "data-role='none' "
 								. "style='$volume_zone_style'>"
 								. "</td>\n";
 			} else {
-				$rowsvolplayer .= "<td style='height: 15px; width: 160px;'>"
+				$rowsvolplayer .= "<td class='lb-table-cell' style='width:160px;'>"
 								. "<input type='text' "
 								. "id='zone_$zid' "
 								. "name='zone_$zid' "
 								. "readonly='true' "
 								. "value='$key' "
-								. "class='volume-zone-input' "
+								. "class='volume-zone-input lb-input' "
+								. "data-role='none' "
 								. "style='width:100%; box-sizing:border-box;'>"
 								. "</td>\n";
 			}
-            $rowsvolplayer .= "<td style='width: 45px; height: 15px;'><input type='text' class='form-validation' id='vol_$zid' name='vol_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Volume}'></td>\n";
-            $rowsvolplayer .= "<td style='width: 45px; height: 15px;'><input type='text' class='form-validation' id='treble_$zid' name='treble_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Treble}'></td>\n";
-            $rowsvolplayer .= "<td style='width: 45px; height: 15px;'><input type='text' class='form-validation' id='bass_$zid' name='bass_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Bass}'></td>\n";
-            $rowsvolplayer .= "<td style='height: 10px; width: 50px; text-align:center; vertical-align:middle;'>";
-            $rowsvolplayer .= $build_flipswitch->("loudness_$zid", $loudness_value, 0);
-            $rowsvolplayer .= "</td>\n";
-            $rowsvolplayer .= "<td style='height: 10px; width: 50px; text-align:center; vertical-align:middle;'>";
-            $rowsvolplayer .= $build_flipswitch->("surround_$zid", $surround_value, $surround_disabled);
-            $rowsvolplayer .= "</td>\n";
-            $rowsvolplayer .= "<td style='height: 10px; width: 50px; text-align:center; vertical-align:middle;'>";
-            $rowsvolplayer .= $build_flipswitch->("subwoofer_$zid", $subwoofer_value, $sub_disabled);
-            $rowsvolplayer .= "</td>\n";
-            if ($sub_disabled) {
-                $rowsvolplayer .= "<td style='width: 45px; height: 15px'></td>\n";
-            } else {
-				$rowsvolplayer .= "<td style='width: 45px; height: 15px'><input type='text' class='form-validation' id='sbass_$zid' name='sbass_$zid' size='100' data-validation-rule='special:number-min-max-value:-15:15' data-validation-error-msg='$error_treble_bass' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Subwoofer_level}'></td>\n";
-            }
-			if ($lbv >= 4) {
-				$rowsvolplayer .= "<td class='checkbox-cell'>"
-								. "<div class='checkbox-positioner'>"
-								. "<input type='checkbox' "
-								. "id='master_$zid' "
-								. "name='master_$zid' "
-								. "class='$id checkbox-input' "
-								. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Master}' "
-								. "data-role='none'>"
-								. "</div>"
-								. "</td>\n";
-
-				$rowsvolplayer .= "<td class='checkbox-cell'>"
-								. "<div class='checkbox-positioner'>"
-								. "<input type='checkbox' "
-								. "id='member_$zid' "
-								. "name='member_$zid' "
-								. "class='member_$id checkbox-input' "
-								. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Member}' "
-								. "data-role='none'>"
-								. "</div>"
-								. "</td>\n";
-							} else {
-				$rowsvolplayer .= "<td class='checkbox-cell'>"
-								. "<div class='checkbox-positioner'>"
-								. "<input type='checkbox' "
-								. "id='master_$zid' "
-								. "name='master_$zid' "
-								. "class='$id checkbox-input' "
-								. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Master}' "
-								. "data-role='none'>"
-								. "</div>"
-								. "</td>\n";
-
-				$rowsvolplayer .= "<td class='checkbox-cell'>"
-								. "<div class='checkbox-positioner'>"
-								. "<input type='checkbox' "
-								. "id='member_$zid' "
-								. "name='member_$zid' "
-								. "class='member_$id checkbox-input' "
-								. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Member}' "
-								. "data-role='none'>"
-								. "</div>"
+			$rowsvolplayer .= "<td class='lb-table-cell' style='width:45px;'>"
+							. "<input type='text' class='form-validation lb-input' data-role='none' id='vol_$zid' name='vol_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Volume}'>"
+							. "</td>\n";
+			$rowsvolplayer .= "<td class='lb-table-cell' style='width:45px;'>"
+							. "<input type='text' class='form-validation lb-input' data-role='none' id='treble_$zid' name='treble_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Treble}'>"
+							. "</td>\n";
+			$rowsvolplayer .= "<td class='lb-table-cell' style='width:45px;'>"
+							. "<input type='text' class='form-validation lb-input' data-role='none' id='bass_$zid' name='bass_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Bass}'>"
+							. "</td>\n";
+			$rowsvolplayer .= "<td class='lb-table-cell' style='width:50px; text-align:center; vertical-align:middle;'>";
+			$rowsvolplayer .= $build_flipswitch->("loudness_$zid", $loudness_value, 0);
+			$rowsvolplayer .= "</td>\n";
+			$rowsvolplayer .= "<td class='lb-table-cell' style='width:50px; text-align:center; vertical-align:middle;'>";
+			$rowsvolplayer .= $build_flipswitch->("surround_$zid", $surround_value, $surround_disabled);
+			$rowsvolplayer .= "</td>\n";
+			$rowsvolplayer .= "<td class='lb-table-cell' style='width:50px; text-align:center; vertical-align:middle;'>";
+			$rowsvolplayer .= $build_flipswitch->("subwoofer_$zid", $subwoofer_value, $sub_disabled);
+			$rowsvolplayer .= "</td>\n";
+			if ($sub_disabled) {
+				$rowsvolplayer .= "<td class='lb-table-cell' style='width:45px;'>&nbsp;</td>\n";
+			} else {
+				$rowsvolplayer .= "<td class='lb-table-cell' style='width:45px;'>"
+								. "<input type='text' class='form-validation lb-input' data-role='none' id='sbass_$zid' name='sbass_$zid' size='100' "
+								. "data-validation-rule='special:number-min-max-value:-15:15' "
+								. "data-validation-error-msg='$error_sbass' "
+								. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Subwoofer_level}'>"
 								. "</td>\n";
 			}
-        }
-        $rowsvolplayer .= "<br></table>";
+			$rowsvolplayer .= "<td class='lb-table-cell checkbox-cell'>"
+							. "<div class='checkbox-positioner'>"
+							. "<input type='checkbox' "
+							. "id='master_$zid' "
+							. "name='master_$zid' "
+							. "class='$id checkbox-input' "
+							. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Master}' "
+							. "data-role='none'>"
+							. "</div>"
+							. "</td>\n";
+			$rowsvolplayer .= "<td class='lb-table-cell checkbox-cell'>"
+							. "<div class='checkbox-positioner'>"
+							. "<input type='checkbox' "
+							. "id='member_$zid' "
+							. "name='member_$zid' "
+							. "class='member_$id checkbox-input' "
+							. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Member}' "
+							. "data-role='none'>"
+							. "</div>"
+							. "</td>\n";
+			$rowsvolplayer .= "</tr>\n";
+		}
+		$rowsvolplayer .= "</table>\n</div><br>\n";
     }
     $rowsvolplayer .= "<input type='hidden' id='last_id' name='last_id' value='$last_id'>\n";
     $rowsvolplayer .= "<input type='hidden' id='new_id' name='new_id' value='$last_id'>\n";
@@ -3023,7 +2751,6 @@ sub _sonos_version_cmp {
 		return $cmp if $cmp;
 	}
 	return $b cmp $a;
-
 	sub _sonos_version_is_newer {
 		my ($candidate, $installed) = @_;
 		$candidate = _normalize_version($candidate);

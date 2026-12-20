@@ -1,3 +1,4 @@
+/* Version: 1.0.1 - Use the active theme color for the switch thumb. */
 /* =========================================================
    Flipswitch settings
    ========================================================= */
@@ -96,7 +97,7 @@
     width: var(--lb-switch-knob-size);
     height: var(--lb-switch-knob-size);
 
-    background: var(--lb-switch-knob-bg);
+    background: var(--lb-switch-thumb-bg, var(--lb-toggle-thumb-bg, var(--lb-toggle-knob-bg, var(--lb-switch-knob-bg))));
     position: absolute;
 
     top: var(--lb-switch-knob-offset);
@@ -195,7 +196,7 @@
     display: block;
     width: var(--lb-switch-knob-size);
     height: var(--lb-switch-knob-size);
-    background: var(--lb-switch-knob-bg);
+    background: var(--lb-switch-thumb-bg, var(--lb-toggle-thumb-bg, var(--lb-toggle-knob-bg, var(--lb-switch-knob-bg))));
     border: 1px solid var(--lb-switch-border);
     border-radius: 50%;
     box-sizing: border-box;
