@@ -1381,7 +1381,7 @@ sub form
 			$rowssoundbar .= "<tr class='lb-table-header-row tvmon_header' id='soundbar_header_$room'>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SPEECH'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SURROUND'}</th>\n";
-			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_tvsurrlevel_col_$room\' style='$surrlevel_style'>SurLev</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_tvsurrlevel_col_$room\' style='$surrlevel_style'>$SL{'SOUNDBARS.LABEL_SURROUND_GAIN'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SUB'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_tvsublevel_col_$room\'>$SL{'SOUNDBARS.LABEL_SUB_GAIN'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_num\' id='tvmtvol' name='tvmtvol'>$SL{'SOUNDBARS.LABEL_TVVOL'}</th>\n";
@@ -1390,8 +1390,8 @@ sub form
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_group\'>$SL{'SOUNDBARS.LABEL_GRPZONE'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_time\'>$SL{'SOUNDBARS.LABEL_FROM_TIME'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch sb_night_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_NIGHT'}</th>\n";
-			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch sb_night_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_SUB'}</th>\n";
-			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_night_col_$room sb_nightsublevel_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_SUB_GAIN'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch sb_night_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_NIGHT_SUB'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_night_col_$room sb_nightsublevel_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_NIGHT_SUB_GAIN'}</th>\n";
 			$rowssoundbar .= "</tr>\n</thead>\n<tbody>\n";
 			$rowssoundbar .= "<tr class='lb-table-body-row tvmon_body' id='soundbar_row_$room'>\n";
 			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
