@@ -349,10 +349,11 @@ function playlist()
  */
 function SavePlaylist()
 {
-    global $sonos, $id;
+    global $sonos, $t2s_playlist_id;
 
     try {
-        $sonos->SaveQueue('temp_t2s');
+        // Remember the id: playlists of the same name may be left over from former calls.
+        $t2s_playlist_id = $sonos->SaveQueue('temp_t2s');
     } catch (Exception $e) {
         LOGWARN("Playlist.php: The temporary playlist could not be saved because the queue contains at least one invalid song URL. Please check or remove the queue entry.");
         exit;
@@ -362,24 +363,72 @@ function SavePlaylist()
 }
 
 /**
- * DelPlaylist()
- * Deletes the previously saved temporary TTS playlist.
+ * s4lox_playlist_find_temp()
+ * Returns the entry of the playlist saved by SavePlaylist(), or null.
  */
-function DelPlaylist()
+function s4lox_playlist_find_temp()
 {
-    global $sonos;
+    global $sonos, $t2s_playlist_id;
+
+    // Search by title only if the player did not return an id.
+    $key = empty($t2s_playlist_id) ? 'title' : 'id';
+    $value = empty($t2s_playlist_id) ? 'temp_t2s' : $t2s_playlist_id;
 
     $playlists = $sonos->GetSonosPlaylists();
-    if (!is_array($playlists)) {
-        LOGWARN("Playlist.php: Temporary playlist could not be deleted because the playlist list is invalid.");
+    foreach (is_array($playlists) ? $playlists : array() as $playlist) {
+        if (($playlist[$key] ?? '') === $value) {
+            return $playlist;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * LoadPlaylist()
+ * Loads the playlist saved by SavePlaylist() back into the queue.
+ */
+function LoadPlaylist()
+{
+    global $sonos, $t2s_playlist_id;
+
+    try {
+        $playlist = s4lox_playlist_find_temp();
+        if (empty($playlist['file'])) {
+            LOGERR("Playlist.php: The temporary playlist 'temp_t2s' could not be found, the queue has not been restored.");
+            return false;
+        }
+        $sonos->AddToQueue(urldecode($playlist['file']));
+        $t2s_playlist_id = $playlist['id'];
+    } catch (Exception $e) {
+        LOGERR("Playlist.php: The queue could not be restored. It is still available as Sonos playlist 'temp_t2s'.");
         return false;
     }
 
-    $t2splaylist = recursive_array_search('temp_t2s', $playlists);
-    if (!empty($t2splaylist) && isset($playlists[$t2splaylist]['id'])) {
-        $sonos->DeleteSonosPlaylist($playlists[$t2splaylist]['id']);
+    LOGOK("Playlist.php: Temporary playlist has been loaded back into the queue.");
+    return true;
+}
+
+/**
+ * DelPlaylist()
+ * Deletes the playlist saved by SavePlaylist().
+ */
+function DelPlaylist()
+{
+    global $sonos, $t2s_playlist_id;
+
+    if (empty($t2s_playlist_id)) {
+        return false;
     }
 
+    try {
+        $sonos->DeleteSonosPlaylist($t2s_playlist_id);
+    } catch (Exception $e) {
+        LOGWARN("Playlist.php: The temporary playlist 'temp_t2s' could not be deleted.");
+        return false;
+    }
+
+    $t2s_playlist_id = null;
     LOGOK("Playlist.php: Temporary playlist has been deleted.");
     return true;
 }

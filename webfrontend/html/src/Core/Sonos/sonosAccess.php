@@ -174,7 +174,7 @@ class SonosAccess
 	 * @param string $title          Title of Playlist
 	 * @param string $id             Playlists ID (optional)
 	 *
-	 * @return string
+	 * @return string                Id of the saved Playlist (SQ:xxx)
 	 *
 	 */
 	 
@@ -190,6 +190,8 @@ class SonosAccess
                 new SoapParam($id, 'ObjectID')
             ]
         );
+
+		return is_array($returnContent) ? (string)($returnContent['AssignedObjectID'] ?? '') : (string)$returnContent;
 	}
 	
 	
