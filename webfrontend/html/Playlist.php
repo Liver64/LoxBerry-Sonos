@@ -374,14 +374,16 @@ function s4lox_playlist_find_temp()
     $key = empty($t2s_playlist_id) ? 'title' : 'id';
     $value = empty($t2s_playlist_id) ? 'temp_t2s' : $t2s_playlist_id;
 
+    $found = array();
     $playlists = $sonos->GetSonosPlaylists();
     foreach (is_array($playlists) ? $playlists : array() as $playlist) {
         if (($playlist[$key] ?? '') === $value) {
-            return $playlist;
+            $found[] = $playlist;
         }
     }
 
-    return null;
+    // Several playlists of the same title: do not guess, a wrong one would be loaded and deleted.
+    return count($found) === 1 ? $found[0] : null;
 }
 
 /**
@@ -395,7 +397,7 @@ function LoadPlaylist()
     try {
         $playlist = s4lox_playlist_find_temp();
         if (empty($playlist['file'])) {
-            LOGERR("Playlist.php: The temporary playlist 'temp_t2s' could not be found, the queue has not been restored.");
+            LOGERR("Playlist.php: The temporary playlist 'temp_t2s' could not be found or is not unique, the queue has not been restored.");
             return false;
         }
         $sonos->AddToQueue(urldecode($playlist['file']));
