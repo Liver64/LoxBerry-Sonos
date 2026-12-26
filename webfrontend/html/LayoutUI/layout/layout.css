@@ -206,9 +206,8 @@ body.theme-classic-mac #main_form .sb_single_table .sb_topcell :is(label, input)
 #main_form .s4l-card td > table[style*="border-spacing"] { border-spacing: 0 !important; }
 #main_form #s4l_loxone td > table[style*="border-spacing"] > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 #main_form #s4l_loxone td > table[style*="border-spacing"] > tbody > tr > td { padding: 0 !important; }
-#main_form #s4l_loxone td:has(> #s4l_ms_wrap) { max-width: none !important; }
+#main_form #s4l_loxone td:has(> #s4l_ms_wrap) { width: auto !important; max-width: none !important; }
 #main_form #s4l_ms_wrap { width: auto !important; min-width: 225px; }
-body.theme-classic-mac #main_form #s4l_ms_wrap { padding-right: 28px; }
 #main_form .s4l-card td > table[style*="border-spacing"] td[style*="225px"]:empty { display: none; }
 #coll_donate #head_donate, #coll_donate #head_donate > a { background: var(--lb-card-bg, #fff) !important; border-color: var(--lb-border-color, #d0d7de) !important; border-radius: var(--lb-radius, 8px) !important; color: var(--lb-text, #1a1a1a) !important; font-family: var(--lb-font, inherit) !important; text-shadow: none !important; }
 #main_form #tblBasic2 { width: 100% !important; margin: 0 0 12px !important; border: 0 !important; border-radius: 0 !important; border-collapse: collapse !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; }
