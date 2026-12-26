@@ -559,4 +559,5 @@
 			[BUGFIX] Beim Upgrade wird die Online-Prüfung pausiert und der gespeicherte Playerstatus wiederhergestellt, um einen unbeabsichtigten Wiedergabestart zu vermeiden.
 			[IMPROVEMENT] Der systemd-Timer übernimmt die Online-Prüfung. Der Minuten-Cronjob dient als Ersatz, und eine Sperre verhindert parallele Prüfungen.
 			[BUGFIX] AudioClip Call wurde von cifs auf http umgestellt
+ 7.2.4		[BUGFIX] Haupt-Stylesheet wird wieder gefunden (sonos_lbv4.css statt sonos.css)
  
