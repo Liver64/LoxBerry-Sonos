@@ -3,7 +3,7 @@
 	'use strict';
 
 	var root = document.getElementById('s4r');
-	var state = null, shown = '', busy = {}, hold = false, note = '', timer = 0, loading = false;
+	var state = null, shown = '', busy = {}, wanted = {}, hold = false, note = '', timer = 0, loading = false;
 
 	var ICONS = {
 		play: 'M8 5v14l11-7z',
@@ -81,7 +81,7 @@
 	}
 
 	/* The commands do not report a result, so the page looks at the players until they show it. */
-	function run(name, work, done) {
+	function run(name, work, done, end) {
 		if (busy[name]) { return; }
 		busy[name] = true;
 		note = '';
@@ -97,7 +97,8 @@
 		}).catch(function () { return null; }).then(function () {
 			delete busy[name];
 			if (!done()) { note = t('noanswer', name); }
-			draw(true);
+			if (end) { end(); }
+			if (name in wanted) { sendVolume(name); } else { draw(true); }
 		});
 	}
 
@@ -122,8 +123,19 @@
 		run(r.name, function () { return send(r.name, 'mute', { mute: on }); }, function () { return room(r.name).mute === on; });
 	}
 
+	/* A volume chosen while a command still runs is not lost: the newest one is sent afterwards. */
 	function volume(r, value) {
-		run(r.name, function () { return send(r.name, 'volume', { volume: value }); }, function () { return room(r.name).volume === value; });
+		wanted[r.name] = value;
+		if (!busy[r.name]) { sendVolume(r.name); }
+	}
+
+	function sendVolume(name) {
+		var value = wanted[name];
+		run(name, function () { return send(name, 'volume', { volume: value }); }, function () {
+			return wanted[name] !== value || room(name).volume === value;
+		}, function () {
+			if (wanted[name] === value) { delete wanted[name]; }
+		});
 	}
 
 	/* ---------- drawing ---------- */
@@ -138,13 +150,13 @@
 	}
 
 	function volumeRow(r, many, off) {
-		var row = el('div', 's4r-volume'), s = el('input'), o = el('output', '', String(r.volume)), max = Math.max(r.max, r.volume, 1);
+		var row = el('div', 's4r-volume'), s = el('input'), o = el('output'), max = Math.max(r.max, r.volume, 1);
 		row.appendChild(button(r.mute ? 'mute' : 'sound', t(r.mute ? 'unmute' : 'mute', r.name), 'mute ' + r.name, function () { mute(r); }, off || busy[r.name]));
 		if (many) { row.appendChild(el('b', '', r.name)); }
 		s.type = 'range';
 		s.min = 0;
 		s.max = max;
-		s.value = r.volume;
+		s.value = r.name in wanted ? wanted[r.name] : r.volume;
 		s.disabled = !!off;
 		s.setAttribute('data-role', 'none');
 		s.setAttribute('data-key', 'volume ' + r.name);

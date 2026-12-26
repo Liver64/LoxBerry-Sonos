@@ -69,7 +69,8 @@ function s4l_rooms_state(array $zones, string $datadir, string $htmldir): array
     foreach ($rooms as $name => $room) {
         if ($room['online']) {
             $uuid = (string)($zones[$name][1] ?? '');
-            $members[$topology[$uuid] ?? $uuid][] = $name;
+            // Not $name: PHP turns an array key like "101" into a number.
+            $members[$topology[$uuid] ?? $uuid][] = $room['name'];
         }
     }
 
