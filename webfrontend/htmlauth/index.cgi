@@ -974,7 +974,7 @@ sub s4l_build_htmlhead
     if (s4l_can_use_plugin_liquid_glass_wallpaper()) {
         $head .= s4l_liquid_glass_wallpaper_style_tag();
     }
-    my $sonos_lbv4_css_file = $lbphtmldir . '/LayoutUI/sonos.css';
+    my $sonos_lbv4_css_file = $lbphtmldir . '/LayoutUI/sonos_lbv4.css';
     my $sonos_lbv4_css_ver  = defined($sversion) ? $sversion : '1';
     if (-e $sonos_lbv4_css_file) {
         my @sonos_lbv4_css_stat = stat($sonos_lbv4_css_file);
@@ -982,7 +982,7 @@ sub s4l_build_htmlhead
             $sonos_lbv4_css_ver .= '-' . $sonos_lbv4_css_stat[9];
         }
     }
-    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos.css?v='.$sonos_lbv4_css_ver.'"/>';
+    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv4.css?v='.$sonos_lbv4_css_ver.'"/>';
     return $head;
 }
 #####################################################
