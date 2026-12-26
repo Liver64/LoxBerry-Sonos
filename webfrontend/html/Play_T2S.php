@@ -1452,10 +1452,10 @@ function play_tts($filename) {
 		if ($save_plist > 998) {
 			$sonos->ClearQueue();
 			s4lox_play_t2s_log("Play_T2S.php: Queue has been cleared", 7);		
-			LoadPlaylist("temp_t2s");
-			s4lox_play_t2s_log("Play_T2S.php: Temporary saved playlist 'temp_t2s' has been loaded back into Queue", 7);		
-			DelPlaylist();
-			s4lox_play_t2s_log("Play_T2S.php: Temporary playlist 'temp_t2s' has been finally deleted", 7);		
+			// keep the saved playlist if the Queue could not be restored
+			if (LoadPlaylist()) {
+				DelPlaylist();
+			}
 		}
 		
 		$time_end = microtime(true);
