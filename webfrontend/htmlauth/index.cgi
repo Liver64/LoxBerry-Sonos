@@ -544,6 +544,8 @@ LOGDEB "LoxBerry Version: $lbversion";
 # Navbar
 ##########################################################################
 our %navbar;
+$navbar{0}{Name} = "$SL{'ROOMS.MENU'}";
+$navbar{0}{URL}  = './index.cgi?do=rooms';
 $navbar{1}{Name} = "$SL{'BASIS.MENU_SETTINGS'}";
 $navbar{1}{URL}  = './index.cgi';
 $navbar{2}{Name} = "$SL{'BASIS.MENU_OPTIONS'}";
@@ -634,6 +636,13 @@ if (!defined $R::do or $R::do eq "form") {
     $navbar{1}{active} = 1;
     $template->param("SETTINGS", "1");
     form();
+}
+elsif ($R::do eq "rooms") {
+    LOGTITLE "Show rooms";
+    $navbar{0}{active} = 1;
+    $template->param("ROOMS", "1");
+    $template->param("ROOMS_VERSION", $sversion);
+    printtemplate();
 }
 elsif ($R::do eq "details") {
     $navbar{2}{active} = 1;
@@ -983,6 +992,8 @@ sub s4l_build_htmlhead
         }
     }
     $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv4.css?v='.$sonos_lbv4_css_ver.'"/>';
+    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sonos_lbv4_css_ver.'"/>';
+    $head .= '<script src="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.js?v='.$sonos_lbv4_css_ver.'"></script>';
     return $head;
 }
 #####################################################
@@ -1370,7 +1381,7 @@ sub form
 			$rowssoundbar .= "<tr class='lb-table-header-row tvmon_header' id='soundbar_header_$room'>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SPEECH'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SURROUND'}</th>\n";
-			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_tvsurrlevel_col_$room\' style='$surrlevel_style'>SurLev</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_tvsurrlevel_col_$room\' style='$surrlevel_style'>$SL{'SOUNDBARS.LABEL_SURROUND_GAIN'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch\'>$SL{'SOUNDBARS.LABEL_SUB'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_tvsublevel_col_$room\'>$SL{'SOUNDBARS.LABEL_SUB_GAIN'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_num\' id='tvmtvol' name='tvmtvol'>$SL{'SOUNDBARS.LABEL_TVVOL'}</th>\n";
@@ -1379,8 +1390,8 @@ sub form
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_group\'>$SL{'SOUNDBARS.LABEL_GRPZONE'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_time\'>$SL{'SOUNDBARS.LABEL_FROM_TIME'}</th>\n";
 			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch sb_night_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_NIGHT'}</th>\n";
-			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch sb_night_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_SUB'}</th>\n";
-			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_night_col_$room sb_nightsublevel_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_SUB_GAIN'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_switch sb_night_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_NIGHT_SUB'}</th>\n";
+			$rowssoundbar .= "<th class=\'lb-table-header-cell sb_col_level sb_night_col_$room sb_nightsublevel_col_$room\' style='$night_style'>$SL{'SOUNDBARS.LABEL_NIGHT_SUB_GAIN'}</th>\n";
 			$rowssoundbar .= "</tr>\n</thead>\n<tbody>\n";
 			$rowssoundbar .= "<tr class='lb-table-body-row tvmon_body' id='soundbar_row_$room'>\n";
 			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
@@ -2366,7 +2377,7 @@ sub volumes {
 		}
 		$rowsvolplayer .= "<tr class='lb-table-header-row volume-profile-title-row'>\n";
 		$rowsvolplayer .= "<td class='lb-table-header-cell'>"
-						. "&nbsp;Profile #$id"
+						. "&nbsp;$SL{'VOLUME_PROFILES.PROFILE'} $id"
 						. "</td>\n";
 		$rowsvolplayer .= "<td colspan='3' class='lb-table-header-cell'>\n";
 		my $profile_name_class = "volume-profile-name-input lb-input";
@@ -2376,7 +2387,7 @@ sub volumes {
 						. "name='profile$id' "
 						. "class='$profile_name_class' "
 						. "value='' "
-						. "placeholder='Volume Profile Name' "
+						. "placeholder='$SL{'VOLUME_PROFILES.NAME'}' "
 						. "data-role='none' "
 						. "style='width:180px !important; min-width:180px !important; max-width:180px !important; "
 						. "height:32px !important; margin:0 !important; padding:0 10px !important; "
@@ -2388,16 +2399,16 @@ sub volumes {
 						. "</td>\n";
 		$rowsvolplayer .= "</tr>\n";
 		$rowsvolplayer .= "<tr class='lb-table-header-row volume-profile-column-header'>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-room'>&nbsp;Rooms</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>V</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>T</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>B</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>L</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>SR</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>SW</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>SWL</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-check'>MA</th>\n";
-		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-check'>ME</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-room'>&nbsp;$SL{'VOLUME_PROFILES.ROOMS'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>$SL{'VOLUME_PROFILES.VOLUME'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>$SL{'VOLUME_PROFILES.TREBLE'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>$SL{'VOLUME_PROFILES.BASS'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>$SL{'VOLUME_PROFILES.LOUDNESS'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>$SL{'VOLUME_PROFILES.SURROUND'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-toggle'>$SL{'VOLUME_PROFILES.SUB'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-value'>$SL{'VOLUME_PROFILES.SUBLEVEL'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-check'>$SL{'VOLUME_PROFILES.MASTER'}</th>\n";
+		$rowsvolplayer .= "<th class='lb-table-header-cell volume-profile-header-check'>$SL{'VOLUME_PROFILES.MEMBER'}</th>\n";
 		$rowsvolplayer .= "</tr>\n";
 		foreach my $key (sort keys %$config) {
 			$countplayers++;
