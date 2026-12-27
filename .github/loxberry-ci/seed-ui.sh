@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Sample players for the browser test: one soundbar with a subwoofer and
-# surrounds, one soundbar without them and one ordinary player.
+# surrounds, one soundbar without them and one ordinary player. The login
+# password comes from run.sh.
 set -euo pipefail
 set -a
 source /etc/environment
 set +a
+
+printf '%s\n' "$UI_PASSWORD" | htpasswd -ic "$LBSCONFIG/htusers.dat" loxberry
+chown loxberry:loxberry "$LBSCONFIG/htusers.dat"
 
 config="$LBPCONFIG/sonos4lox/s4lox_config.json"
 seeded=$(mktemp)

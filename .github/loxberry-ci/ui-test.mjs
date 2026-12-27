@@ -11,7 +11,7 @@ const details = `${settings}?do=details`;
 const browser = await chromium.launch({ channel: 'chrome' });
 const context = await browser.newContext({
     viewport: { width: 1500, height: 1000 },
-    httpCredentials: { username: 'loxberry', password: 'SonosCI1', origin },
+    httpCredentials: { username: 'loxberry', password: process.env.UI_PASSWORD, origin },
 });
 const page = await context.newPage();
 page.setDefaultTimeout(15000);

@@ -43,8 +43,10 @@ result=${PIPESTATUS[0]}
 
 # Open the installed pages in the Chrome of the runner, also after a failed check.
 mkdir -p "$logs/screenshots"
+UI_PASSWORD=$(openssl rand -hex 16)
+export UI_PASSWORD
 {
-    docker exec "$container" bash /ci/seed-ui.sh \
+    docker exec --env UI_PASSWORD "$container" bash /ci/seed-ui.sh \
         && cp .github/loxberry-ci/ui-test.mjs "$scratch/" \
         && npm install --prefix "$scratch" --no-save --no-audit --no-fund playwright-core@1.66.1 \
         && node "$scratch/ui-test.mjs" http://127.0.0.1:8080 "$logs/screenshots"

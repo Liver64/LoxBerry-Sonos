@@ -102,8 +102,6 @@ cat > /etc/apache2/conf-enabled/loxberry.conf <<'APACHE'
 </Directory>
 APACHE
 a2enmod cgi
-htpasswd -bc config/system/htusers.dat loxberry SonosCI1
-chown loxberry:loxberry config/system/htusers.dat
 chown -R loxberry:loxberry /var/log/apache2
 printf '%s\n' 'ServerName localhost' > /etc/apache2/conf-enabled/server-name.conf
 systemctl enable apache2.service
