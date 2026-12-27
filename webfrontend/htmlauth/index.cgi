@@ -86,6 +86,41 @@ my $urlfile               = "https://raw.githubusercontent.com/Liver64/LoxBerry-
 my $configfile            = "s4lox_config.json";
 my $volumeconfigfile      = "s4lox_vol_profiles.json";
 my $generaljson			  = "general.json";
+our $cgi = CGI->new;
+if (($cgi->request_method // '') eq 'GET' && ($cgi->param('action') // '') eq 'player_online_status') {
+    s4l_send_player_online_status();
+    exit;
+}
+
+# Used by both the page render and the read-only status request.
+sub s4l_player_is_online {
+    my ($room) = @_;
+    return -e "$lbpdatadir/PlayerStatus/s4lox_on_${room}.txt";
+}
+
+sub s4l_send_player_online_status {
+    my $config;
+    if (open(my $file, '<:raw', "$lbpconfigdir/$configfile")) {
+        my $contents = do { local $/; <$file> };
+        close $file;
+        $config = eval { decode_json($contents // '') };
+    }
+
+    my $zones = ref($config) eq 'HASH' ? $config->{sonoszonen} : undef;
+    if (ref($zones) ne 'HASH') {
+        print $cgi->header(-status => '503 Service Unavailable', -type => 'application/json',
+            -cache_control => 'no-store');
+        print '{}';
+        return;
+    }
+
+    my %online = map {
+        $_ => (s4l_player_is_online($_) ? JSON::PP::true : JSON::PP::false)
+    } grep { ref($zones->{$_}) eq 'ARRAY' } keys %{$zones};
+    print $cgi->header(-type => 'application/json', -cache_control => 'no-store');
+    print JSON::encode_json(\%online);
+}
+
 # --- LoxBerry runtime values ---
 my $lbip                  = LoxBerry::System::get_localip();
 my $host                  = LoxBerry::System::lbhostname();
@@ -95,7 +130,6 @@ my $helplink              = "http://www.loxwiki.eu/display/LOXBERRY/Sonos4Loxone
 # --- Runtime / globals used across subs / template association ---
 our $template;
 our %SL;
-our $cgi;
 # Sonos config file
 our $jsonobj       = LoxBerry::JSON->new();
 our $cfg           = $jsonobj->open(filename => $lbpconfigdir . "/" . $configfile, writeonclose => 0);
@@ -286,7 +320,6 @@ my ($lbv) = $lbversion =~ /^(\d+)/;
 $lbv //= 0;
 our $theme = $generalcfg->{Base}->{Theme};
 our $sonos_theme_info = s4l_get_sonos_theme_info();
-$cgi = CGI->new;
 $cgi->import_names('R');
 $mqttcred = LoxBerry::IO::mqtt_connectiondetails();
 our $s4l_wallpaper_message = "";
@@ -995,7 +1028,8 @@ sub s4l_build_htmlhead
     $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv4.css?v='.$sonos_lbv4_css_ver.'"/>';
     my $layout_css_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.css'))[9] // 0;
     $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sonos_lbv4_css_ver.'-'.$layout_css_mtime.'"/>';
-    $head .= '<script src="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.js?v='.$sonos_lbv4_css_ver.'"></script>';
+    my $layout_js_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.js'))[9] // 0;
+    $head .= '<script src="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.js?v='.$sonos_lbv4_css_ver.'-'.$layout_js_mtime.'"></script>';
     return $head;
 }
 #####################################################
@@ -1211,8 +1245,7 @@ sub form
 		$countplayers++;
 		my $room       = $key;
 		my $filename   = $lbphtmldir . '/images/icon-' . ($zone->[7] // '') . '.png';
-		my $statusfile = $lbpdatadir . '/PlayerStatus/s4lox_on_' . $room . '.txt';
-		my $is_online = -e $statusfile;
+		my $is_online = s4l_player_is_online($room);
 		$rowssonosplayer  .= "<tr>";
 		$rowssonosplayer  .= "<td style='height: 25px; width: 20px; text-align:center;'>"
 						  . "<input type='checkbox' name='chkplayers$countplayers' id='chkplayers$countplayers' style='display:none' />"
