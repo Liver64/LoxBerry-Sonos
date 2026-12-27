@@ -16,7 +16,7 @@ esac
 
 apt-get -o Acquire::Retries=3 update
 apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-    apache2 ca-certificates curl iproute2 jq lame libapache2-mod-php \
+    apache2 ca-certificates curl dos2unix file iproute2 jq lame libapache2-mod-php \
     libcgi-pm-perl libconfig-simple-perl libdbd-sqlite3-perl libfile-find-rule-perl \
     libfile-homedir-perl libhtml-template-perl libjson-perl libwww-perl libxml-simple-perl \
     net-tools php-cli php-curl php-mbstring php-soap php-sqlite3 php-xml php-zip \
