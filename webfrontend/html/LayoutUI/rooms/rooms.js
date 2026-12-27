@@ -141,11 +141,14 @@
 	/* ---------- drawing ---------- */
 
 	function picture(cls, src, fallback) {
-		if (!/^https?:\/\//.test(src)) { return fallback(); }
+		if (!src) { return fallback(); }
+		var url;
+		try { url = new URL(src, window.location.href); } catch (e) { return fallback(); }
+		if (!/^https?:$/.test(url.protocol)) { return fallback(); }
 		var i = el('img', cls);
 		i.alt = '';
 		i.addEventListener('error', function () { if (i.parentNode) { i.parentNode.replaceChild(fallback(), i); } });
-		i.src = src;
+		i.src = url.href;
 		return i;
 	}
 

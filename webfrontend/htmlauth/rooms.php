@@ -10,6 +10,7 @@
 
 require_once "loxberry_system.php";
 require_once $lbphtmldir . "/src/Core/Sonos/sonosAccess.php";
+require_once $lbphtmldir . '/src/Support/RoomsArtwork.php';
 
 ini_set('display_errors', '0');
 // A player that has just been unplugged must not block the page.
@@ -84,7 +85,7 @@ function s4l_rooms_state(array $zones, string $datadir, string $htmldir): array
             $coordinator = null;
         }
         $groups[] = ['coordinator' => $coordinator, 'rooms' => $names]
-            + s4l_rooms_media($coordinator === null ? null : (string)$zones[$coordinator][0]);
+            + s4l_rooms_media($coordinator === null ? null : (string)$zones[$coordinator][0], $coordinator);
     }
 
     return ['rooms' => array_values($rooms), 'groups' => $groups];
@@ -125,7 +126,7 @@ function s4l_rooms_topology(string $state): array
 /**
  * What the group plays: state, source and texts in display order.
  */
-function s4l_rooms_media(?string $ip): array
+function s4l_rooms_media(?string $ip, ?string $room = null): array
 {
     $media = [
         'playing' => false, 'source' => 'none', 'title' => '', 'text' => '', 'cover' => '',
@@ -155,7 +156,11 @@ function s4l_rooms_media(?string $ip): array
             return $media;
         }
 
-        $cover = (string)($position['albumArtURI'] ?? '');
+        $artwork = s4l_rooms_artwork($ip, $position, $info);
+        $cover = $artwork['source'] ?? '';
+        if ($room !== null && $artwork !== null) {
+            $cover = './rooms-cover.php?zone=' . rawurlencode($room) . '&v=' . $artwork['version'];
+        }
         $radio = preg_match('/^(x-sonosapi-(radio|stream)|x-rincon-(mp3radio|webstream)):/', $uri)
             || strpos((string)($info['UpnpClass'] ?? ''), 'object.item.audioItem.audioBroadcast') === 0;
         if ($radio) {
@@ -168,7 +173,7 @@ function s4l_rooms_media(?string $ip): array
                 'source' => 'radio',
                 'title'  => $station !== '' ? $station : $song,
                 'text'   => $station !== '' ? $song : '',
-                'cover'  => $cover !== '' ? $cover : (string)($info['albumArtURI'] ?? ''),
+                'cover'  => $cover,
             ];
         } else {
             $number = (int)($position['Track'] ?? 0);
