@@ -348,6 +348,24 @@ table.sb_single_table.tables:last-child {
     margin-bottom: 0 !important;
 }
 
+/* Let the open player menu extend past the frame and the following cards. */
+#s4l_tv:has(.sb_player_details[open]),
+#s4l_tv .sb_table_frame:has(.sb_player_details[open]) {
+    position: relative;
+    z-index: 1;
+}
+
+#s4l_tv .sb_table_frame:has(.sb_player_details[open]) {
+    overflow: visible !important;
+    clip-path: none !important;
+    mask: none !important;
+}
+
+#s4l_tv .sb_player_details[open] .sb_player_details_content {
+    max-height: min(18rem, 50vh);
+    overflow-y: auto !important;
+}
+
 .sb_topcell {
     padding: 4px 6px 2px 6px !important;
     border: none !important;
