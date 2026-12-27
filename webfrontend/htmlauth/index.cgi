@@ -641,7 +641,8 @@ elsif ($R::do eq "rooms") {
     LOGTITLE "Show rooms";
     $navbar{0}{active} = 1;
     $template->param("ROOMS", "1");
-    $template->param("ROOMS_VERSION", $sversion);
+    my $rooms_js_mtime = (stat($lbphtmldir . "/LayoutUI/rooms/rooms.js"))[9] || 0;
+    $template->param("ROOMS_VERSION", $sversion . "." . $rooms_js_mtime);
     printtemplate();
 }
 elsif ($R::do eq "details") {
