@@ -504,29 +504,6 @@ $(function () {
  * ================================================================================================ */
 
 /**
- * checkboxes()
- * - Iterates over all players and restores checkbox state from their value="on"/"off".
- * - Also refreshes jQuery Mobile checkboxradio styling after changes.
- */
-function checkboxes() {
-	//console.log('checkboxes');
-	// get count of players for iteration
-	var iteration = document.getElementById('countplayers').value;
-	iteration = parseInt(iteration)
-	iteration += 1;
-
-	// loop through players
-	for (i = 1; i < iteration; ++i) {
-		if (document.getElementById('mainchk' + i).value == "on") {
-			document.getElementById('mainchk' + i).checked = true;
-		} else {
-			document.getElementById('mainchk' + i).checked = false;
-		}
-	}
-	refreshJqmCheckboxes(); // ✅ nur einmal!
-}
-
-/**
  * t2slayout()
  * - Toggles visibility for ".t2sdet" depending on flipswitch t2s_det.
  */
@@ -3976,7 +3953,6 @@ $(document).ready(function(e) {
 	$('#t2slang').change(populateVoice);
 
 	initial_lang_voice_load();
-	checkboxes();
 	validateSB();
 	validateTVMon();
 	getsbconfig();
@@ -4051,58 +4027,6 @@ $(document).ready(function(e) {
 		// UI refreshes (ok)
 		$("#langiso").textinput("refresh");
 		$("#info").trigger('create');
-
-		// Checkbox values + at least one active?
-		const iteration = parseInt(document.getElementById('countplayers').value, 10) + 1;
-
-		for (let i = 1; i < iteration; ++i) {
-			const el = document.getElementById('mainchk' + i);
-			if (!el) continue;
-			el.value = el.checked ? "on" : "off";
-		}
-		refreshJqmCheckboxes();
-		
-		// Check if min. 1 Player has been set as Emergency TTS
-		let isChecked = false;
-		const checkBoxes = document.getElementsByClassName('chk-checked');
-
-		for (let i = 0; i < checkBoxes.length; i++) {
-			if (checkBoxes[i].checked) {
-				isChecked = true;
-				break;
-			}
-		}
-
-		if (!isChecked) {
-			const focusSelector = '#mainchk$countplayers';
-
-			dialog(
-				'<TMPL_VAR ERRORS.ERR_CHECKBOX>',
-				'ERROR',
-				'error',
-				'T2S Emergency'
-			);
-
-			const $target = $(focusSelector);
-
-			if ($target.length) {
-				$('html, body').stop(true, true).animate({
-					scrollTop: $target.offset().top - 80
-				}, 600, function () {
-					const el = $target.get(0);
-
-					if (el) {
-						try {
-							el.focus({ preventScroll: true });
-						} catch (err) {
-							el.focus();
-						}
-					}
-				});
-			}
-
-			return false;
-		}
 
 		// validate jingle file selection
 		var selectjingle = document.getElementById("file_gong").value;
