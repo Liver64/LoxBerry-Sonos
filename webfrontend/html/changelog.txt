@@ -572,4 +572,8 @@
 			[BUGFIX] Das geöffnete Player-Dropdown in den Soundbar-Einstellungen wird nicht mehr abgeschnitten oder von nachfolgenden Karten verdeckt; lange Listen sind scrollbar (PR #92).
 			[IMPROVEMENT] Der Online-Status wird in der Playerliste neben jedem Raum angezeigt (grün = online, rot = offline), auch auf kleinen Bildschirmen (PR #93).
 			[IMPROVEMENT] Die Online-Anzeige der Player in den Einstellungen aktualisiert sich alle 10 Sekunden ohne Neuladen der Seite; bei Abfragefehlern bleibt der letzte Status sichtbar (PR #94).
+			[IMPROVEMENT] Seite Optionen in die Themenblöcke Audio Optionen, Zusätzliche Funktionen und Layout gegliedert.
+			[BUGFIX] Tooltips der Symbole bei den Audio Profilen werden nicht mehr abgeschnitten; der Tooltip der ausgehenden Datenübertragung erscheint direkt am Schalter.
+			[IMPROVEMENT] Spalte mit den Bezeichnungen auf den Seiten Einstellungen und Optionen verbreitert (außer im Block Player).
+			[BUGFIX] Surround und Subwoofer einer Soundbar bleiben verfügbar, wenn beim Start oder Upgrade ein Player nicht antwortet; Räume mit Umlauten werden dabei korrekt erkannt.
  

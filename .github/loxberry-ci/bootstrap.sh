@@ -14,12 +14,24 @@ case "$DEBIAN_CODENAME" in
     trixie) audio_package=libasound2t64 ;;
 esac
 
+# LoxBerry itself uses PHP 7.4 from packages.sury.org on newer Debian releases.
+php="php${PHP_VERSION:-}"
+if [ -n "${PHP_VERSION:-}" ]; then
+    apt-get -o Acquire::Retries=3 update
+    apt-get -o Acquire::Retries=3 install -y --no-install-recommends ca-certificates curl
+    curl --fail --silent --show-error --location --retry 3 \
+        https://packages.sury.org/debsuryorg-archive-keyring.deb -o /tmp/sury-keyring.deb
+    dpkg -i /tmp/sury-keyring.deb
+    printf 'deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ %s main\n' \
+        "$DEBIAN_CODENAME" > /etc/apt/sources.list.d/php.list
+fi
+
 apt-get -o Acquire::Retries=3 update
 apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-    apache2 ca-certificates curl iproute2 jq lame libapache2-mod-php \
+    apache2 ca-certificates curl dos2unix file iproute2 jq lame "libapache2-mod-$php" \
     libcgi-pm-perl libconfig-simple-perl libdbd-sqlite3-perl libfile-find-rule-perl \
-    libfile-homedir-perl libhtml-template-perl libjson-perl libwww-perl libxml-simple-perl \
-    net-tools php-cli php-curl php-mbstring php-soap php-sqlite3 php-xml php-zip \
+    libfile-homedir-perl libhtml-template-perl libio-socket-timeout-perl libjson-perl liblist-moreutils-perl libwww-perl libxml-simple-perl \
+    net-tools "$php-cli" "$php-curl" "$php-mbstring" "$php-soap" "$php-sqlite3" "$php-xml" "$php-zip" \
     procps rsync sox sudo systemd systemd-sysv task-spooler unzip wget "$audio_package"
 
 export LBHOMEDIR=/opt/loxberry
@@ -79,6 +91,18 @@ LBSTEMPL=/opt/loxberry/templates/system
 LBSTMPFSLOG=/opt/loxberry/log/system_tmpfs
 ENVIRONMENT
 
+# Serve the LoxBerry pages with the site, user and environment of the core.
+cp system/apache2/envvars /etc/apache2/envvars
+cp system/apache2/sites-available/000-default.conf /etc/apache2/sites-available/000-default.conf
+cat > /etc/apache2/conf-enabled/loxberry.conf <<'APACHE'
+<Directory ${LBHOMEDIR}/webfrontend/>
+    Options Indexes FollowSymLinks
+    AllowOverride None
+    Require all granted
+</Directory>
+APACHE
+a2enmod cgi
+chown -R loxberry:loxberry /var/log/apache2
 printf '%s\n' 'ServerName localhost' > /etc/apache2/conf-enabled/server-name.conf
 systemctl enable apache2.service
 rm -rf /var/lib/apt/lists/*
