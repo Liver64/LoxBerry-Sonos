@@ -741,7 +741,8 @@
 										 data-input="sendlox"
 										 data-value="<TMPL_VAR LOXONE.LoxDaten>"
 										 onmouseenter="showTooltip('#sendlox_tooltip')"
-										 onmouseleave="hideTooltip('#sendlox_tooltip')">
+										 onmouseleave="hideTooltip('#sendlox_tooltip')"
+										 style="position:relative;">
 										 
 										<input type="hidden" name="sendlox" id="sendlox_hidden" value="false">
 										
@@ -1724,6 +1725,15 @@
 					</td>
 				</tr>
 
+            </table>
+
+			<section class="s4l-card" id="s4l_audio_options">
+			<h3><TMPL_VAR LAYOUT.CARD_AUDIO></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 230px;">
+				<col style="width: auto;">
+			</colgroup>
                 <tr>
 					<td style="height: 50px; width: 15%;">
 						<label id="lcheckonline"><TMPL_VAR T2S_DETAILS.LABEL_ZAPZONE></label>
@@ -2099,6 +2109,16 @@
 					</td>
 				</tr>
 
+            </table>
+			</section>
+
+			<section class="s4l-card" id="s4l_more_options">
+			<h3><TMPL_VAR LAYOUT.CARD_OPTIONS></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 230px;">
+				<col style="width: auto;">
+			</colgroup>
 				<tr>
 					<td style="height: 50px; width: 15%; vertical-align: middle;">
 						<label id="lfollow"><TMPL_VAR ZONES.FOLLOW_LABEL></label>
@@ -2347,6 +2367,16 @@
                     </td>
 				</tr>
 				
+            </table>
+			</section>
+
+			<section class="s4l-card" id="s4l_layout_options">
+			<h3><TMPL_VAR LAYOUT.CARD_LAYOUT></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 230px;">
+				<col style="width: auto;">
+			</colgroup>
 				<tr>
 					<td style="height: 50px; width: 25%; vertical-align: middle;">
 						<label id="lsonosversions">Sonos Plugin Version:</label>
@@ -2477,12 +2507,10 @@
 						</tr>
 					</TMPL_IF>
 				</TMPL_IF>
-				
             </table>
+			</section>
 
-            <td></td>
-
-            <div style="text-align:center; margin:1em 0;">
+            <div class="s4l-save">
                     <button onclick="message()" type="submit" form="detail_form" id="btnsubmit" data-role="none" data-inline="true" data-mini="true" data-icon="check" class="lb-btn lb-btn-sm lb-btn-primary"><TMPL_VAR SAVE.SAVE_BUTTON></button>
             </div>
         </div>
