@@ -79,7 +79,6 @@ class S4L_SystemActions
     private function stopAll()
     {
         foreach ($this->sonoszone as $zone => $player) {
-            checkifmaster($zone);
             $zoneSonos = $this->newSonos($zone);
 
             if ($this->isTvMode($zoneSonos, $zone)) {
@@ -110,7 +109,10 @@ class S4L_SystemActions
 
     private function softStop()
     {
-        if ($this->isTvMode($this->sonos, $this->master)) {
+        // Only the group master can be paused, the volume belongs to the requested zone.
+        $coordinator = $this->coordinatorSonos();
+
+        if ($this->isTvMode($coordinator, $this->master)) {
             S4L_Logger::info('Softstop skipped for zone ' . $this->master . ' because player is in TV mode.');
             return;
         }
@@ -119,14 +121,11 @@ class S4L_SystemActions
         $this->sonos->RampToVolume('SLEEP_TIMER_RAMP_TYPE', '0');
         $this->waitUntilVolumeZero($this->sonos, $this->master);
 
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
-
         try {
-            $this->sonos->Pause();
+            $coordinator->Pause();
         } catch (Exception $e) {
             try {
-                $this->sonos->Stop();
+                $coordinator->Stop();
             } catch (Exception $stopException) {
                 $this->ignoreInvalidTransitionOrThrow($stopException, 'Softstop fallback');
             }
@@ -139,7 +138,6 @@ class S4L_SystemActions
     private function softStopAll()
     {
         foreach ($this->sonoszone as $zone => $player) {
-            checkifmaster($zone);
             $zoneSonos = $this->newSonos($zone);
 
             if ($this->isTvMode($zoneSonos, $zone)) {
@@ -156,8 +154,6 @@ class S4L_SystemActions
                     $zoneSonos->RampToVolume('SLEEP_TIMER_RAMP_TYPE', '0');
                     $this->waitUntilVolumeZero($zoneSonos, $zone);
 
-                    checkifmaster($zone);
-                    $zoneSonos = $this->newSonos($zone);
                     try {
                         $zoneSonos->Pause();
                     } catch (Exception $e) {
@@ -220,7 +216,7 @@ class S4L_SystemActions
         }
         $seconds = '00';
 
-        $this->sonos = $this->newSonos($this->master);
+        $this->sonos = $this->coordinatorSonos();
         $this->sonos->SetSleeptimer($hours, $minutes, $seconds);
         S4L_Logger::info("Sleeptimer has been switched on. Time to sleep for zone '" . $this->master . "' is '" . $timer . "' minutes.");
     }
@@ -307,6 +303,14 @@ class S4L_SystemActions
                 break;
             }
         }
+    }
+
+    /**
+     * Player that accepts transport commands for the requested zone: its group master, or the zone itself.
+     */
+    private function coordinatorSonos()
+    {
+        return $this->newSonos(checkifmaster($this->master));
     }
 
     private function newSonos($zone)

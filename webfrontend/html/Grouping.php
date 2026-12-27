@@ -440,22 +440,28 @@ function checkDeltaArray() {
 /**
 * Funktion : 	checkifmaster --> prüft ob die Zone aus der Syntax auch der Master ist, falls nicht wird der Gruppenmaster zurückgegeben
 *
-* @param: $master 
-* @return: $master --> neuer master
+* Callers must use the return value: a grouped player rejects transport commands (UPnP error 800, "not a coordinator").
+*
+* @param: $zone 
+* @return: group master of the zone, or the zone itself if it is not a member of a group
 **/
 
-function checkifmaster($master) {
+function checkifmaster($zone) {
 	
-	global $sonoszone, $config, $master;
+	global $sonoszone;
 	
-	$sonos = new SonosAccess($sonoszone[$master][0]);
+	$sonos = new SonosAccess($sonoszone[$zone][0]);
 	$posinfo = $sonos->GetPositionInfo();
-	if (substr($posinfo["TrackURI"], 0, 9) == "x-rincon:") {
-		$GroupMaster = trim(substr($posinfo["TrackURI"], 9, 30));
-		$master = recursive_array_search($GroupMaster,$sonoszone);
-		#echo $master;
-		return $master;
-	}      
+	if (substr($posinfo["TrackURI"], 0, 9) != "x-rincon:") {
+		return $zone;
+	}
+	$GroupMaster = trim(substr($posinfo["TrackURI"], 9, 30));
+	$coordinator = recursive_array_search($GroupMaster,$sonoszone);
+	if ($coordinator === false) {
+		LOGWARN("Grouping.php: The group master of zone '".$zone."' is not configured or offline, the command is sent to the zone itself.");
+		return $zone;
+	}
+	return $coordinator;
 }
 
 

@@ -82,6 +82,7 @@ class S4L_PlaybackActions
     private function play()
     {
         try {
+            $this->sonos = $this->coordinatorSonos();
             $posinfo = $this->sonos->GetPositionInfo();
             $trackrunning = $this->sonos->GetTransportInfo();
 
@@ -107,8 +108,7 @@ class S4L_PlaybackActions
 
     private function stop()
     {
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
+        $this->sonos = $this->coordinatorSonos();
 
         try {
             $this->sonos->Stop();
@@ -126,8 +126,7 @@ class S4L_PlaybackActions
 
     private function pause()
     {
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
+        $this->sonos = $this->coordinatorSonos();
 
         try {
             $this->sonos->Pause();
@@ -145,8 +144,7 @@ class S4L_PlaybackActions
 
     private function toggle()
     {
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
+        $this->sonos = $this->coordinatorSonos();
 
         if ($this->sonos->GetTransportInfo() == 1) {
             $this->sonos->Pause();
@@ -158,25 +156,25 @@ class S4L_PlaybackActions
 
     private function next()
     {
+        $this->sonos = $this->coordinatorSonos();
         $positionInfo = $this->sonos->GetPositionInfo();
         $currentTrack = $positionInfo['Track'];
         $playlistCount = count($this->sonos->GetCurrentPlaylist());
 
         if ($currentTrack < $playlistCount) {
-            checkifmaster($this->master);
-            $this->sonos = $this->newSonos($this->master);
+            // NextTrack() works with the global player object.
+            $GLOBALS['sonos'] = $this->sonos;
             @NextTrack();
         }
     }
 
     private function previous()
     {
+        $this->sonos = $this->coordinatorSonos();
         $positionInfo = $this->sonos->GetPositionInfo();
         $currentTrack = $positionInfo['Track'];
 
         if ($currentTrack <> '1') {
-            checkifmaster($this->master);
-            $this->sonos = $this->newSonos($this->master);
             $this->sonos->Previous();
             S4L_Logger::debug('Previous has been executed.');
         }
@@ -184,8 +182,7 @@ class S4L_PlaybackActions
 
     private function rewind()
     {
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
+        $this->sonos = $this->coordinatorSonos();
         $this->sonos->Rewind();
         S4L_Logger::debug('Rewind has been executed.');
     }
@@ -221,10 +218,17 @@ class S4L_PlaybackActions
     private function clearqueue()
     {
         $this->sonos->SetQueue('x-rincon-queue:' . trim($this->sonoszone[$this->master][1]) . '#0');
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
+        $this->sonos = $this->coordinatorSonos();
         $this->sonos->ClearQueue();
         S4L_Logger::debug('Queue has been cleared.');
+    }
+
+    /**
+     * Player that accepts transport commands for the requested zone: its group master, or the zone itself.
+     */
+    private function coordinatorSonos()
+    {
+        return $this->newSonos(checkifmaster($this->master));
     }
 
     private function newSonos($zone)
