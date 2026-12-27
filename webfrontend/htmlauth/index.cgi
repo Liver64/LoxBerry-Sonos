@@ -993,7 +993,8 @@ sub s4l_build_htmlhead
         }
     }
     $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv4.css?v='.$sonos_lbv4_css_ver.'"/>';
-    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sonos_lbv4_css_ver.'"/>';
+    my $layout_css_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.css'))[9] // 0;
+    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sonos_lbv4_css_ver.'-'.$layout_css_mtime.'"/>';
     $head .= '<script src="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.js?v='.$sonos_lbv4_css_ver.'"></script>';
     return $head;
 }
@@ -1211,6 +1212,7 @@ sub form
 		my $room       = $key;
 		my $filename   = $lbphtmldir . '/images/icon-' . ($zone->[7] // '') . '.png';
 		my $statusfile = $lbpdatadir . '/PlayerStatus/s4lox_on_' . $room . '.txt';
+		my $is_online = -e $statusfile;
 		$rowssonosplayer  .= "<tr>";
 		$rowssonosplayer  .= "<td style='height: 25px; width: 20px; text-align:center;'>"
 						  . "<input type='checkbox' name='chkplayers$countplayers' id='chkplayers$countplayers' style='display:none' />"
@@ -1218,28 +1220,21 @@ sub form
 						  . "<img class='ico_delete' src='/plugins/$lbpplugindir/images/recycle-bin.png' border='0' width='20' height='20'>"
 						  . "</a>"
 						  . "</td>\n";
-		if (-e $statusfile) {
-			my $zone_input_class = "player-zone-input zone-online lb-input";
-			$rowssonosplayer .= "<td style='height: 28px; width: 21%;'>"
-							  . "<input type='text' "
-							  . "class='$zone_input_class' "
-							  . "id='zone$countplayers' "
-							  . "name='zone$countplayers' "
-							  . "size='40' "
-							  . "readonly='true' "
-							  . "value='$room'>"
-							  . "</td>\n";
-		} else {
-			$rowssonosplayer .= "<td style='height: 28px; width: 21%;'>"
-							  . "<input type='text' "
-							  . "class='player-zone-input lb-input' "
-							  . "id='zone$countplayers' "
-							  . "name='zone$countplayers' "
-							  . "size='40' "
-							  . "readonly='true' "
-							  . "value='$room'>"
-							  . "</td>\n";
-		}
+		my $zone_input_class = $is_online ? 'player-zone-input zone-online lb-input' : 'player-zone-input lb-input';
+		$rowssonosplayer .= "<td style='height: 28px; width: 21%;'>"
+						  . "<input type='text' "
+						  . "class='$zone_input_class' "
+						  . "id='zone$countplayers' "
+						  . "name='zone$countplayers' "
+						  . "size='40' "
+						  . "readonly='true' "
+						  . "value='$room'>"
+						  . "</td>\n";
+		my $online_label = $is_online ? $SL{'ZONES.SONOS_ONLINE'} : $SL{'ZONES.SONOS_OFFLINE'};
+		my $online_symbol = $is_online ? '&#128994;' : '&#128308;';
+		$rowssonosplayer .= "<td class='player-online-status'>"
+						  . "<span role='img' aria-label='$online_label' title='$online_label'>$online_symbol</span>"
+						  . "</td>\n";
 		my $model_value = $zone->[2] // '';
 		my $ip_value    = $zone->[0] // '';
 		if (($zone->[9] // '') eq "1") {
@@ -1365,7 +1360,7 @@ sub form
 			$rowssoundbar .= "<th id='soundbar_topcell_$room' colspan='13' class='lb-table-header-cell sb_topcell' scope='colgroup'>\n";
 			$rowssoundbar .= "<div class='sb_topline_wrap'>\n";
 			$rowssoundbar .= "<label for='sbzone_$room' class='sb_topline_label'>Soundbar:</label>\n";
-			if (-e $statusfile) {
+			if ($is_online) {
 				$rowssoundbar .= "<div class='sb_topline_input_wrap'><input type='text' id='sbzone_$room' name='sbzone_$room' readonly='true' value='$room' class='sb_topline_input zone-online lb-input' data-role='none'></div>\n";
 			} else {
 				$rowssoundbar .= "<div class='sb_topline_input_wrap'><input type='text' id='sbzone_$room' name='sbzone_$room' readonly='true' value='$room' class='sb_topline_input lb-input' data-role='none'></div>\n";
@@ -1453,7 +1448,7 @@ sub form
 	}
 	#$countplayers = 0;
     if ($countplayers < 1) {
-        $rowssonosplayer .= "<tr><td colspan=10>" . $SL{'ZONES.SONOS_EMPTY_ZONES'} . "</td></tr>\n";
+        $rowssonosplayer .= "<tr class='player-empty-row'><td colspan='12'>" . $SL{'ZONES.SONOS_EMPTY_ZONES'} . "</td></tr>\n";
     }
     $rowssonosplayer .= "<input type='hidden' id='countplayers' name='countplayers' value='$countplayers'>\n";
 	$rowssonosplayer .= "<tr class='lb-table-footer-row'>"
