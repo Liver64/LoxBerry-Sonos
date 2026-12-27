@@ -94,6 +94,13 @@ ENVIRONMENT
 # Serve the LoxBerry pages with the site, user and environment of the core.
 cp system/apache2/envvars /etc/apache2/envvars
 cp system/apache2/sites-available/000-default.conf /etc/apache2/sites-available/000-default.conf
+cat > /etc/apache2/conf-enabled/loxberry.conf <<'APACHE'
+<Directory ${LBHOMEDIR}/webfrontend/>
+    Options Indexes FollowSymLinks
+    AllowOverride None
+    Require all granted
+</Directory>
+APACHE
 a2enmod cgi
 htpasswd -bc config/system/htusers.dat loxberry SonosCI1
 chown loxberry:loxberry config/system/htusers.dat

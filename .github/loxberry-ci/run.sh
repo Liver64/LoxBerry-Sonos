@@ -51,7 +51,7 @@ mkdir -p "$logs/screenshots"
 } 2>&1 | tee -a "$logs/test.log"
 ui_result=${PIPESTATUS[0]}
 docker cp "$container:/var/log/apache2/error.log" "$logs/apache-error.log" 2>/dev/null
-docker cp "$container:/opt/loxberry/log/plugins/sonos4lox/sonos.log" "$logs/sonos.log" 2>/dev/null
+docker cp "$container:/opt/loxberry/log/plugins/sonos4lox/sonos.log" "$logs/plugin-ui.log" 2>/dev/null
 set -e
 [ "$result" -ne 0 ] || result=$ui_result
 awk '/^\| /' "$logs/test.log" >> "$GITHUB_STEP_SUMMARY"
