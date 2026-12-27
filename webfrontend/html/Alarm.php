@@ -8,6 +8,44 @@
 
 
 /**
+* Function: s4lox_find_alarm --> get the index of an alarm by its ID
+*
+* @param: list of alarms, alarm ID
+* @return: index or false
+**/
+function s4lox_find_alarm($alarms, $id) {
+
+	// Compare the ID only. Volume, for example, can have the same value.
+	foreach ($alarms as $key => $value) {
+		if (isset($value['ID']) && (string)$value['ID'] === (string)$id) {
+			return $key;
+		}
+	}
+	return false;
+}
+
+
+/**
+* Function: s4lox_set_alarm_state --> turn one alarm on or off, all other values stay as they are
+*
+* @param: Sonos player, alarm as returned by ListAlarms(), 1 = on / 0 = off
+* @return: true if the player accepted the change
+**/
+function s4lox_set_alarm_state($sonos, $alarm, $enabled) {
+
+	try {
+		$sonos->UpdateAlarm($alarm['ID'], $alarm['StartTime'], $alarm['Duration'], $alarm['Recurrence'],
+		$enabled, $alarm['RoomUUID'], $alarm['ProgramURI'], $alarm['ProgramMetaData'],
+		$alarm['PlayMode'], $alarm['Volume'], $alarm['IncludeLinkedZones']);
+	} catch (Exception $e) {
+		LOGERR("Alarm.php: Sonos alarm ID '".$alarm['ID']."' could not be changed: ".$e->getMessage());
+		return false;
+	}
+	return true;
+}
+
+
+/**
 * Function: turn_off_alarms --> turns off all Sonos alarms
 *
 * @param: empty
@@ -18,12 +56,32 @@ function turn_off_alarms() {
 	
 	$sonos = new SonosAccess($sonoszone[$master][0]);
 	$alarm = $sonos->ListAlarms();
-	file_put_contents($alarm_off_file, json_encode($alarm, JSON_PRETTY_PRINT));
-	$quan = count($alarm);
-	for ($i=0; $i<$quan; $i++) {
-		$sonos->UpdateAlarm($alarm[$i]['ID'], $alarm[$i]['StartTime'], $alarm[$i]['Duration'], $alarm[$i]['Recurrence'], 
-		$alarm[$i]['Enabled'] = 0, $alarm[$i]['RoomUUID'], $alarm[$i]['ProgramURI'], $alarm[$i]['ProgramMetaData'], 
-		$alarm[$i]['PlayMode'], $alarm[$i]['Volume'], $alarm[$i]['IncludeLinkedZones']);
+	$backup = $alarm;
+	
+	// If the alarms are already turned off, the backup file knows which ones have been on before.
+	$saved = is_file($alarm_off_file) ? json_decode(file_get_contents($alarm_off_file), TRUE) : null;
+	if (is_array($saved)) {
+		foreach ($backup as $key => $value) {
+			$savedkey = s4lox_find_alarm($saved, $value['ID']);
+			if ($savedkey !== false && $saved[$savedkey]['Enabled'] == 1) {
+				$backup[$key]['Enabled'] = $saved[$savedkey]['Enabled'];
+			}
+		}
+	}
+	if (file_put_contents($alarm_off_file, json_encode($backup, JSON_PRETTY_PRINT)) === false) {
+		LOGERR("Alarm.php: Sonos alarms have not been turned off because the backup file could not be written.");
+		return;
+	}
+	
+	$failed = 0;
+	foreach ($alarm as $value) {
+		if ($value['Enabled'] == 1 && !s4lox_set_alarm_state($sonos, $value, 0)) {
+			$failed++;
+		}
+	}
+	if ($failed > 0) {
+		LOGWARN("Alarm.php: ".$failed." Sonos alarm(s) could not be turned off.");
+		return;
 	}
 	LOGOK("Alarm.php: All Sonos alarms have been turned off.");
 }
@@ -38,18 +96,31 @@ function turn_off_alarms() {
 function restore_alarms() {
 	global $sonos, $sonoszone, $psubfolder, $home, $master, $alarm_off_file;
 	
-	$sonos = new SonosAccess($sonoszone[$master][0]);
-	if (file_get_contents($alarm_off_file) === false)   {
+	$saved = is_file($alarm_off_file) ? json_decode(file_get_contents($alarm_off_file), TRUE) : null;
+	if (!is_array($saved)) {
 		LOGERR("Alarm.php: Sonos alarms could not be restored because the backup file could not be opened.");
 		exit;
-	} else {
-		$alarm = json_decode(file_get_contents($alarm_off_file), TRUE);
 	}
-	$quan = count($alarm);
-	for ($i=0; $i<$quan; $i++) {
-		$sonos->UpdateAlarm($alarm[$i]['ID'], $alarm[$i]['StartTime'], $alarm[$i]['Duration'], $alarm[$i]['Recurrence'], 
-		$alarm[$i]['Enabled'], $alarm[$i]['RoomUUID'], $alarm[$i]['ProgramURI'], $alarm[$i]['ProgramMetaData'], 
-		$alarm[$i]['PlayMode'], $alarm[$i]['Volume'], $alarm[$i]['IncludeLinkedZones']);
+	
+	$sonos = new SonosAccess($sonoszone[$master][0]);
+	$alarm = $sonos->ListAlarms();
+	$failed = 0;
+	foreach ($saved as $value) {
+		if ($value['Enabled'] != 1) {
+			continue;
+		}
+		$key = s4lox_find_alarm($alarm, $value['ID']);
+		if ($key === false) {
+			LOGWARN("Alarm.php: Sonos alarm ID '".$value['ID']."' does not exist anymore and has been skipped.");
+			continue;
+		}
+		if ($alarm[$key]['Enabled'] != 1 && !s4lox_set_alarm_state($sonos, $alarm[$key], 1)) {
+			$failed++;
+		}
+	}
+	if ($failed > 0) {
+		LOGWARN("Alarm.php: ".$failed." Sonos alarm(s) could not be restored. The backup file has been kept, please try again.");
+		return;
 	}
 	@unlink($alarm_off_file);
 	LOGOK("Alarm.php: Previously saved Sonos alarms have been restored.");
@@ -141,22 +212,24 @@ function turn_off_alarm() {
 			$alarm[$key]['Room'] = $search;
 		}
 	}
+	if (file_put_contents($single_alarm_off, json_encode($alarm, JSON_PRETTY_PRINT)) === false) {
+		LOGERR("Alarm.php: Sonos alarm ID '".$alarmid."' has not been turned off because the backup file could not be written.");
+		return;
+	}
+	LOGOK("Alarm.php: Alarm backup file has been saved.");
 	$alarmi = str_replace(' ','',$alarmid); 
 	$alarmarr = explode(',', $alarmi);
 	foreach ($alarmarr as $alarmid)  {
-		$arrid = recursive_array_search($alarmid, $alarm);
+		$arrid = s4lox_find_alarm($alarm, $alarmid);
 		if ($arrid === false) {
 			LOGWARN("Alarm.php: The entered alarm ID 'ID=".$alarmid."' seems to be invalid. Please run '...action=listalarms' in the browser and check your syntax.");
 			continue;
 		}
-		$sonos->UpdateAlarm($alarm[$arrid]['ID'], $alarm[$arrid]['StartTime'], $alarm[$arrid]['Duration'], $alarm[$arrid]['Recurrence'], 
-		$alarm[$arrid]['Enabled'] = 0, $alarm[$arrid]['RoomUUID'], ($alarm[$arrid]['ProgramURI']), ($alarm[$arrid]['ProgramMetaData']), 
-		$alarm[$arrid]['PlayMode'], $alarm[$arrid]['Volume'], $alarm[$arrid]['IncludeLinkedZones']);
+		if (!s4lox_set_alarm_state($sonos, $alarm[$arrid], 0)) {
+			continue;
+		}
 		LOGOK("Alarm.php: Sonos alarm ID '".$alarmid."' for player '".$alarm[$arrid]['Room']."' has been turned off.");
 	}
-	#print_r($alarm);
-	file_put_contents($single_alarm_off, json_encode($alarm, JSON_PRETTY_PRINT));
-	LOGOK("Alarm.php: Alarm backup file has been saved.");
 }
 
 
@@ -176,23 +249,28 @@ function restore_alarm() {
 		LOGERR("Alarm.php: File for alarm ID '".$alarmid."' does not exist. The request was aborted.");
 		exit(1);
 	}
-	$alarm = json_decode(file_get_contents($single_alarm_off), TRUE);
 	$sonos = new SonosAccess($sonoszone[$master][0]);
-	#$alarm = $sonos->ListAlarms();
+	$alarm = $sonos->ListAlarms();
+	$failed = 0;
 	$alarmi = str_replace(' ','',$alarmid); 
 	$alarmarr = explode(',', $alarmi);
 	foreach ($alarmarr as $alarmid)  {
-		$arrid = recursive_array_search($alarmid, $alarm);
+		$arrid = s4lox_find_alarm($alarm, $alarmid);
 		if ($arrid === false) {
 			LOGWARN("Alarm.php: The entered alarm ID 'ID=".$alarmid."' seems to be invalid. Please run '...action=listalarms' in the browser and check your syntax.");
 			continue;
 		}
-		$sonos->UpdateAlarm($alarm[$arrid]['ID'], $alarm[$arrid]['StartTime'], $alarm[$arrid]['Duration'], $alarm[$arrid]['Recurrence'], 
-		$alarm[$arrid]['Enabled'] = 1, $alarm[$arrid]['RoomUUID'], ($alarm[$arrid]['ProgramURI']), ($alarm[$arrid]['ProgramMetaData']), 
-		$alarm[$arrid]['PlayMode'], $alarm[$arrid]['Volume'], $alarm[$arrid]['IncludeLinkedZones']);
-		LOGOK("Alarm.php: Sonos alarm ID '".$alarmid."' for player '".$alarm[$arrid]['Room']."' has been enabled.");
+		if (!s4lox_set_alarm_state($sonos, $alarm[$arrid], 1)) {
+			$failed++;
+			continue;
+		}
+		$room = recursive_array_search($alarm[$arrid]['RoomUUID'], $sonoszone);
+		LOGOK("Alarm.php: Sonos alarm ID '".$alarmid."' for player '".($room === false ? "NO ROOM" : $room)."' has been enabled.");
 	}
-	#print_r($alarm);
+	if ($failed > 0) {
+		LOGWARN("Alarm.php: ".$failed." Sonos alarm(s) could not be enabled. The backup file has been kept, please try again.");
+		return;
+	}
 	@unlink($single_alarm_off);
 }
 
