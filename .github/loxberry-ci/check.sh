@@ -76,6 +76,12 @@ jq -S "$settings_filter" "$config" > /tmp/sonos-settings-after.json
 diff -u /tmp/sonos-settings-before.json /tmp/sonos-settings-after.json
 printf '| TTS- und Zeit-Einstellungen nach dem Update | unverändert |\n'
 
+# The plugin needs PHP 7.4 or newer, Debian 10 only has 7.3. This is the last check.
+if dpkg --compare-versions "$php_version" lt 7.4; then
+    printf '| Subwoofer und Surround erkennen | übersprungen (PHP %s) |\n' "$php_version"
+    exit 0
+fi
+
 # Updateplayer.php runs on every start and upgrade. Use a fake player to check
 # that it detects a subwoofer and surrounds, and keeps them if no player answers.
 fake=$(mktemp -d)
