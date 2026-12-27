@@ -55,8 +55,7 @@ class S4L_OneClickActions
 
     private function nextRadio()
     {
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
+        // nextradio() selects the player itself.
         nextradio();
         S4L_Logger::debug('Next radio has been executed.');
     }
@@ -70,8 +69,7 @@ class S4L_OneClickActions
 
     private function nextPush()
     {
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
+        $this->sonos = $this->coordinatorSonos();
         $posinfo = $this->sonos->GetPositionInfo();
 
         if ((empty($posinfo['TrackURI'])) and (empty($posinfo['UpnpClass']))) {
@@ -97,21 +95,20 @@ class S4L_OneClickActions
 
         if ($this->request->has('profile') || $this->request->has('Profile')) {
             if (isset($this->profileSelected[0]['Player'][$this->master][0]['Volume'])) {
-                $this->sonos->SetVolume($this->profileSelected[0]['Player'][$this->master][0]['Volume']);
+                $this->newSonos($this->master)->SetVolume($this->profileSelected[0]['Player'][$this->master][0]['Volume']);
                 return;
             }
         }
 
         if ($this->volume !== null && $this->volume !== '') {
-            $this->sonos->SetVolume($this->volume);
+            $this->newSonos($this->master)->SetVolume($this->volume);
         }
     }
 
 
     private function playNextPlaylistTrack()
     {
-        checkifmaster($this->master);
-        $this->sonos = $this->newSonos($this->master);
+        $this->sonos = $this->coordinatorSonos();
 
         $positionInfo = $this->sonos->GetPositionInfo();
         $currentTrack = is_array($positionInfo) ? (int)($positionInfo['Track'] ?? 0) : 0;
@@ -179,6 +176,14 @@ class S4L_OneClickActions
         if (isset($state['index'], $state['total']) && (int)$state['index'] >= (int)$state['total']) {
             S4L_Logger::debug('Zapzone state file is exhausted but still within the reset window. Keeping it for the configured fallback behaviour.');
         }
+    }
+
+    /**
+     * Player that accepts transport commands for the requested zone: its group master, or the zone itself.
+     */
+    private function coordinatorSonos()
+    {
+        return $this->newSonos(checkifmaster($this->master));
     }
 
     private function newSonos($zone)
