@@ -6,7 +6,9 @@ audio_package=libasound2
 case "$DEBIAN_CODENAME" in
     buster)
         # The regular Debian mirrors no longer serve Buster.
-        printf '%s\n' 'deb http://archive.debian.org/debian buster main' > /etc/apt/sources.list
+        printf '%s\n' \
+            'deb http://archive.debian.org/debian buster main' \
+            'deb http://archive.debian.org/debian-security buster/updates main' > /etc/apt/sources.list
         printf '%s\n' 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99-buster-archive
         ;;
     trixie) audio_package=libasound2t64 ;;
@@ -52,7 +54,7 @@ chmod 0600 config/system/securepin.dat
 # Use the same sudo include directory layout as the upstream LoxBerry installer.
 mv /etc/sudoers.d /etc/sudoers.d.debian
 ln -s "$LBHOMEDIR/system/sudoers" /etc/sudoers.d
-chmod 0440 system/sudoers/lbdefaults
+chmod 0440 system/sudoers/{lbdefaults,README}
 visudo -c
 
 cat >> /etc/environment <<'ENVIRONMENT'

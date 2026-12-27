@@ -12,7 +12,9 @@ plugin_db="$LBSDATA/plugindatabase.json"
 config="$LBPCONFIG/sonos4lox/s4lox_config.json"
 
 check_sudo() {
-    visudo -c
+    # LoxBerry writes plugin drop-ins with mode 0644. Check the same syntax
+    # the runtime sudo invocation uses without requiring visudo's 0440 mode.
+    visudo -cf /etc/sudoers
     runuser -u loxberry -- sudo -n /bin/date >/dev/null
 }
 
