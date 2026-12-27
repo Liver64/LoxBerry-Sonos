@@ -560,4 +560,12 @@
 			[IMPROVEMENT] Der systemd-Timer übernimmt die Online-Prüfung. Der Minuten-Cronjob dient als Ersatz, und eine Sperre verhindert parallele Prüfungen.
 			[BUGFIX] AudioClip Call wurde von cifs auf http umgestellt
  7.2.4		[BUGFIX] Haupt-Stylesheet wird wieder gefunden (sonos_lbv4.css statt sonos.css)
+ 7.2.5 (in Vorbereitung)	[FEATURE] Neue Seite Räume mit Wiedergabesteuerung, Lautstärke und Gruppierung; Einstellungen, Optionen und Audio Profile für schmale Bildschirme optimiert (PR #83).
+			[BUGFIX] Warteschlangen mit mehr als 998 Titeln werden nach einer T2S-Ansage wiederhergestellt; temporäre Sicherungsplaylists werden eindeutig zugeordnet und bei Ladefehlern erhalten (PR #84).
+			[BUGFIX] alarmoff/alarmon wählen Wecker anhand ihrer ID aus, bewahren den ursprünglichen Zustand bei wiederholtem Ausschalten und überspringen gelöschte Wecker. Änderungen aus der Sonos-App bleiben erhalten (PR #85).
+			[IMPROVEMENT] Einstellungen in Themenblöcke gegliedert, Soundbar-Einstellungen ausgeschrieben und Bedienung auf kleinen Bildschirmen verbessert (PR #86).
+			[BUGFIX] Lauter/Leiser für Player und Gruppen auf 0 bis 100 begrenzt; bei fehlender oder leerer Schrittweite gilt der Standardwert 3 (PR #87).
+			[BUGFIX] Wiedergabebefehle an gruppierte Räume werden wieder an den Gruppenkoordinator gesendet; Lautstärkeänderungen bei nextpush und softstop bleiben beim angesprochenen Raum (PR #88).
+			[BUGFIX] Veraltete Hinweise und Formularprüfungen für die entfernte T2S-Playerauswahl entfernt; bereits gespeicherte deutsche und englische Hinweise werden beim Upgrade geschlossen.
+			[BUGFIX] Automatische Firmwareprüfung verwendet einen erreichbaren Player ohne alte T2S-Markierung und versucht bei einem Abfragefehler den nächsten Online-Player.
  

@@ -1,64 +1,59 @@
 <?php
 /**
- * Sonos4Lox notification support helper.
- * Version: NOTIFICATION_FINALIZATION_V01_2026_06_10
+ * Remove obsolete notifications about the retired T2S player selection.
  */
 
 if (!defined('LBHOMEDIR')) {
     require_once 'REPLACELBHOMEDIR/libs/phplib/loxberry_system.php';
 }
 
-require_once 'REPLACELBHOMEDIR/libs/phplib/loxberry_web.php';
 require_once 'REPLACELBHOMEDIR/libs/phplib/loxberry_log.php';
 
 class S4L_NotificationCheck
 {
     /**
-     * Create an upgrade/config notification if no main player is marked.
+     * Close existing German/English T2S selection hints during an upgrade.
      *
      * @return int Exit code.
      */
     public static function run(): int
     {
-        global $lbpconfigdir, $lbplogdir;
-
-        $configFile = 's4lox_config.json';
-        $offFile = $lbplogdir . '/s4lox_off.tmp';
-
-        if (file_exists($offFile)) {
-            return 0;
-        }
-
-        $configPath = $lbpconfigdir . '/' . $configFile;
-        if (!file_exists($configPath)) {
-            echo '<ERROR> Configuration file could not be loaded' . PHP_EOL;
+        $notifications = LBLog::get_notifications(LBPPLUGINDIR, 'Sonos');
+        if (!is_array($notifications)) {
+            echo '<ERROR> Existing Sonos notifications could not be loaded' . PHP_EOL;
             return 1;
         }
 
-        $config = json_decode((string) file_get_contents($configPath), true);
-        if (!is_array($config) || empty($config['sonoszonen']) || !is_array($config['sonoszonen'])) {
-            echo '<ERROR> Configuration file is invalid or does not contain sonoszonen' . PHP_EOL;
-            return 1;
-        }
-
-        echo '<OK> Configuration file has been loaded' . PHP_EOL;
-
-        $mainPlayers = [];
-        foreach ($config['sonoszonen'] as $zone => $player) {
-            $src = isset($player[6]) ? $player[6] : '';
-            if ($src === 'on') {
-                $mainPlayers[] = $zone;
+        $handlerUrl = 'http://localhost:' . lbwebserverport()
+            . '/admin/system/ajax/ajax-notification-handler.cgi';
+        $removed = 0;
+        foreach ($notifications as $notification) {
+            $message = (string) ($notification['CONTENTRAW'] ?? '');
+            // Match only the retired hint, including notifications stored before this upgrade.
+            if (!preg_match("/^(?:Bitte in der Spalte 'T2S' mind\\. einen Player|Please mark in Column 'T2S' at least ONE Player)/", $message)
+                || empty($notification['KEY'])) {
+                continue;
             }
+
+            $context = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => "Content-type: application/x-www-form-urlencoded\r\n",
+                    'content' => http_build_query([
+                        'action' => 'notify-deletekey',
+                        'value' => $notification['KEY'],
+                    ]),
+                    'timeout' => 5,
+                ],
+            ]);
+            if (@file_get_contents($handlerUrl, false, $context) === false) {
+                echo '<ERROR> Obsolete T2S selection hint could not be removed' . PHP_EOL;
+                return 1;
+            }
+            $removed++;
         }
 
-        if (count($mainPlayers) < 1) {
-            $L = LBSystem::readlanguage('sonos.ini');
-            notify(LBPPLUGINDIR, 'Sonos', $L['ERRORS.NOTE_UPGRADE']);
-            echo '<OK> Notify to update Config has been created' . PHP_EOL;
-            return 0;
-        }
-
-        echo '<OK> Player already marked, nothing to do' . PHP_EOL;
+        echo '<OK> Removed obsolete T2S selection hints: ' . $removed . PHP_EOL;
         return 0;
     }
 }

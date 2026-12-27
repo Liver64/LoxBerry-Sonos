@@ -95,27 +95,21 @@ class S4L_SoftwareUpdateCheck
 
     private static function checkAndStartUpdates(array $onlineZones): void
     {
-        $countMajor = 0;
         $referenceUpdate = null;
 
         foreach ($onlineZones as $zone => $data) {
-            if (!is_enabled($data[6])) {
-                continue;
-            }
-
-            $countMajor++;
             try {
                 $sonos = new SonosAccess($data[0]);
                 $referenceUpdate = $sonos->CheckForUpdate();
                 LOGOK("bin/SW_Update.php: Updatecheck for Player '" . $zone . "' executed. Actual Version is: 'v" . $referenceUpdate['version'] . "' Build: '" . $referenceUpdate['build'] . "'");
+                break;
             } catch (Exception $e) {
-                LOGWARN('bin/SW_Update.php: Updatecheck could not be executed');
-                return;
+                LOGWARN("bin/SW_Update.php: Updatecheck for Player '" . $zone . "' failed; trying the next online player.");
             }
         }
 
-        if ($countMajor === 0 || !is_array($referenceUpdate)) {
-            LOGERR('bin/SW_Update.php: Updatecheck could not be executed. Please check if min. 1 Player is marked for T2S and this Player is Online too!');
+        if (!is_array($referenceUpdate)) {
+            LOGERR('bin/SW_Update.php: Updatecheck could not be executed. No online player provided update information.');
             return;
         }
 
