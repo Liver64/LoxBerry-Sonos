@@ -355,7 +355,8 @@ table.sb_single_table.tables:last-child {
     z-index: 1;
 }
 
-#s4l_tv .sb_table_frame:has(.sb_player_details[open]) {
+#s4l_tv .sb_table_frame:has(.sb_player_details[open]),
+#s4l_tv .sb_single_table:has(.sb_player_details[open]) {
     overflow: visible !important;
     clip-path: none !important;
     mask: none !important;
