@@ -1,0 +1,62 @@
+name: LoxBerry Sonos integration
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - codex/loxberry-container-ci
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Debian ${{ matrix.debian }} (${{ matrix.codename }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - debian: 10
+            codename: buster
+            loxberry: 3.0.1.3
+            core_ref: 58487778a70d24e276e6e620bb146b68c119c2ba
+          - debian: 12
+            codename: bookworm
+            loxberry: 4.0.1.7.1
+            core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
+          - debian: 13
+            codename: trixie
+            loxberry: 4.0.1.7.1
+            core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
+    env:
+      DEBIAN_VERSION: ${{ matrix.debian }}
+      DEBIAN_CODENAME: ${{ matrix.codename }}
+      LOXBERRY_VERSION: ${{ matrix.loxberry }}
+      LOXBERRY_REF: ${{ matrix.core_ref }}
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Build LoxBerry test container
+        run: |
+          docker build --tag loxberry-sonos-ci \
+            --build-arg "DEBIAN_CODENAME=$DEBIAN_CODENAME" \
+            --build-arg "LOXBERRY_VERSION=$LOXBERRY_VERSION" \
+            --build-arg "LOXBERRY_REF=$LOXBERRY_REF" \
+            .github/loxberry-ci
+
+      - name: Check sudo and update settings
+        run: bash .github/loxberry-ci/run.sh
+
+      - name: Upload installation logs
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: loxberry-debian-${{ matrix.debian }}-logs
+          path: ${{ runner.temp }}/loxberry-sonos-logs/
+          if-no-files-found: ignore
