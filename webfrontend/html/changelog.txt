@@ -568,4 +568,5 @@
 			[BUGFIX] Wiedergabebefehle an gruppierte Räume werden wieder an den Gruppenkoordinator gesendet; Lautstärkeänderungen bei nextpush und softstop bleiben beim angesprochenen Raum (PR #88).
 			[BUGFIX] Veraltete Hinweise und Formularprüfungen für die entfernte T2S-Playerauswahl entfernt; bereits gespeicherte deutsche und englische Hinweise werden beim Upgrade geschlossen.
 			[BUGFIX] Automatische Firmwareprüfung verwendet einen erreichbaren Player ohne alte T2S-Markierung und versucht bei einem Abfragefehler den nächsten Online-Player.
+			[BUGFIX] Räume zeigt Musik- und Radiocover über den LoxBerry auch bei HTTPS-Zugriff an. Fehlende Titelcover werden über Medienmetadaten oder den Sonos-Coverdienst gesucht; Bilder werden im Browser zwischengespeichert.
  
