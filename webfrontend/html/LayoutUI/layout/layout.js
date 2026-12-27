@@ -16,3 +16,46 @@ document.addEventListener('DOMContentLoaded', function () {
 	var add = document.getElementById('btnaddradio');
 	if (add) { add.addEventListener('click', function () { setTimeout(function () { s4lLabelCells(document.getElementById('tblBasic2')); }, 50); }); }
 });
+
+document.addEventListener('DOMContentLoaded', function () {
+	const table = document.getElementById('tblzonen');
+	const indicators = table?.querySelectorAll('td.player-online-status [role="img"]');
+	if (!indicators?.length) return;
+
+	const endpoint = new URL('index.cgi?action=player_online_status', window.location.href);
+	let refreshing = false;
+
+	async function refreshOnlineStatus() {
+		if (document.hidden || refreshing) return;
+		refreshing = true;
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), 5000);
+		try {
+			const response = await fetch(endpoint, { cache: 'no-store', signal: controller.signal });
+			if (!response.ok) return;
+			const status = await response.json();
+			if (!status || typeof status !== 'object') return;
+
+			indicators.forEach(indicator => {
+				const room = indicator.closest('tr').querySelector('.player-zone-input');
+				const online = status[room?.value];
+				if (typeof online !== 'boolean') return;
+
+				const label = online ? table.dataset.onlineLabel : table.dataset.offlineLabel;
+				indicator.textContent = online ? '🟢' : '🔴';
+				indicator.setAttribute('aria-label', label);
+				indicator.title = label;
+				room.classList.toggle('zone-online', online);
+			});
+		} catch {
+			// Preserve the last displayed status when a refresh fails.
+		} finally {
+			clearTimeout(timeout);
+			refreshing = false;
+		}
+	}
+
+	refreshOnlineStatus();
+	setInterval(refreshOnlineStatus, 10000);
+	document.addEventListener('visibilitychange', refreshOnlineStatus);
+});
