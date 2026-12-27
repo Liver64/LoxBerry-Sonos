@@ -42,6 +42,7 @@ jq --arg version "$LOXBERRY_VERSION" '.Base.Version = $version | .Base.Sendstati
     config/system/general.json > /tmp/loxberry-general.json
 mv /tmp/loxberry-general.json config/system/general.json
 cp config/system/general.cfg.default config/system/general.cfg
+touch "config/system/is_arch_$(uname -m).cfg"
 printf '%s\n' '{"plugins":{}}' > data/system/plugindatabase.json
 
 chown -R loxberry:loxberry "$LBHOMEDIR"

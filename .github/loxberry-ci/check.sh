@@ -33,7 +33,7 @@ install_plugin() {
 
 check_sudo
 sudo_version=$(dpkg-query -W -f='${Version}' sudo)
-unzip -p /tmp/old.zip '*/sudoers/sudoers' > /tmp/old-sonos-sudoers
+unzip -p /ci/old.zip '*/sudoers/sudoers' > /tmp/old-sonos-sudoers
 if visudo -cf /tmp/old-sonos-sudoers; then
     old_status=akzeptiert
     test "$VERSION_ID" != 10
@@ -43,10 +43,10 @@ else
 fi
 printf '| sudo %s · Datei aus v7.2.2 | %s (wie erwartet) |\n' "$sudo_version" "$old_status"
 
-baseline_version=$(package_version /tmp/baseline.zip)
-candidate_version=$(package_version /tmp/candidate.zip)
+baseline_version=$(package_version /ci/baseline.zip)
+candidate_version=$(package_version /ci/candidate.zip)
 dpkg --compare-versions "$candidate_version" gt "$baseline_version"
-install_plugin /tmp/baseline.zip "$baseline_version"
+install_plugin /ci/baseline.zip "$baseline_version"
 test -s /etc/sudoers.d/Sonos
 check_sudo
 printf '| sudo nach Installation von v7.2.3 | OK |\n'
@@ -63,7 +63,7 @@ JSON
 settings_filter='{ TTS: (.TTS | {language, presence, rampto}), VARIOUS: (.VARIOUS | {tvmon, starttime, endtime}) }'
 jq -S "$settings_filter" "$config" > /tmp/sonos-settings-before.json
 
-install_plugin /tmp/candidate.zip "$candidate_version"
+install_plugin /ci/candidate.zip "$candidate_version"
 check_sudo
 printf '| sudo nach Plugin-Update auf %s | OK |\n' "$candidate_version"
 grep -F 'Postupgrade restore finished.' "$LBSLOG/plugininstall/Sonos.log"

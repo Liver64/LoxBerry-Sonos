@@ -25,16 +25,19 @@ git archive --format=zip --prefix=LoxBerry-Sonos-candidate/ HEAD > "$scratch/can
 
 docker run --detach --name "$container" --privileged --cgroupns=private \
     --tmpfs /run --tmpfs /run/lock --hostname loxberry-ci loxberry-sonos-ci
-timeout 60s bash -c 'until docker exec "$1" systemctl is-active --quiet apache2; do sleep 1; done' _ "$container"
-docker cp "$scratch/." "$container:/tmp/"
-docker cp .github/loxberry-ci/check.sh "$container:/tmp/check-sonos.sh"
+timeout 60s bash -c 'until docker exec "$1" systemctl is-active --quiet apache2 2>/dev/null; do sleep 1; done' _ "$container"
+# Trixie mounts /tmp as tmpfs. Docker's archive copy must use a regular directory.
+docker exec "$container" mkdir -p /ci
+docker cp "$scratch/." "$container:/ci/"
+docker exec "$container" chmod 0755 /ci
+docker cp .github/loxberry-ci/check.sh "$container:/ci/check-sonos.sh"
 
 {
     printf '### Debian %s (%s) · LoxBerry %s\n\n' "$DEBIAN_VERSION" "$DEBIAN_CODENAME" "$LOXBERRY_VERSION"
     printf '| Prüfung | Ergebnis |\n| --- | --- |\n'
 } >> "$GITHUB_STEP_SUMMARY"
 set +e
-docker exec "$container" bash /tmp/check-sonos.sh "$DEBIAN_VERSION" | tee "$logs/test.log"
+docker exec "$container" bash /ci/check-sonos.sh "$DEBIAN_VERSION" | tee "$logs/test.log"
 result=${PIPESTATUS[0]}
 set -e
 awk '/^\| /' "$logs/test.log" >> "$GITHUB_STEP_SUMMARY"
