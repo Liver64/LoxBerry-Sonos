@@ -1,0 +1,141 @@
+// Browser test of the installed plugin pages. seed-ui.sh provides the players.
+// Usage: node ui-test.mjs <base url> <screenshot folder>
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+
+const [origin, shots] = process.argv.slice(2);
+const settings = `${origin}/admin/plugins/sonos4lox/index.cgi`;
+const details = `${settings}?do=details`;
+
+const browser = await chromium.launch({ channel: 'chrome' });
+const context = await browser.newContext({
+    viewport: { width: 1500, height: 1000 },
+    httpCredentials: { username: 'loxberry', password: 'SonosCI1', origin },
+});
+const page = await context.newPage();
+page.setDefaultTimeout(15000);
+
+const scriptErrors = [];
+page.on('pageerror', (error) => scriptErrors.push(`${page.url()}: ${error.message}`));
+page.on('response', (response) => {
+    if (response.status() >= 400 && response.url().startsWith(origin)) {
+        console.log(`HTTP ${response.status()} ${response.url()}`);
+    }
+});
+
+let failed = false;
+async function check(label, run) {
+    try {
+        await run();
+        console.log(`| ${label} | OK |`);
+    } catch (error) {
+        failed = true;
+        console.log(`| ${label} | FEHLER |`);
+        console.log(error.stack);
+        await page.screenshot({ path: path.join(shots, `fehler-${label.replace(/\W+/g, '-')}.png`), fullPage: true })
+            .catch(() => {});
+    }
+}
+
+const toggle = (id) => page.locator(`#${id}`);
+const press = (id) => page.locator(`.lb-flipswitch[data-input="${id}"] .lb-toggle`).click();
+const shot = (name) => page.screenshot({ path: path.join(shots, `${name}.png`), fullPage: true });
+
+// The page fills the soundbar fields itself, so wait until it has finished.
+async function openSettings() {
+    const ready = page.waitForEvent('console', (message) => message.text().includes('get Soundbars Config executed'));
+    await Promise.all([ready, page.goto(settings)]);
+    await page.waitForTimeout(300);
+}
+
+async function labelWidths() {
+    return page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.s4l-card')].map((card) => {
+        const cell = [...card.querySelectorAll(':scope .s4l-settings > tbody > tr > td:first-child:not([colspan])')]
+            .find((td) => td.offsetParent && td.parentElement.cells.length > 1);
+        return [card.id, cell ? Math.round(cell.getBoundingClientRect().width) : null];
+    })));
+}
+
+async function assertCardsFit() {
+    const outside = await page.evaluate(() => [...document.querySelectorAll('.s4l-card')]
+        .filter((card) => card.offsetParent && card.getBoundingClientRect().right > innerWidth + 1)
+        .map((card) => card.id));
+    assert.deepEqual(outside, []);
+}
+
+await check('Einstellungen öffnen', async () => {
+    await openSettings();
+    for (const id of ['s4l_players', 's4l_t2s', 's4l_tv', 's4l_loxone', 's4l_options']) {
+        assert.ok(await page.locator(`#${id}`).isVisible(), `${id} is not visible`);
+    }
+});
+
+await check('Surround und Subwoofer bedienbar', async () => {
+    for (const id of ['tvmonsurr', 'tvmonnightsub', 'tvmonnightsubn']) {
+        assert.ok(await toggle(`${id}_wohnzimmer`).isEnabled(), `${id}_wohnzimmer is disabled`);
+        assert.ok(await toggle(`${id}_schlafzimmer`).isDisabled(), `${id}_schlafzimmer is enabled`);
+    }
+    assert.ok(await page.locator('#tvsurrlevel_wohnzimmer').isHidden());
+    assert.ok(await page.locator('#tvsublevel_wohnzimmer').isHidden());
+
+    await press('tvmonsurr_wohnzimmer');
+    await page.locator('#tvsurrlevel_wohnzimmer').selectOption('5');
+    await press('tvmonnightsub_wohnzimmer');
+    await page.locator('#tvsublevel_wohnzimmer').selectOption('-3');
+    await page.locator('#fromtime_wohnzimmer').fill('20:00');
+    await press('tvmonnightsubn_wohnzimmer');
+    await page.locator('#tvmonnightsublevel_wohnzimmer').selectOption('2');
+});
+
+await check('Einstellungen speichern und neu laden', async () => {
+    const saved = page.waitForResponse((response) =>
+        response.request().method() === 'POST' && response.request().isNavigationRequest());
+    await page.locator('#btnsubmit').click();
+    assert.equal((await saved).status(), 200);
+    await page.waitForLoadState('load');
+
+    await openSettings();
+    const stored = await page.evaluate(() => Object.fromEntries(
+        ['tvmonsurr', 'tvmonnightsub', 'tvmonnightsubn', 'tvsurrlevel', 'tvsublevel', 'fromtime', 'tvmonnightsublevel']
+            .map((id) => {
+                const field = document.getElementById(`${id}_wohnzimmer`);
+                return [id, field.type === 'checkbox' ? field.checked : field.value];
+            })));
+    assert.deepEqual(stored, {
+        tvmonsurr: true, tvmonnightsub: true, tvmonnightsubn: true,
+        tvsurrlevel: '5', tvsublevel: '-3', fromtime: '20:00', tvmonnightsublevel: '2',
+    });
+    for (const id of ['tvsurrlevel', 'tvsublevel', 'tvmonnightsublevel']) {
+        assert.ok(await page.locator(`#${id}_wohnzimmer`).isVisible(), `${id}_wohnzimmer is hidden`);
+    }
+});
+
+await check('Einstellungen in Desktop- und Handybreite', async () => {
+    const { s4l_players: players, ...others } = await labelWidths();
+    assert.notEqual(players, 360);
+    assert.deepEqual(others, { s4l_t2s: 360, s4l_tv: 360, s4l_loxone: 360, s4l_options: 360 });
+    await assertCardsFit();
+    await shot('einstellungen-desktop');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openSettings();
+    await assertCardsFit();
+    await shot('einstellungen-handy');
+});
+
+await check('Optionen in Desktop- und Handybreite', async () => {
+    await page.setViewportSize({ width: 1500, height: 1000 });
+    await page.goto(details);
+    assert.deepEqual(await labelWidths(), { s4l_audio_options: 360, s4l_more_options: 360, s4l_layout_options: 360 });
+    await assertCardsFit();
+    await shot('optionen-desktop');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(details);
+    await assertCardsFit();
+    await shot('optionen-handy');
+});
+
+await check('Keine JavaScript-Fehler', async () => assert.deepEqual(scriptErrors, []));
+
+await browser.close();
+process.exitCode = failed ? 1 : 0;

@@ -66,6 +66,10 @@ jq -S "$settings_filter" "$config" > /tmp/sonos-settings-before.json
 install_plugin /ci/candidate.zip "$candidate_version"
 check_sudo
 printf '| sudo nach Plugin-Update auf %s | OK |\n' "$candidate_version"
+php_version=$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')
+test -z "${2:-}" || test "$php_version" = "$2"
+test -e "/etc/apache2/mods-enabled/php$php_version.load"
+printf '| PHP-Version | %s |\n' "$php_version"
 grep -F 'Postupgrade restore finished.' "$LBSLOG/plugininstall/Sonos.log"
 runuser -u loxberry -- test -w "$config"
 jq -S "$settings_filter" "$config" > /tmp/sonos-settings-after.json
