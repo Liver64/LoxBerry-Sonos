@@ -649,7 +649,7 @@ function create_new_profile() {
 		success: function (data, textStatus, jqXHR) {
 
 			trHTML += "<div class='" + new_id + "'>";
-			trHTML += "<table class='tables' style='width:100%; margin-top:0 !important;' id='tblvol_prof" + new_id + "' name='tblvol_prof" + new_id + "'>\n";
+			trHTML += "<table class='lb-table sonos-volume-profile-table' style='width:100%; margin-top:0 !important;' id='tblvol_prof" + new_id + "' name='tblvol_prof" + new_id + "'>\n";
 
 			/*
 			 * Profile header row
@@ -701,21 +701,21 @@ function create_new_profile() {
 			var isClassicMac = document.body && document.body.classList.contains('theme-classic-mac');
 			var profileLabelStyle = isClassicMac
 				? "height:36px; width:190px; padding:4px 8px; background:transparent; color:#000000; white-space:nowrap;"
-				: "height:36px; width:190px; padding:4px 8px; background:#6dac20; color:#ffffff; white-space:nowrap;";
+				: "height:36px; width:190px; padding:4px 8px;  white-space:nowrap;";
 			var profileNameCellStyle = isClassicMac
 				? "height:36px; width:200px; max-width:200px; padding:4px 4px; background:transparent; text-align:left; white-space:nowrap;"
-				: "height:36px; width:200px; max-width:200px; padding:4px 4px; background:#6dac20; text-align:left; white-space:nowrap;";
+				: "height:36px; width:200px; max-width:200px; padding:4px 4px;  text-align:left; white-space:nowrap;";
 			var profileSpacerStyle = isClassicMac
 				? "height:36px; padding:4px 4px; background:transparent;"
-				: "height:36px; padding:4px 4px; background:#6dac20;";
+				: "height:36px; padding:4px 4px; ";
 			var profileActionsStyle = isClassicMac
 				? "height:36px; padding:4px 6px; text-align:right; white-space:nowrap; background:transparent;"
-				: "height:36px; padding:4px 6px; text-align:right; white-space:nowrap; background:#6dac20;";
+				: "height:36px; padding:4px 6px; text-align:right; white-space:nowrap; ";
 
-			trHTML += "<tr>\n";
+			trHTML += "<tr class='volume-profile-title-row'>\n";
 
 			trHTML += "<td style='" + profileLabelStyle + "'>"
-				+ "&nbsp;Profile #" + new_id
+				+ "&nbsp;<TMPL_VAR VOLUME_PROFILES.PROFILE> " + new_id
 				+ "</td>\n";
 
 			trHTML += "<td colspan='3' style='" + profileNameCellStyle + "'>\n";
@@ -725,7 +725,7 @@ function create_new_profile() {
 				+ "id='profile" + new_id + "' "
 				+ "name='profile" + new_id + "' "
 				+ "value='' "
-				+ "placeholder='Audio Profile Name' "
+				+ "placeholder='<TMPL_VAR VOLUME_PROFILES.NAME>' "
 				+ "data-role='none' "
 				+ "class='form-validation' "
 				+ "style='width:180px !important; min-width:180px !important; max-width:180px !important; "
@@ -746,17 +746,17 @@ function create_new_profile() {
 			 * Column header row
 			 * No div inside tr. Only th elements are allowed here.
 			 */
-			trHTML += "<tr>\n";
-			trHTML += "<th style='background-color: #6dac20;' align='left'>&nbsp;Rooms</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center;'>V</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center;'>T</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center;'>B</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center;'>L</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center;'>SR</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center;'>SW</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center;'>SWL</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center; width:" + profile_check_col_width + "px; min-width:" + profile_check_col_width + "px; max-width:" + profile_check_col_width + "px;'>MA</th>\n";
-			trHTML += "<th class='form-control' style='background-color: #6dac20; text-align: center; width:" + profile_check_col_width + "px; min-width:" + profile_check_col_width + "px; max-width:" + profile_check_col_width + "px;'>ME</th>\n";
+			trHTML += "<tr class='volume-profile-column-header'>\n";
+			trHTML += "<th style='' align='left'>&nbsp;<TMPL_VAR VOLUME_PROFILES.ROOMS></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center;'><TMPL_VAR VOLUME_PROFILES.VOLUME></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center;'><TMPL_VAR VOLUME_PROFILES.TREBLE></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center;'><TMPL_VAR VOLUME_PROFILES.BASS></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center;'><TMPL_VAR VOLUME_PROFILES.LOUDNESS></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center;'><TMPL_VAR VOLUME_PROFILES.SURROUND></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center;'><TMPL_VAR VOLUME_PROFILES.SUB></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center;'><TMPL_VAR VOLUME_PROFILES.SUBLEVEL></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center; width:" + profile_check_col_width + "px; min-width:" + profile_check_col_width + "px; max-width:" + profile_check_col_width + "px;'><TMPL_VAR VOLUME_PROFILES.MASTER></th>\n";
+			trHTML += "<th class='form-control' style=' text-align: center; width:" + profile_check_col_width + "px; min-width:" + profile_check_col_width + "px; max-width:" + profile_check_col_width + "px;'><TMPL_VAR VOLUME_PROFILES.MEMBER></th>\n";
 			trHTML += "</tr>\n";
 
 			const sorted = Object.keys(data).sort().reduce(
@@ -890,6 +890,7 @@ function create_new_profile() {
 			$('.ico_delete').hide();
 			$('#new_id').val(new_id);
 			$('#formtable').append(trHTML);
+			s4lLabelCells(document.getElementById('tblvol_prof' + new_id));
 
 			initCustomFlipswitches($('#tblvol_prof' + new_id));
 			$('#tblvol_prof' + new_id).trigger('create');

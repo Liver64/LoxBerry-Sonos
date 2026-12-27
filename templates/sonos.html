@@ -1,3 +1,6 @@
+<TMPL_IF ROOMS>
+<TMPL_INCLUDE NAME="rooms.html">
+</TMPL_IF>
 <TMPL_IF SETTINGS>
     <!-- form 'FORM' START -->
 	 
@@ -26,11 +29,17 @@
                 <TMPL_VAR SAVE>
             </font>
 
-            <table class="formtable" border="0" width="100%" cellpadding="10">
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 190px;">
+				<col style="width: auto;">
+				<col style="width: 1px;">
+				<col style="width: 1px;">
+			</colgroup>
                 <tr>
-					<td colspan="3" style="height: 150px; position: relative; vertical-align: middle; padding: 0;">
+					<td colspan="3" style="height: 76px; position: relative; vertical-align: middle; padding: 0;">
 
-						<h2 class="auto-style3"
+						<h2 class="auto-style3 s4l-title"
 							style="position: absolute; left: 0; top: 50%; transform: translateY(-50%); margin: 0; width: auto; text-align: left;
 								   <TMPL_IF NAME="PLAYER_AVAILABLE"><TMPL_ELSE>color:red;</TMPL_IF>">
 							<TMPL_VAR ZONES.SONOS_CONFIG>
@@ -65,21 +74,13 @@
 					</td>
 				</tr>
 				<tr>
-                    <td style="height: 41px; width: 25%;" valign="top">
+                    <td valign="middle" colspan="3">
                         <label id="lzonen"><TMPL_VAR ZONES.SONOS_ZONE_LABEL></label>
-                    </td>
-                    <td valign="middle" style="height: 41px; width: 94%;">
-                        <table class="tables"
-							   id="tblzonen"
-							   name="tblzonen"
-							   style="width:<TMPL_IF NAME="LBV4">86%<TMPL_ELSE>90%</TMPL_IF> !important;">						   
-                            <tr>
+                        <table id="tblzonen" name="tblzonen">
+                            <tr class="s4l-head">
                                 <th align="middle"><img class='ico_delete' src='/plugins/<TMPL_VAR PLUGINDIR>/images/recycle-bin.png' border='0' width='24' height='24'></th>
                                 <th align="left">
                                     <TMPL_VAR ZONES.SONOS_ROOM>
-                                </th>
-                                <th align="left" style="height: 45px; width: 8px">
-                                    <TMPL_VAR ZONES.SONOS_MAIN>
                                 </th>
                                 <th align="middle">
                                     <TMPL_VAR ZONES.SONOS_MODEL>
@@ -142,11 +143,6 @@
                             </div>
                         </TMPL_IF>
 
-                    </td>
-                    <td style="height: 41px;" valign="top">
-                        <!--<a onClick="discover()" id="btnplayerscan" data-role="button" data-inline="true" data-mini="true" data-icon="check" href="#">
-                            <TMPL_VAR T2S.BUTTON_SCAN>
-                        </a>-->
                     </td>
                 </tr>
 
@@ -319,11 +315,7 @@
 					<td style="width: 201px; height: 20px;" valign="top">
                     </td>
                     <td id="info" name="info" style="width: 201px; height: 20px;" valign="top">
-                        <font color=#FF0000>
-                            <marquee>
-                                <TMPL_VAR INFO>
-                            </marquee>
-                        </font>
+                        <strong class="s4l-info"><TMPL_VAR INFO></strong>
                     </td>
 				</tr>
 				
@@ -839,7 +831,7 @@
 										<TMPL_IF NAME="THEMEGLASS">
 											color:#ffffff !important; font-weight:bold !important;
 										<TMPL_ELSE>
-											color:#1a1a1a !important; font-weight:bold !important;
+											color:var(--lb-text, #1a1a1a) !important; font-weight:bold !important;
 										</TMPL_IF>">
 									<span style="display:inline-block; padding:2px 6px; background:#d9534f !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; border-radius:3px; font-size:11px; font-weight:bold !important; line-height:1; text-shadow:none !important;">
 										INFO
@@ -1238,12 +1230,11 @@
 		
         <div class="form-group">
 			<!--<tbody>-->
-            <table class="formtable-container" id="vol" border="0" width="80%">
+            <table class="formtable-container s4l-profiles" id="vol" border="0">
 			<tbody>
                 <tr>
-					<td style="height: 110px; width: 25%; text-align: left; vertical-align: middle;"></td>
-					<td style="height: 110px; width: 900px; text-align: center; vertical-align: middle; padding: 0;">
-						<div style="width: 900px; max-width: 900px; text-align: center;">
+					<td style="height: 76px; text-align: center; vertical-align: middle; padding: 0;">
+						<div style="text-align: center;">
 							<TMPL_IF NAME="THEMEGLASS">
 								<img class="ico_sonos"
 									 src="/plugins/<TMPL_VAR PLUGINDIR>/images/sonos_logo_white.svg"
@@ -1272,12 +1263,11 @@
 					</td>
 				</tr>
 				
-				<tr>
-					<td valign="top" style="height: 33px; width: 25%; text-align: left;"></td>	
+				<tr>	
 					<td valign="top">
 						<table class="formtable"
 							   id="formtable"
-							   style="width:900px; background:rgba(192,192,192,0.2); border-radius:20px; border:1px solid #7e7e7e; padding:0;">
+							   style="width:100%; background:rgba(192,192,192,0.2); border-radius:20px; border:1px solid #7e7e7e; padding:0;">
 							<tr>
 								<td style="text-align:left; padding:10px 0 0 0;">
 
@@ -1288,11 +1278,8 @@
 												id="btnscan"
 												data-role="none">
 											<i class="pi pi-plus"></i>
-											New Audio Profile
+											<TMPL_VAR VOLUME_PROFILES.NEW>
 										</button>
-									</div>
-									<div style="padding:8px 8px 2px 8px; margin:0; line-height:1.05;">
-										V = Volume, T = Treble, B = Bass, L = Loudness, SR = Surround, SW = Sub, SWL = Sublevel, MA = Master, ME = Member
 									</div>
 									<TMPL_VAR ROWSVOLPLAYER>
 								</td>
@@ -1652,8 +1639,8 @@
 				<col style="width: 1px;">
 			</colgroup>
                 <tr>
-					<td colspan="2" style="height: 150px; position: relative; vertical-align: middle; padding: 0;">
-						<h2 class="auto-style3"
+					<td colspan="2" style="height: 76px; position: relative; vertical-align: middle; padding: 0;">
+						<h2 class="auto-style3 s4l-title"
 							style="position: absolute; left: 0; top: 50%; transform: translateY(-50%); margin: 0;">
 							<TMPL_VAR ZONES.SONOS_OPTIONS>
 						</h2>
