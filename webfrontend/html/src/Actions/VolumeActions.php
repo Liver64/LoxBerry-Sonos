@@ -118,7 +118,7 @@ class S4L_VolumeActions
     {
         $currentVolume = $this->sonos->GetVolume();
         usleep(500000);
-        $newVolume = $currentVolume + $this->configValue(array('MP3', 'volumeup'), 0);
+        $newVolume = $this->limitVolume($currentVolume + $this->volumeStep('volumeup'));
         $this->sonos->SetVolume($newVolume);
         S4L_Logger::debug('Volume up has been executed. New target volume: ' . $newVolume . '.');
     }
@@ -127,7 +127,7 @@ class S4L_VolumeActions
     {
         $currentVolume = $this->sonos->GetVolume();
         usleep(500000);
-        $newVolume = $currentVolume - $this->configValue(array('MP3', 'volumedown'), 0);
+        $newVolume = $this->limitVolume($currentVolume - $this->volumeStep('volumedown'));
         $this->sonos->SetVolume($newVolume);
         S4L_Logger::debug('Volume down has been executed. New target volume: ' . $newVolume . '.');
     }
@@ -137,7 +137,7 @@ class S4L_VolumeActions
         $this->sonos = $this->newSonos($this->master);
         $currentVolume = $this->sonos->GetGroupVolume();
         usleep(500000);
-        $newVolume = $currentVolume + $this->configValue(array('MP3', 'volumeup'), 0);
+        $newVolume = $this->limitVolume($currentVolume + $this->volumeStep('volumeup'));
         SetGroupVolume($newVolume);
         S4L_Logger::debug('Group volume up has been executed. New target group volume: ' . $newVolume . '.');
     }
@@ -149,7 +149,7 @@ class S4L_VolumeActions
         usleep(500000);
 
         // Preserve legacy behaviour: grvoldown uses MP3.volumeup, not MP3.volumedown.
-        $newVolume = $currentVolume - $this->configValue(array('MP3', 'volumeup'), 0);
+        $newVolume = $this->limitVolume($currentVolume - $this->volumeStep('volumeup'));
         SetGroupVolume($newVolume);
         S4L_Logger::debug('Group volume down has been executed. New target group volume: ' . $newVolume . '.');
     }
@@ -259,6 +259,24 @@ class S4L_VolumeActions
     {
         curr_volume();
         S4L_Logger::debug('Volume output has been executed.');
+    }
+
+    /**
+     * Step for volume up/down. Without a saved value use 3, the value the settings page shows.
+     */
+    private function volumeStep($key)
+    {
+        $step = $this->configValue(array('MP3', $key), null);
+
+        return is_numeric($step) && $step > 0 ? (int)$step : 3;
+    }
+
+    /**
+     * Sonos rejects volumes outside of 0-100.
+     */
+    private function limitVolume($volume)
+    {
+        return max(0, min(100, (int)$volume));
     }
 
     private function newSonos($zone)
