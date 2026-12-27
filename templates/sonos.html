@@ -73,9 +73,19 @@
 
 					</td>
 				</tr>
+            </table>
+
+			<section class="s4l-card" id="s4l_players">
+			<h3 id="lzonen"><TMPL_VAR LAYOUT.CARD_PLAYERS></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 190px;">
+				<col style="width: auto;">
+				<col style="width: 1px;">
+				<col style="width: 1px;">
+			</colgroup>
 				<tr>
                     <td valign="middle" colspan="3">
-                        <label id="lzonen"><TMPL_VAR ZONES.SONOS_ZONE_LABEL></label>
                         <table id="tblzonen" name="tblzonen">
                             <tr class="s4l-head">
                                 <th align="middle"><img class='ico_delete' src='/plugins/<TMPL_VAR PLUGINDIR>/images/recycle-bin.png' border='0' width='24' height='24'></th>
@@ -203,10 +213,22 @@
 							rows="3"
 							class="lb-input"
 							data-role="none"
-							style="width: <TMPL_IF NAME="LBV4">86%<TMPL_ELSE>90%</TMPL_IF>; box-sizing: border-box; overflow-y: auto; margin: 0; border-radius: 12px;"></textarea>
+							style="width: 100%; box-sizing: border-box; overflow-y: auto; margin: 0; border-radius: 12px;"></textarea>
                     </td>
                 </tr>
-                </TMPL_IF>			
+                </TMPL_IF>
+            </table>
+			</section>
+
+			<section class="s4l-card" id="s4l_t2s">
+			<h3><TMPL_VAR LAYOUT.CARD_T2S></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 190px;">
+				<col style="width: auto;">
+				<col style="width: 1px;">
+				<col style="width: 1px;">
+			</colgroup>
 	            <tr>			
 					<td style="height: 28px; width: 15%; padding-top: 2px; padding-bottom: 2px;">
 						<label id="lt2son"><TMPL_VAR T2S.LABEL_T2SON></label>
@@ -242,75 +264,6 @@
 					</td>		
 				</tr>
 
-				<tr class="tvmon_switch_row">
-					<td class="tvmon_label_cell" style="padding-top: 2px; padding-bottom: 2px;">
-						<label id="lfunc_list"><TMPL_VAR ZONES.SONOS_LABEL_TV-VOL></label>
-					</td>
-
-					<td class="tvmon_content_cell" style="padding-top: 2px; padding-bottom: 2px;">
-						<div class="tvmon_inline_wrap" style="align-items:center; gap:8px;">
-
-							<fieldset class="tvmon_fieldset" style="margin:0; padding:0; border:0;">
-								<div class="lb-flipswitch"
-									 data-input="tvmon"
-									 data-value="<TMPL_VAR VARIOUS.tvmon>">
-									<input type="hidden" name="tvmon" id="tvmon_hidden" value="false">
-									<label class="lb-toggle" for="tvmon">
-										<input type="checkbox"
-											   id="tvmon"
-											   class="lb-flipswitch-checkbox no-jqm-flipswitch"
-											   data-role="none">
-										<span class="lb-toggle-slider"></span>
-									</label>
-								</div>
-							</fieldset>
-
-							<span class="tvmon_spacer tvmon_extra" style="width:6px;"></span>
-
-							<div class="tvmon_extra" style="display:flex; align-items:center; gap:8px;">
-								<label id="lstart"><TMPL_VAR ZONES.SONOS_LABEL_START></label>
-
-								<div id="tvmon_addstart" class="tvmon_time_wrap sb_time_wrap">
-									<input
-										id="starttime"
-										name="starttime"
-										type="time"
-										class="sb_time_input"
-										data-role="none"
-										value="<TMPL_VAR VARIOUS.starttime>">
-								</div>
-
-								<label id="lend"><TMPL_VAR ZONES.SONOS_LABEL_END></label>
-
-								<div id="tvmon_addend" class="tvmon_time_wrap sb_time_wrap">
-									<input
-										id="endtime"
-										name="endtime"
-										type="time"
-										class="sb_time_input"
-										data-role="none"
-										value="<TMPL_VAR VARIOUS.endtime>">
-								</div>
-							</div>
-						</div>
-
-						<script>
-							$(document).off('change.tvmonCustom', '#tvmon').on('change.tvmonCustom', '#tvmon', function () {
-								validateTVMon();
-							});
-						</script>
-					</td>
-				</tr>
-	 
-				<tr class="tvmon_header">
-					<td style="width: 0; height: 20px;" valign="top"></td>
-					<td colspan="2" style="height: 20px; padding: 0; text-align: left; vertical-align: top;">
-						<div class="sb_tables_wrap">
-							<TMPL_VAR ROWSOUNDBARS>
-						</div>
-					</td>
-				</tr>
-				
 				<tr>
 					<td style="width: 201px; height: 20px;" valign="top">
                     </td>
@@ -568,6 +521,29 @@
 					</td>
 				</tr>
 
+				<tr class="ttsconfig ttsbaseconfig coljingle">
+					<td>
+						<label id="lfile_gong"><TMPL_VAR T2S.LABEL_MP3_FILE></label>
+					</td>
+					<td colspan="2">
+						<div class="s4l-wide">
+									<select
+										id="file_gong"
+										name="file_gong"
+										data-mini="true"
+										data-validation-error-msg="<TMPL_VAR T2S.SELECT_JINGLE_DROPDOWN>"
+										data-validation-rule="^([A-Za-z0-9]){4,10}$"
+										style="width:100%;" class="lb-select" data-native-menu="true" data-role="none">
+										<option selected="true" value="" disabled><TMPL_VAR T2S.SELECT_JINGLE_DROPDOWN></option>
+										<TMPL_VAR MP3_LIST>
+									</select>
+									<script>
+										$('#file_gong').val('<TMPL_VAR MP3.file_gong>');
+									</script>
+						</div>
+					</td>
+				</tr>
+
 				<tr class="ttsconfig ttsbaseconfig colmp3">
 					<td style="height: 80px; width: 26%; vertical-align: bottom;">
 						<label id="lmp3store"><TMPL_VAR T2S.LABEL_MP3_FILES></label>
@@ -593,28 +569,6 @@
 								<script>
 									$('#mp3store').val('<TMPL_VAR MP3.MP3store>');
 								</script>
-							</div>
-
-							<div style="display:flex; align-items:center; gap:12px; flex:0 0 760px; min-width:760px; max-width:760px;">
-								<label id="lfile_gong" style="margin:0; flex:0 0 115px; text-align:left;">
-									<TMPL_VAR T2S.LABEL_MP3_FILE>
-								</label>
-
-							<div style="flex:0 0 500px; min-width:500px; max-width:630px;">
-									<select
-										id="file_gong"
-										name="file_gong"
-										data-mini="true"
-										data-validation-error-msg="<TMPL_VAR T2S.SELECT_JINGLE_DROPDOWN>"
-										data-validation-rule="^([A-Za-z0-9]){4,10}$"
-										style="width:100%;" class="lb-select" data-native-menu="true" data-role="none">
-										<option selected="true" value="" disabled><TMPL_VAR T2S.SELECT_JINGLE_DROPDOWN></option>
-										<TMPL_VAR MP3_LIST>
-									</select>
-									<script>
-										$('#file_gong').val('<TMPL_VAR MP3.file_gong>');
-									</script>
-								</div>
 							</div>
 
 						</div>
@@ -679,6 +633,98 @@
 					</td>
 				</tr>
 				
+            </table>
+			</section>
+
+			<section class="s4l-card tvmon_switch_row" id="s4l_tv">
+			<h3><TMPL_VAR LAYOUT.CARD_TV></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 190px;">
+				<col style="width: auto;">
+				<col style="width: 1px;">
+				<col style="width: 1px;">
+			</colgroup>
+				<tr class="tvmon_switch_row">
+					<td class="tvmon_label_cell" style="padding-top: 2px; padding-bottom: 2px;">
+						<label id="lfunc_list"><TMPL_VAR ZONES.SONOS_LABEL_TV-VOL></label>
+					</td>
+
+					<td class="tvmon_content_cell" style="padding-top: 2px; padding-bottom: 2px;">
+						<div class="tvmon_inline_wrap" style="align-items:center; gap:8px;">
+
+							<fieldset class="tvmon_fieldset" style="margin:0; padding:0; border:0;">
+								<div class="lb-flipswitch"
+									 data-input="tvmon"
+									 data-value="<TMPL_VAR VARIOUS.tvmon>">
+									<input type="hidden" name="tvmon" id="tvmon_hidden" value="false">
+									<label class="lb-toggle" for="tvmon">
+										<input type="checkbox"
+											   id="tvmon"
+											   class="lb-flipswitch-checkbox no-jqm-flipswitch"
+											   data-role="none">
+										<span class="lb-toggle-slider"></span>
+									</label>
+								</div>
+							</fieldset>
+
+							<span class="tvmon_spacer tvmon_extra" style="width:6px;"></span>
+
+							<div class="tvmon_extra" style="display:flex; align-items:center; gap:8px;">
+								<label id="lstart"><TMPL_VAR ZONES.SONOS_LABEL_START></label>
+
+								<div id="tvmon_addstart" class="tvmon_time_wrap sb_time_wrap">
+									<input
+										id="starttime"
+										name="starttime"
+										type="time"
+										class="sb_time_input"
+										data-role="none"
+										value="<TMPL_VAR VARIOUS.starttime>">
+								</div>
+
+								<label id="lend"><TMPL_VAR ZONES.SONOS_LABEL_END></label>
+
+								<div id="tvmon_addend" class="tvmon_time_wrap sb_time_wrap">
+									<input
+										id="endtime"
+										name="endtime"
+										type="time"
+										class="sb_time_input"
+										data-role="none"
+										value="<TMPL_VAR VARIOUS.endtime>">
+								</div>
+							</div>
+						</div>
+
+						<script>
+							$(document).off('change.tvmonCustom', '#tvmon').on('change.tvmonCustom', '#tvmon', function () {
+								validateTVMon();
+							});
+						</script>
+					</td>
+				</tr>
+	 
+				<tr class="tvmon_header">
+					<td style="width: 0; height: 20px;" valign="top"></td>
+					<td colspan="2" style="height: 20px; padding: 0; text-align: left; vertical-align: top;">
+						<div class="sb_tables_wrap">
+							<TMPL_VAR ROWSOUNDBARS>
+						</div>
+					</td>
+				</tr>
+            </table>
+			</section>
+
+			<section class="s4l-card" id="s4l_loxone">
+			<h3><TMPL_VAR LAYOUT.CARD_LOXONE></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 190px;">
+				<col style="width: auto;">
+				<col style="width: 1px;">
+				<col style="width: 1px;">
+			</colgroup>
 				<tr class="ttsconfig ttsbaseconfig">
 					<td style="height: 50px; width: 26%; vertical-align: middle;">
 						<label id="lsendlox"><TMPL_VAR T2S.DATA_TRANSFER_MINISERVER></label>
@@ -850,14 +896,19 @@
 						</font>
 					</td>
 				</tr>
+            </table>
+			</section>
 
+			<section class="s4l-card" id="s4l_options">
+			<h3><TMPL_VAR LAYOUT.CARD_OPTIONS></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 190px;">
+				<col style="width: auto;">
+				<col style="width: 1px;">
+				<col style="width: 1px;">
+			</colgroup>
                 <!-- Options-->
-                <tr>
-                    <td colspan=3 style="height: 30px; ">
-                        <hr/>
-                        <h3><TMPL_VAR TEMPLATE.MAIN_LABEL_OPTIONS></h3>
-                    </td>
-                </tr>
                 <tr>
                 <td style="height: 30px; width: 10%;">
                     <TMPL_VAR TEMPLATE.LABEL_OPTIONS>
@@ -892,7 +943,6 @@
 
                 <tr class="radiodet">
                     <td colspan=3 valign="middle" style="height: 33px">
-                        <hr />
                         <h3>
                             <TMPL_VAR RADIO.HEADER_RADIO>
                         </h3>
@@ -933,7 +983,6 @@
 					<tr class="destdet">
 						<td colspan="3" valign="middle" style="height: 33px;">
 							<h3>&nbsp;</h3>
-							<hr />
 							<h3>
 								<TMPL_VAR DESTINATION.HEADER>
 							</h3>
@@ -955,14 +1004,14 @@
 							<label id="lgooglekey"><TMPL_VAR DESTINATION.LABEL_GOOGLE_API></label>
 						</td>
 						<td colspan="2" style="vertical-align: middle; padding-bottom: 8px;">
-							<div style="width: 528px; max-width: 528px;">
+							<div style="max-width: 528px;">
 								<input
 									id="googlekey"
 									name="googlekey"
 									type="text"
 									class="textfield"
 									value="<TMPL_VAR LOCATION.googlekey>"
-									style="width: 520px !important; max-width: 528px !important; box-sizing: border-box;">
+									style="width: 100%; box-sizing: border-box;">
 							</div>
 						</td>
 					</tr>
@@ -1018,7 +1067,6 @@
 
                         <tr class="caldet">
                             <td colspan=3 valign="middle" style="height: 33px">
-                                <hr/>
                                 <h3>
                                         <TMPL_VAR CALENDAR.HEADER>
                                 </h3>
@@ -1062,7 +1110,6 @@
                                 <!-- Start Weather -->
 								<tr class="weatherdet">
 									<td colspan="3" valign="middle" style="height: 33px;">
-										<hr/>
 										<h3>
 											<TMPL_VAR WEATHER.HEADER_WEATHER>
 										</h3>
@@ -1156,9 +1203,9 @@
 
 
                                 <!-- Ende-->
-
             </table>
-            <div style="text-align:center; margin:1em 0;">
+			</section>
+            <div class="s4l-save">
                     <button type="submit" form="main_form" id="btnsubmit" data-role="none" data-inline="true" data-mini="true" data-icon="check" class="lb-btn lb-btn-sm lb-btn-primary"><TMPL_VAR SAVE.SAVE_BUTTON></button>
             </div>
         </div>

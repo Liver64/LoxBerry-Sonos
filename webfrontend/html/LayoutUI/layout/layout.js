@@ -11,5 +11,8 @@ function s4lLabelCells(table) {
 	});
 }
 document.addEventListener('DOMContentLoaded', function () {
-	Array.prototype.forEach.call(document.querySelectorAll('#tblzonen, table[id^="tblsb_"], table[id^="tblvol_prof"]'), s4lLabelCells);
+	Array.prototype.forEach.call(document.querySelectorAll('#tblzonen, #tblBasic2, table[id^="tblsb_"], table[id^="tblvol_prof"]'), s4lLabelCells);
+	// a new radio station is a new row
+	var add = document.getElementById('btnaddradio');
+	if (add) { add.addEventListener('click', function () { setTimeout(function () { s4lLabelCells(document.getElementById('tblBasic2')); }, 50); }); }
 });
