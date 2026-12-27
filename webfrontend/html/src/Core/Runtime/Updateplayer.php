@@ -290,6 +290,9 @@
 	$sub = CheckSubSur('SW');		// check for SUB and get room
 	$sur = CheckSubSur('LR');		// check for Surround and get room
 	#print_r($sub);
+	if ($sub === null || $sur === null) {
+		s4lox_updateplayer_log('WARNING', 'Subwoofer/surround assignment could not be read from any player. Existing values are kept.');
+	}
 
 	$ttspath = isset($config['SYSTEM']['ttspath']) ? $config['SYSTEM']['ttspath'] : '';
 	$mp3path = isset($config['SYSTEM']['mp3path']) ? $config['SYSTEM']['mp3path'] : '';
@@ -378,7 +381,11 @@
 					$res = '0';
 				}
 				# add SUB for Zone if assigned
-				if ($sub != 'false') {
+				if ($sub === null) {
+					if (!isset($sonoszonen[$zone][8])) {
+						$sonoszonen[$zone][8] = 'NOSUB';
+					}
+				} elseif ($sub != 'false') {
 					if (array_key_exists($zone, $sub)) {
 						if (!isset($sonoszonen[$zone][8]) || $sonoszonen[$zone][8] != 'SUB') {
 							$sonoszonen[$zone][8] = 'SUB';
@@ -392,7 +399,11 @@
 					$sonoszonen[$zone][8] = 'NOSUB';
 				}
 				# add SURROUND for Zone if assigned
-				if ($sur != 'false') {
+				if ($sur === null) {
+					if (!isset($sonoszonen[$zone][10])) {
+						$sonoszonen[$zone][10] = 'NOSUR';
+					}
+				} elseif ($sur != 'false') {
 					if (array_key_exists($zone, $sur)) {
 						if (!isset($sonoszonen[$zone][10]) || $sonoszonen[$zone][10] != 'SUR') {
 							$sonoszonen[$zone][10] = 'SUR';

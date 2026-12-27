@@ -168,7 +168,8 @@ body.theme-glass #tblzonen td:nth-child(5) img { background: rgba(255, 255, 255,
 :is(#main_form, #detail_form) .s4l-card h3 { margin: 0 0 12px; font: 600 1.15rem/1.35 var(--lb-font, inherit); color: inherit; }
 :is(#main_form, #detail_form) .s4l-card :is(td, label, a, span, font, strong, p, div) { font-family: inherit; }
 :is(#main_form, #detail_form) .s4l-card .s4l-settings { border-collapse: collapse; }
-:is(#main_form, #detail_form) .s4l-card .s4l-settings > colgroup > col:first-child { width: 230px !important; }
+:is(#main_form, #detail_form) .s4l-card .s4l-settings > colgroup > col:first-child { width: clamp(230px, 28vw, 360px) !important; }
+#main_form #s4l_players .s4l-settings > colgroup > col:first-child { width: 230px !important; }
 :is(#main_form, #detail_form) .s4l-card .s4l-settings > tbody > tr > td { width: auto !important; height: auto !important; padding: 10px 0 !important; vertical-align: top !important; font-size: .95rem; }
 :is(#main_form, #detail_form) .s4l-card .s4l-settings > tbody > tr > td:first-child:not([colspan]) { padding-right: 20px !important; }
 :is(#main_form, #detail_form) .s4l-card .s4l-settings > tbody > tr > td:first-child > label { margin: 0; padding-top: 7px; font-size: inherit; line-height: 1.35; }

@@ -71,3 +71,63 @@ runuser -u loxberry -- test -w "$config"
 jq -S "$settings_filter" "$config" > /tmp/sonos-settings-after.json
 diff -u /tmp/sonos-settings-before.json /tmp/sonos-settings-after.json
 printf '| TTS- und Zeit-Einstellungen nach dem Update | unverändert |\n'
+
+# Updateplayer.php runs on every start and upgrade. Use a fake player to check
+# that it detects a subwoofer and surrounds, and keeps them if no player answers.
+fake=$(mktemp -d)
+echo bonded > "$fake/mode"
+cat > "$fake/index.php" <<'PHP'
+<?php
+$mode = trim(file_get_contents(__DIR__ . '/mode'));
+if ($_SERVER['REQUEST_URI'] === '/info') {
+    header('Content-Type: application/json');
+    echo '{"device":{"model":"S19","swGen":2,"capabilities":["AUDIO_CLIP"]},"householdId":"ci","groupId":"ci"}';
+    return;
+}
+if ($mode === 'broken') {
+    http_response_code(500);
+    return;
+}
+$group = function ($room, $map) {
+    return '<ZoneGroup ID="' . $room . '"><ZoneGroupMember UUID="R1" ZoneName="' . $room . '"'
+        . ($map ? ' HTSatChanMapSet="' . $map . '"' : '') . '/></ZoneGroup>';
+};
+$map = $mode === 'bonded' ? 'R1:LF,RF;R2:LR;R3:RR;R4:SW' : '';
+$state = '<ZoneGroupState><ZoneGroups>' . $group('Wohnzimmer', $map) . $group('Gästezimmer', $map)
+    . $group('Bad', '') . '</ZoneGroups></ZoneGroupState>';
+header('Content-Type: text/xml; charset="utf-8"');
+echo '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+    . '<u:GetZoneGroupStateResponse xmlns:u="urn:schemas-upnp-org:service:ZoneGroupTopology:1"><ZoneGroupState>'
+    . htmlspecialchars($state) . '</ZoneGroupState></u:GetZoneGroupStateResponse></s:Body></s:Envelope>';
+PHP
+php -S 127.0.0.1:1400 "$fake/index.php" > "$fake/server.log" 2>&1 &
+fake_player=$!
+trap 'kill "$fake_player" 2>/dev/null || true' EXIT
+timeout 10s bash -c 'until curl -fsS http://127.0.0.1:1400/info >/dev/null 2>&1; do sleep 0.2; done'
+
+# The first player is marked as online but does not answer.
+status_dir="$LBPDATA/sonos4lox/PlayerStatus"
+mkdir -p "$status_dir"
+touch "$status_dir"/s4lox_on_{aus,wohnzimmer,gaestezimmer,bad}.txt
+jq '.sonoszonen = ({aus: "127.0.0.2", wohnzimmer: "127.0.0.1", gaestezimmer: "127.0.0.1", bad: "127.0.0.1"}
+    | map_values([., "R1", "ARC", "", "", "", "off", "S19", "NOSUB", "2", "NOSUR", "1", "", "SB", "false", "", ""]))' \
+    "$config" > "$fake/config.json"
+cp "$fake/config.json" "$config"
+
+expect_equipment() {
+    local label=$1 expected=$2 actual
+    php -q "$LBPHTML/sonos4lox/src/Core/Runtime/Updateplayer.php" > "$fake/update.log" 2>&1 \
+        || { cat "$fake/update.log"; return 1; }
+    actual=$(jq -r '[.sonoszonen | .wohnzimmer, .gaestezimmer, .bad | .[8], .[10]] | join(" ")' "$config")
+    if [ "$actual" != "$expected" ]; then
+        cat "$fake/update.log" "$fake/server.log"
+        printf 'expected: %s\nactual:   %s\n' "$expected" "$actual"
+        return 1
+    fi
+    printf '| %s | OK |\n' "$label"
+}
+expect_equipment 'Subwoofer und Surround erkannt' 'SUB SUR SUB SUR NOSUB NOSUR'
+echo broken > "$fake/mode"
+expect_equipment 'Subwoofer und Surround ohne Antwort beibehalten' 'SUB SUR SUB SUR NOSUB NOSUR'
+echo unbonded > "$fake/mode"
+expect_equipment 'Entfernte Subwoofer und Surround erkannt' 'NOSUB NOSUR NOSUB NOSUR NOSUB NOSUR'
