@@ -114,7 +114,8 @@ body.theme-glass #tblzonen td:nth-child(5) img { background: rgba(255, 255, 255,
 
 /* ---------- the forms use fixed widths of up to 900px: let them wrap ---------- */
 #main_form .formtable [style*="flex:0 0"], #detail_form .formtable [style*="flex:0 0 2"] { flex-shrink: 1 !important; min-width: 0 !important; max-width: 100% !important; }
-#main_form .formtable div[style*="display:flex"], #detail_form .formtable div[style*="display:flex"] { flex-wrap: wrap !important; min-width: 0 !important; max-width: 100% !important; }
+/* the browser writes "display: flex" with a space once a script has shown or hidden the block */
+#main_form .formtable div[style*="display:flex"], #detail_form .formtable div:is([style*="display:flex"], [style*="display: flex"]) { flex-wrap: wrap !important; min-width: 0 !important; max-width: 100% !important; }
 #main_form .formtable td[style*="min-width:225px"]:empty { display: none; }
 
 @media (max-width: 1320px) {
@@ -250,6 +251,11 @@ body.theme-classic-mac #main_form .sb_single_table .sb_topcell :is(label, input)
 	#main_form #t2slang_wrap, #main_form .collang .field-voice { max-width: none !important; }
 }
 @media (max-width: 600px) {
+	/* firmware update: day and time share the line, the switches start at the left edge */
+	#detail_form .update { flex: 1 1 100%; }
+	#detail_form .hw-update-day-wrap { flex: 1 1 130px; width: auto !important; max-width: 170px; }
+	#detail_form .hw-update-time-wrap { flex: 1 1 100px; width: auto !important; max-width: 130px; }
+	#detail_form #lupdatepower, #detail_form div:has(> #lvolmax) { margin-left: 0 !important; }
 	/* radio stations: name and addresses below each other */
 	#main_form #tblBasic2, #main_form #tblBasic2 > tbody { display: block; }
 	#main_form #tblBasic2 tr { display: grid !important; grid-template-columns: 36px minmax(0, 1fr); padding: 8px 0; border-bottom: 1px solid var(--lb-border-color, #d0d7de); }

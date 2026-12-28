@@ -164,6 +164,25 @@ await check('Optionen in Desktop- und Handybreite', async () => {
     await shot('optionen-handy');
 });
 
+// Showing the block again rewrites its style, so switch it off and on before looking.
+await check('Auto Update in Handybreite vollständig', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(details);
+    if (await toggle('hw_update').isChecked()) await press('hw_update');
+    assert.ok(await page.locator('#hw_update_day').isHidden());
+    await press('hw_update');
+    const outside = await page.evaluate(() => {
+        const card = document.querySelector('.update').closest('.s4l-card').getBoundingClientRect();
+        return ['#hw_update_day', '#hw_update_time', '#lupdatepower', 'label[for="hw_update_power"]', 'label[for="volmax"]']
+            .filter((field) => {
+                const { left, right, width } = document.querySelector(field).getBoundingClientRect();
+                return !width || left < card.left || right > card.right;
+            });
+    });
+    assert.deepEqual(outside, []);
+    await shot('auto-update-handy');
+});
+
 // The tooltip ignores the mouse, so make it clickable to see what is on top of it.
 async function assertTooltipOnTop(host, tooltip) {
     await page.mouse.move(0, 0);
