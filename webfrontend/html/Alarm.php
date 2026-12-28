@@ -159,7 +159,8 @@ function sleeptimer() {
 			$minutes = $_GET['timer'];
 			$seconds = "00";
 		}
-		$sonos = new SonosAccess($sonoszone[$master][0]);
+		# a grouped player rejects the timer, only the group master accepts it
+		$sonos = new SonosAccess($sonoszone[checkifmaster($master)][0]);
 		$sonos->SetSleeptimer($hours, $minutes, $seconds);
 		LOGOK("Alarm.php: Sleep timer has been switched on. Time to sleep for zone '".$master."' is '".$timer."' minute(s).");
 	} else {
