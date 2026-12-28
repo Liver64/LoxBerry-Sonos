@@ -218,7 +218,7 @@ await check('Liquid Glass mit Effekt und Slider', async () => {
     const before = Number(await toggle('volume').inputValue());
     await thumb.focus();
     await page.keyboard.press('ArrowRight');
-    assert.equal(Number(await toggle('volume').inputValue()), before + 1);
+    assert.equal(Number(await toggle('volume').inputValue()), before + 2, 'one step is 2 %');
     await assertCardsFit();
     await shot('liquid-glass-optionen');
 
