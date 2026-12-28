@@ -1,5 +1,5 @@
 /* =========================================================
-   Player time inputs - LBV4 native time + theme input design
+   Player time inputs - native time + theme input design
    ========================================================= */
 
 .player-time-cell {
@@ -224,7 +224,7 @@ input[type="time"].player-time-input::-webkit-calendar-picker-indicator,
 }
 
 /* =========================================================
-   TV Monitor / Soundbar dynamic table - LBV4 compatible
+   TV Monitor / Soundbar dynamic table
    ========================================================= */
 
 .tvmon_switch_row > td {
@@ -718,7 +718,7 @@ table.sb_table_compact .sb_input_wrap input {
 }
 
 /* =========================================================
-   TV Monitor main time fields - LBV4 native time input
+   TV Monitor main time fields - native time input
    ========================================================= */
 
 .tvmon_time_input,
@@ -791,7 +791,7 @@ table.sb_table_compact .sb_input_wrap input {
 }
 
 /* =========================================================
-   Soundbar top line room field - LBV4 colors
+   Soundbar top line room field - theme colors
    ========================================================= */
 
 .sb_topline_input.sb_topline_input_online {
@@ -1007,7 +1007,7 @@ table.sb_table_compact .sb_input_wrap input {
 }
 
 /* =========================================================
-   Testing page final layout - LBV4
+   Testing page final layout
    Member dropdown extended up to Execute button
    ========================================================= */
 
@@ -1529,7 +1529,7 @@ body.theme-classic-mac table.tables .volume-profile-column-header th {
 }
 
 /* =========================================================
-   Volume profiles - LBV4 spacing between B and L
+   Volume profiles - spacing between B and L
    ---------------------------------------------------------
    Do not move the full right block with left/relative,
    otherwise MA/ME can overflow beyond the table border.
@@ -1739,7 +1739,7 @@ body.theme-liquid-glass #testing_form:has(.testing_player_details[open]) .testin
 	z-index: 99998 !important;
 }
 /* =========================================================
-   Volume profiles - LBV4 Design System
+   Volume profiles - Design System
    ---------------------------------------------------------
    HTML only provides semantic classes.
    Styling follows LoxBerry DS theme variables.
@@ -1789,7 +1789,7 @@ body.theme-liquid-glass #testing_form:has(.testing_player_details[open]) .testin
 	padding-left: 12px !important;
 }
 
-/* Default LBV4 / DS look */
+/* Default DS look */
 body:not(.theme-liquid-glass):not(.theme-classic-mac) table.tables .volume-profile-column-header th {
 	background: var(--lb-btn-bg, #eeeeee) !important;
 	background-color: var(--lb-btn-bg, #eeeeee) !important;

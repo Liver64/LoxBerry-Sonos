@@ -7,14 +7,9 @@
     <form method="post" data-ajax="false" accept-charset="utf-8" enctype="multipart/form-data" name="main_form" id="main_form" action="./index.cgi?form">
         <input type="hidden" name="saveformdata1" value="1">
 		<input type="hidden" name="regionOptions" id="regionOptions" value="<TMPL_VAR TTS.regionms>">
-		<TMPL_IF NAME="LBV4">
-			<TMPL_IF NAME="THEMEMAC">
-			<TMPL_ELSE>
-				<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
-			</TMPL_IF>
+		<TMPL_IF NAME="THEMEMAC">
 		<TMPL_ELSE>
 			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
-			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/switch/flipswitch.css"/>
 		</TMPL_IF>
 		<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.min.css"/>
 		<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.css"/>
@@ -280,7 +275,6 @@
                         <label id="ltts_instanz"><TMPL_VAR T2S.TTS_INSTANZ></label>
                     </td>
                     <td style="width: 55%; height: 45px;">
-                        <TMPL_IF NAME="LBV4">
 
 							<div id="engine-selector" class="lb-btn-group tts-engine-group">
 								<input type="radio" name="t2s_engine" id="tts_voicerss" value="1001" data-role="none">
@@ -305,32 +299,6 @@
 								<label class="lb-btn lb-btn-sm" for="tts_elevenlabs">🧠 ElevenLabs</label>
 							</div>
 
-						<TMPL_ELSE>
-
-							<fieldset id="engine-selector" data-role="controlgroup" data-type="horizontal">
-								<input type="radio" name="t2s_engine" id="tts_voicerss" value="1001">
-								<label for="tts_voicerss">🔊 VoiceRSS</label>
-
-								<input type="radio" name="t2s_engine" id="tts_polly" value="4001">
-								<label for="tts_polly">☁️ Polly</label>
-
-								<input type="radio" name="t2s_engine" id="tts_piper" value="9012">
-								<label for="tts_piper">🎙️ Piper</label>
-
-								<input type="radio" name="t2s_engine" id="tts_respvoice" value="6001">
-								<label for="tts_respvoice">🔈 RespVoice</label>
-
-								<input type="radio" name="t2s_engine" id="tts_google_cloud" value="8001">
-								<label for="tts_google_cloud">🌐 Google Cloud</label>
-
-								<input type="radio" name="t2s_engine" id="tts_azure" value="9001">
-								<label for="tts_azure">💎 MS Azure AI</label>
-
-								<input type="radio" name="t2s_engine" id="tts_elevenlabs" value="9011">
-								<label for="tts_elevenlabs">🧠 ElevenLabs</label>
-							</fieldset>
-
-						</TMPL_IF>
                         <div class="ttsconfig googlecloudinfo 8001">
                             <font size="-1" align="middle">
                                 <a id="linkgoogleapi" href="https://www.youtube.com/watch?v=1n8xlVNWEZ0" target="_blank">
@@ -1264,14 +1232,9 @@
 <form method="post" data-ajax="false" accept-charset="utf-8" name="main_form" id="main_form" action="./index.cgi?do=volume">
 		<!--<div class="scrollmenu">-->
         <input type="hidden" name="saveformdata3" value="1">
-		<TMPL_IF NAME="LBV4">
-			<TMPL_IF NAME="THEMEMAC">
-			<TMPL_ELSE>
-				<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
-			</TMPL_IF>
+		<TMPL_IF NAME="THEMEMAC">
 		<TMPL_ELSE>
 			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
-			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/switch/flipswitch.css"/>
 		</TMPL_IF>
 		<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.min.css"/>
 		<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.css"/>
@@ -1358,14 +1321,9 @@
     <!-- form 'TESTING' START - TESTING_JSON_EDITOR_HTML_V02_2026_06_03 -->
     <form method="post" data-ajax="false" accept-charset="utf-8" name="testing_form" id="testing_form" action="./testing.cgi" onsubmit="return confirmTestingSubmit(this);">
         <input type="hidden" name="testing_action" id="testing_action" value="">
-		<TMPL_IF NAME="LBV4">
-			<TMPL_IF NAME="THEMEMAC">
-			<TMPL_ELSE>
-				<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
-			</TMPL_IF>
+		<TMPL_IF NAME="THEMEMAC">
 		<TMPL_ELSE>
 			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
-			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/switch/flipswitch.css"/>
 		</TMPL_IF>
         <link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.min.css"/>
         <link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.css"/>
@@ -1512,42 +1470,22 @@
                     <td colspan="5" class="testing-json-cell">
                         <div class="testing-json-collapsible">
 
-							<TMPL_IF LBV4>
 
-								<div class="testing-json-toggle-row">
-									<label class="lb-toggle" for="testing_json_toggle">
-										<input
-											type="checkbox"
-											id="testing_json_toggle"
-											class="no-jqm-flipswitch"
-											data-role="none">
-										<span class="lb-toggle-slider"></span>
-									</label>
+							<div class="testing-json-toggle-row">
+								<label class="lb-toggle" for="testing_json_toggle">
+									<input
+										type="checkbox"
+										id="testing_json_toggle"
+										class="no-jqm-flipswitch"
+										data-role="none">
+									<span class="lb-toggle-slider"></span>
+								</label>
 
-									<label for="testing_json_toggle" class="testing-json-toggle-label">
-										<TMPL_VAR TESTING.JSON_EDIT_TESTS_LABEL>
-									</label>
-								</div>
+								<label for="testing_json_toggle" class="testing-json-toggle-label">
+									<TMPL_VAR TESTING.JSON_EDIT_TESTS_LABEL>
+								</label>
+							</div>
 
-							<TMPL_ELSE>
-
-								<input
-									type="checkbox"
-									id="testing_json_toggle"
-									class="testing-json-toggle-input"
-									data-role="none">
-
-								<div class="testing-json-toggle-row">
-									<label for="testing_json_toggle" class="testing-json-switch" aria-hidden="true">
-										<span></span>
-									</label>
-
-									<label for="testing_json_toggle" class="testing-json-toggle-label">
-										<TMPL_VAR TESTING.JSON_EDIT_TESTS_LABEL>
-									</label>
-								</div>
-
-							</TMPL_IF>
 
 							<div class="testing-json-toggle-content">
 
@@ -1669,14 +1607,9 @@
 
         <!-- CSS / JS includes -->
 		<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.min.css"/>
-		<TMPL_IF NAME="LBV4">
-			<TMPL_IF NAME="THEMEMAC">
-			<TMPL_ELSE>
-				<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
-			</TMPL_IF>
+		<TMPL_IF NAME="THEMEMAC">
 		<TMPL_ELSE>
 			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
-			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/switch/flipswitch.css"/>
 		</TMPL_IF>
 		<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.css"/>
 		<script src="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/silverBox/silverBox.min.js"></script>
@@ -1766,7 +1699,7 @@
 											$('#func_list').trigger('change');
 
 											/*
-											 * Fix for LoxBerry V4:
+											 * Fix for the select width:
 											 * The enhanced select wrapper may otherwise stretch to 100%.
 											 */
 											setTimeout(function () {
@@ -1892,7 +1825,7 @@
                     </td>
 
                     <td style="width: 400px">
-						<!-- SONOS_THEME_SELECTOR_V04_2026_06_21: HTML table keeps the note beside the flipswitch in all LBV4 themes. -->
+						<!-- SONOS_THEME_SELECTOR_V04_2026_06_21: HTML table keeps the note beside the flipswitch in all themes. -->
 						<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:100%;">
 							<tr>
 								<td style="width:64px; min-width:64px; vertical-align:middle; padding:0 12px 0 0;">
@@ -1930,7 +1863,7 @@
                     </td>
 
                     <td style="width: 800px">
-						<!-- SONOS_THEME_SELECTOR_V04_2026_06_21: HTML table keeps the note beside the flipswitch in all LBV4 themes. -->
+						<!-- SONOS_THEME_SELECTOR_V04_2026_06_21: HTML table keeps the note beside the flipswitch in all themes. -->
 						<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse; width:100%;">
 							<tr>
 								<td style="width:64px; min-width:64px; vertical-align:middle; padding:0 12px 0 0;">
@@ -2011,40 +1944,19 @@
 						<table border="0" style="width:100%;">
 							<tr>
 								<td style="width: 26%; height: 45px; vertical-align: middle; white-space: nowrap;">
-									<TMPL_IF LBV4>
-										<div id="rampto-selector"
-											 data-role="none"
-											 class="lb-btn-group tts-engine-group">
+									<div id="rampto-selector"
+										 data-role="none"
+										 class="lb-btn-group tts-engine-group">
 
-											<input type="radio" name="rampto" id="rmpsleep" value="sleep" data-role="none">
-											<label for="rmpsleep" class="lb-btn lb-btn-sm">Sleep</label>
+										<input type="radio" name="rampto" id="rmpsleep" value="sleep" data-role="none">
+										<label for="rmpsleep" class="lb-btn lb-btn-sm">Sleep</label>
 
-											<input type="radio" name="rampto" id="rmpalarm" value="alarm" data-role="none">
-											<label for="rmpalarm" class="lb-btn lb-btn-sm">Alarm</label>
+										<input type="radio" name="rampto" id="rmpalarm" value="alarm" data-role="none">
+										<label for="rmpalarm" class="lb-btn lb-btn-sm">Alarm</label>
 
-											<input type="radio" name="rampto" id="rmpauto" value="auto" data-role="none">
-											<label for="rmpauto" class="lb-btn lb-btn-sm">Auto</label>
-										</div>
-									<TMPL_ELSE>
-										<fieldset id="rampto-selector"
-												  data-role="controlgroup"
-												  data-type="horizontal"
-												  style="margin:0;"
-												  class="lb-btn-group">
-
-											<input type="radio" name="rampto" id="rmpsleep" value="sleep">
-											<label for="rmpsleep">Sleep</label>
-
-											<input type="radio" name="rampto" id="rmpalarm" value="alarm">
-											<label for="rmpalarm">Alarm</label>
-
-											<input type="radio" name="rampto" id="rmpauto" value="auto">
-											<label for="rmpauto">Auto</label>
-										</fieldset>
-										<script>
-											$("input[name=rampto]").val(['<TMPL_VAR TTS.rampto>']);
-										</script>
-									</TMPL_IF>
+										<input type="radio" name="rampto" id="rmpauto" value="auto" data-role="none">
+										<label for="rmpauto" class="lb-btn lb-btn-sm">Auto</label>
+									</div>
 
 									<script>
 										

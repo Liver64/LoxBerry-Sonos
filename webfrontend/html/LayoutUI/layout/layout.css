@@ -1,5 +1,5 @@
 /* Sonos4Lox - layout of the pages Settings, Options and Audio profiles.
-   Loaded after sonos_lbv4.css. "!important" is only used where inline styles or sonos_lbv4.css have to be overruled. */
+   Loaded after sonos.css. "!important" is only used where inline styles or sonos.css have to be overruled. */
 
 img.ico_sonos { width: 112px; height: auto; }
 .s4l-info:empty { display: none; }

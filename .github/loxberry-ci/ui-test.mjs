@@ -8,6 +8,7 @@ const [origin, shots] = process.argv.slice(2);
 const settings = `${origin}/admin/plugins/sonos4lox/index.cgi`;
 const details = `${settings}?do=details`;
 const profiles = `${settings}?do=volume`;
+const testing = `${origin}/admin/plugins/sonos4lox/testing.cgi`;
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const context = await browser.newContext({
@@ -18,10 +19,12 @@ const page = await context.newPage();
 page.setDefaultTimeout(15000);
 
 const scriptErrors = [];
+const missingFiles = [];
 page.on('pageerror', (error) => scriptErrors.push(`${page.url()}: ${error.message}`));
 page.on('response', (response) => {
     if (response.status() >= 400 && response.url().startsWith(origin)) {
         console.log(`HTTP ${response.status()} ${response.url()}`);
+        if (['stylesheet', 'script'].includes(response.request().resourceType())) missingFiles.push(response.url());
     }
 });
 
@@ -185,6 +188,19 @@ await check('Tooltips der Audio Profile sichtbar', async () => {
         await shot(`audio-profile-${name}`);
     }
 });
+
+await check('Seite Testing bedienbar', async () => {
+    await page.setViewportSize({ width: 1500, height: 1000 });
+    await page.goto(testing);
+    assert.ok(await page.locator('link[href*="/LayoutUI/sonos.css"]').count(), 'sonos.css is not linked');
+    const editor = page.locator('.testing-json-toggle-content');
+    assert.ok(await editor.isHidden());
+    await page.locator('label.lb-toggle[for="testing_json_toggle"]').click();
+    await editor.waitFor();
+    await shot('testing-desktop');
+});
+
+await check('Alle Stylesheets und Skripte vorhanden', async () => assert.deepEqual(missingFiles, []));
 
 await check('Keine JavaScript-Fehler', async () => assert.deepEqual(scriptErrors, []));
 

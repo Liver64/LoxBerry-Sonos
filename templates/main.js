@@ -2114,7 +2114,7 @@ function getsbconfig() {
 		$select.prop("disabled", !enabled);
 
 		/*
-		 * LBV4 / native select handling:
+		 * Native select handling:
 		 * TV Monitor level dropdowns use data-role="none" and must not be
 		 * touched by jQuery Mobile selectmenu. Otherwise the visible selected
 		 * value can disappear in Classic Mac.
