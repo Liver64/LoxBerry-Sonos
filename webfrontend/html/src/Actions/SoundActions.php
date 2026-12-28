@@ -149,10 +149,13 @@ class S4L_SoundActions
 
         $crossfade = (int)$crossfade;
 
-        if (method_exists($this->sonos, 'SetCrossfadeMode')) {
-            $this->sonos->SetCrossfadeMode($crossfade);
+        // A grouped player rejects crossfade, only the group master accepts it.
+        $sonos = new SonosAccess($this->sonoszone[checkifmaster($this->master)][0]);
+
+        if (method_exists($sonos, 'SetCrossfadeMode')) {
+            $sonos->SetCrossfadeMode($crossfade);
         } else {
-            $this->sonos->SetCrossfade($crossfade);
+            $sonos->SetCrossfade($crossfade);
         }
 
         S4L_Logger::debug('Crossfade has been set to ' . $crossfade . '.');

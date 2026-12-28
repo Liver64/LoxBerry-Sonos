@@ -180,13 +180,16 @@ class S4L_SystemActions
             return;
         }
 
-        $this->sonos = $this->newSonos($this->master);
-        $rincon = $this->zoneValue($this->master, 1, '');
+        // The play mode belongs to the group master. Selecting its own queue on a member
+        // would take the member out of the group, see GroupActions.
+        $player = checkifmaster($this->master);
+        $this->sonos = $this->newSonos($player);
+        $rincon = $this->zoneValue($player, 1, '');
         if ($rincon !== '') {
             $this->sonos->SetQueue('x-rincon-queue:' . $rincon . '#0');
         }
 
-        $mode = SetPlaymodes($this->master, $playMode);
+        $mode = SetPlaymodes($player, $playMode);
         echo 'playmode: ' . $mode;
         S4L_Logger::debug("Playmode '" . $playMode . "' for player '" . $this->master . "' has been executed.");
     }
