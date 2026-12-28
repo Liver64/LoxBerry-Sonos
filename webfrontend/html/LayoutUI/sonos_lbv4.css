@@ -2614,6 +2614,16 @@ body.theme-classic-mac #func_list_wrap .ui-btn-icon-right::after {
 	box-sizing: border-box !important;
 }
 
+body > .s4l-anchored-tooltip {
+	position: fixed !important;
+	bottom: auto !important;
+	transform: none !important;
+	z-index: 1000000 !important;
+	box-sizing: border-box;
+	min-width: min(220px, calc(100vw - 16px)) !important;
+	max-width: min(420px, calc(100vw - 16px)) !important;
+}
+
 /* =========================================================
    Regression result dialog - visible log links
    ---------------------------------------------------------

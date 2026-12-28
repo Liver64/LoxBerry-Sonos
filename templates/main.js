@@ -2897,7 +2897,51 @@ $(document)
 /**
  * Shows custom tooltip and applies its visual styling.
  */
-function showTooltip(selector) {
+let anchoredSonosTooltip;
+
+function positionSonosTooltip() {
+	if (!anchoredSonosTooltip) return;
+	const { element, anchor } = anchoredSonosTooltip;
+	if (!anchor.isConnected) {
+		hideSonosTooltip();
+		return;
+	}
+	const rect = anchor.getBoundingClientRect();
+	const gap = 8;
+	const viewportWidth = document.documentElement.clientWidth;
+	const center = rect.left + rect.width / 2;
+	const left = Math.max(gap, Math.min(center - element.offsetWidth / 2, viewportWidth - element.offsetWidth - gap));
+	const above = rect.top >= element.offsetHeight + 2 * gap;
+	element.style.left = left + 'px';
+	element.style.top = (above ? rect.top - element.offsetHeight - gap : rect.bottom + gap) + 'px';
+
+	const arrow = element.firstElementChild;
+	if (!arrow) return;
+	const arrowInset = Math.min(element.offsetWidth - 12, Math.max(12, center - left));
+	arrow.style.left = arrowInset + 'px';
+	arrow.style.top = above ? '100%' : '-8px';
+	arrow.style.bottom = 'auto';
+	arrow.style.borderTop = above ? '8px solid ' + anchoredSonosTooltip.arrowColor : '0';
+	arrow.style.borderBottom = above ? '0' : '8px solid ' + anchoredSonosTooltip.arrowColor;
+}
+
+function hideSonosTooltip() {
+	if (!anchoredSonosTooltip) return;
+	const { element, placeholder } = anchoredSonosTooltip;
+	element.style.display = 'none';
+	element.classList.remove('s4l-anchored-tooltip');
+	if (placeholder.isConnected) {
+		placeholder.replaceWith(element);
+	} else {
+		element.remove();
+	}
+	anchoredSonosTooltip = undefined;
+}
+
+window.addEventListener('scroll', positionSonosTooltip, { capture: true, passive: true });
+window.addEventListener('resize', positionSonosTooltip);
+
+function showTooltip(selector, anchor) {
 	var style = getSonosTooltipStyle();
 
 	$(selector).css({
@@ -2921,6 +2965,21 @@ function showTooltip(selector) {
 		"border-top-color": style.arrowColor
 	});
 
+	if (anchor) {
+		const element = document.querySelector(selector);
+		if (!element) return;
+		if (anchoredSonosTooltip?.element !== element) {
+			hideSonosTooltip();
+			const placeholder = document.createComment('Sonos tooltip');
+			element.before(placeholder);
+			anchoredSonosTooltip = { element, placeholder, anchor, arrowColor: style.arrowColor };
+			element.classList.add('s4l-anchored-tooltip');
+			document.body.append(element);
+		}
+		positionSonosTooltip();
+		return;
+	}
+
 	$(selector).stop(true, true).fadeIn(120);
 }
 
@@ -2928,6 +2987,10 @@ function showTooltip(selector) {
  * Hides a tooltip.
  */
 function hideTooltip(selector) {
+	if (anchoredSonosTooltip?.element === document.querySelector(selector)) {
+		hideSonosTooltip();
+		return;
+	}
 	$(selector).stop(true, true).fadeOut(120);
 }
 

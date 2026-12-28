@@ -34,15 +34,6 @@ body.theme-glass #tblzonen td:nth-child(5) img { background: rgba(255, 255, 255,
 .sonos-volume-profile-table { width: 100%; }
 .sonos-volume-profile-table .volume-profile-column-header th { font-size: .85rem !important; font-weight: 600 !important; }
 
-/* the frame and the table clip their corners: release this while a tooltip of the profile icons is shown */
-:is(.volume-profile-table-frame, .sonos-volume-profile-table):has(.volume-profile-title-row img:hover) { position: relative; z-index: 1; overflow: visible !important; clip-path: none !important; mask: none !important; }
-@media (max-width: 1100px) {
-	/* keep the tooltips inside of a narrow screen */
-	.volume-profile-title-row div[id*="_tip_"] { left: auto !important; right: 0; transform: none !important; }
-	.volume-profile-title-row div[id*="_tip_"] > div { left: auto !important; right: 7px; transform: none !important; }
-	#sendlox_tooltip { max-width: calc(100vw - 90px) !important; box-sizing: border-box; }
-}
-
 /* ---------- not enough room for the wide table: one card per player ---------- */
 @media (max-width: 1440px) {
 	#tblzonen, #tblzonen > tbody { display: block; }
