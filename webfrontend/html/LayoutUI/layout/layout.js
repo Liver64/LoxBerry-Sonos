@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function () {
 				if (typeof online !== 'boolean') return;
 
 				const label = online ? table.dataset.onlineLabel : table.dataset.offlineLabel;
-				indicator.textContent = online ? '🟢' : '🔴';
+				indicator.textContent = online ? table.dataset.onlineSymbol : table.dataset.offlineSymbol;
 				indicator.setAttribute('aria-label', label);
 				indicator.title = label;
 				room.classList.toggle('zone-online', online);

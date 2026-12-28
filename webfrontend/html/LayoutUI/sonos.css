@@ -1929,6 +1929,12 @@ body.theme-liquid-glass table.sb_single_table:has(.sb_player_details[open]) .sb_
 	overflow: visible !important;
 }
 
+/* The cell with the open menu must win against the cells after it. */
+body.theme-liquid-glass table.sb_single_table:has(.sb_player_details[open]) tr:has(.sb_player_details[open]),
+body.theme-liquid-glass table.sb_single_table:has(.sb_player_details[open]) td:has(.sb_player_details[open]) {
+	z-index: 999902 !important;
+}
+
 body.theme-liquid-glass table.sb_single_table:has(.sb_player_details[open]) .sb_player_details {
 	position: relative !important;
 	z-index: 999902 !important;

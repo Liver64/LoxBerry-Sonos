@@ -585,4 +585,7 @@
 			[BUGFIX] Alle Tooltips erscheinen immer im Vordergrund und vollständig, auch bei der Player-Auswahl der Soundbars, beim UDP-Port und an der Ampel.
 			[IMPROVEMENT] Nicht mehr benötigte Teile für LoxBerry 3 entfernt; das Haupt-Stylesheet heißt jetzt sonos.css statt sonos_lbv4.css.
 			[IMPROVEMENT] Das Plugin installiert keine zusätzlichen Pakete mehr (u.a. sox, lame, task-spooler); alles Benötigte bringt LoxBerry 4 bereits mit.
+			[BUGFIX] Das Theme Liquid Glass zeigt wieder den Glas-Effekt und die passenden Slider; beides wurde seit v7.2.3 nicht mehr geladen.
+			[BUGFIX] Im Theme Liquid Glass wird die geöffnete Player-Auswahl der Soundbars nicht mehr vom Feld Nachteinstellung überdeckt.
+			[IMPROVEMENT] Im Theme Classic Mac zeigt die Spalte Online gefüllte und leere Quadrate wie die Spalte Clip statt grüner und roter Punkte.
  

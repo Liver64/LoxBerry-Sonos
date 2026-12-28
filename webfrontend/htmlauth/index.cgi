@@ -1024,6 +1024,15 @@ sub s4l_build_htmlhead
         }
     }
     $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos.css?v='.$sonos_css_ver.'"/>';
+    # Liquid Glass effect and slider. The scripts only act on the Liquid Glass theme.
+    my $glass_url = '/plugins/'.$lbpplugindir.'/LayoutUI/liquid-glass';
+    foreach my $file (qw(sonos-liquid-glass.css lb-liquid-glass-slider.js sonos-liquid-glass-effects.js sonos-liquid-glass.js)) {
+        my $glass_mtime = (stat($lbphtmldir . '/LayoutUI/liquid-glass/' . $file))[9] // 0;
+        my $glass_src   = $glass_url.'/'.$file.'?v='.$sonos_css_ver.'-'.$glass_mtime;
+        $head .= $file =~ /\.css$/
+            ? '<link rel="stylesheet" href="'.$glass_src.'"/>'
+            : '<script defer src="'.$glass_src.'"></script>';
+    }
     my $layout_css_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.css'))[9] // 0;
     $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sonos_css_ver.'-'.$layout_css_mtime.'"/>';
     my $layout_js_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.js'))[9] // 0;
@@ -1261,9 +1270,13 @@ sub form
 						  . "value='$room'>"
 						  . "</td>\n";
 		my $online_label = $is_online ? $SL{'ZONES.SONOS_ONLINE'} : $SL{'ZONES.SONOS_OFFLINE'};
-		my $online_symbol = $is_online ? '&#128994;' : '&#128308;';
+		# Classic Mac shows filled and empty squares instead of green and red dots.
+		my ($symbol_yes, $symbol_no, $symbol_size) = ($theme_lc eq "classic-mac")
+			? ("&#9632;", "&#9634;", "27px")
+			: ("&#128994;", "&#128308;", "20px");
+		my $online_symbol = $is_online ? $symbol_yes : $symbol_no;
 		$rowssonosplayer .= "<td class='player-online-status'>"
-						  . "<span role='img' aria-label='$online_label' title='$online_label'>$online_symbol</span>"
+						  . "<span role='img' aria-label='$online_label' title='$online_label' style='font-size: $symbol_size;'>$online_symbol</span>"
 						  . "</td>\n";
 		my $model_value = $zone->[2] // '';
 		my $ip_value    = $zone->[0] // '';
@@ -1306,17 +1319,10 @@ sub form
 						  . "value='$ip_value'>"
 						  . "</td>\n";
 		my $audioclip_ok = ($zone->[11]) ? 1 : 0;
-		my $is_classic_mac = ($theme_lc eq "classic-mac") ? 1 : 0;
-		my $audioclip_symbol = "";
-		my $audioclip_font_size = $is_classic_mac ? "27px" : "20px";
-		if ($audioclip_ok) {
-			$audioclip_symbol = $is_classic_mac ? "&#9632;" : "&#128994;";
-			$audioclip_ok_count++;
-		} else {
-			$audioclip_symbol = $is_classic_mac ? "&#9634;" : "&#128308;";
-		}
+		my $audioclip_symbol = $audioclip_ok ? $symbol_yes : $symbol_no;
+		$audioclip_ok_count++ if $audioclip_ok;
 		$rowssonosplayer .= "<td style='height: 30px; width: 10px; text-align: center; vertical-align: middle;'>"
-						  . "<span style='font-size: $audioclip_font_size;'>$audioclip_symbol</span>"
+						  . "<span style='font-size: $symbol_size;'>$audioclip_symbol</span>"
 						  . "</td>\n";
 		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='t2svol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='t2svol$countplayers' value='" . ($zone->[3] // '') . "'></td>\n";
 		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='sonosvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='sonosvol$countplayers' value='" . ($zone->[4] // '') . "'></td>\n";

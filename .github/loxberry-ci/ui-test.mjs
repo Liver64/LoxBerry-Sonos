@@ -200,6 +200,77 @@ await check('Seite Testing bedienbar', async () => {
     await shot('testing-desktop');
 });
 
+// The wallpaper is fixed to the window, so a full page picture would show it only at the top.
+const windowShot = (name) => page.screenshot({ path: path.join(shots, `${name}.png`) });
+
+async function useTheme(name) {
+    await page.setViewportSize({ width: 1500, height: 1000 });
+    await page.goto(details);
+    await page.locator('select[name="sonostheme"]').selectOption(name);
+    const saved = page.waitForResponse((response) =>
+        response.request().method() === 'POST' && response.request().isNavigationRequest());
+    await page.locator('#btnsubmit').click();
+    assert.equal((await saved).status(), 200);
+    await page.waitForLoadState('load');
+}
+
+await check('Liquid Glass mit Effekt und Slider', async () => {
+    await useTheme('liquid-glass');
+
+    await page.goto(details);
+    assert.ok(await page.evaluate(() => document.body.classList.contains('theme-liquid-glass')), 'theme is not active');
+    await page.locator('.lb-lg-real-glass > .lb-lg-glass-filter').first().waitFor({ state: 'attached' });
+    const thumb = page.locator('.s4lox-glass-slider:has(#volume__glass) [role="slider"]');
+    await thumb.waitFor();
+    assert.equal(await page.locator('.irs:visible').count(), 0, 'the old slider is still visible');
+    const before = Number(await toggle('volume').inputValue());
+    await thumb.focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(Number(await toggle('volume').inputValue()), before + 2, 'one step is 2 %');
+    await assertCardsFit();
+    await windowShot('liquid-glass-optionen');
+
+    for (const [name, width] of [['desktop', 1500], ['handy', 390]]) {
+        await page.setViewportSize({ width, height: 900 });
+        await openSettings();
+        await page.locator('.lb-lg-real-glass > .lb-lg-glass-filter').first().waitFor({ state: 'attached' });
+        if (!await toggle('sendlox').isChecked()) await press('sendlox');
+        await page.locator('#udpPortTooltip').locator('..').waitFor();
+        await assertAllTooltipsOnTop(['sendlox_tooltip', 'udpPortTooltip', 'sonosHealthTooltip',
+            'tvgrpstop_tip_wohnzimmer', 'tvgrpstop_tip_schlafzimmer']);
+        await assertCardsFit();
+        await page.locator('.sb_player_details summary').first().click();
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(300);
+        const menuOnTop = await page.locator('.sb_player_details[open] .sb_player_details_content').evaluate((menu) => {
+            menu.scrollIntoView({ block: 'center' });
+            const { left, top, width, height } = menu.getBoundingClientRect();
+            return [0.1, 0.3, 0.5, 0.7, 0.9].every((y) => [0.1, 0.5, 0.9].every((x) =>
+                menu.contains(document.elementFromPoint(left + width * x, top + height * y))));
+        });
+        assert.ok(menuOnTop, 'the open player menu is covered');
+        await windowShot(`liquid-glass-einstellungen-${name}`);
+    }
+});
+
+// The page draws the symbols first and a script refreshes them, so check both.
+await check('Classic Mac mit Quadraten für Online', async () => {
+    await useTheme('classic-mac');
+    const symbols = () => page.locator('td.player-online-status [role="img"]').allTextContents();
+    const status = `**/index.cgi?action=player_online_status`;
+    await page.route(status, (route) => route.abort());
+    await openSettings();
+    const drawn = await symbols();
+    assert.equal(drawn.length, 3);
+    assert.ok(drawn.every((symbol) => ['■', '▢'].includes(symbol)), drawn.join(' '));
+    await page.unroute(status);
+    await page.route(status, (route) => route.fulfill({ json: { bad: true, schlafzimmer: false, wohnzimmer: true } }));
+    await openSettings();
+    assert.deepEqual(await symbols(), ['■', '▢', '■']);
+    await page.unroute(status);
+    await windowShot('classic-mac-einstellungen');
+});
+
 await check('Alle Stylesheets und Skripte vorhanden', async () => assert.deepEqual(missingFiles, []));
 
 await check('Keine JavaScript-Fehler', async () => assert.deepEqual(scriptErrors, []));

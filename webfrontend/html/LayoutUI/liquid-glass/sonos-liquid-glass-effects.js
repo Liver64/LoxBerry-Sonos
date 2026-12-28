@@ -252,6 +252,11 @@
       return true;
     }
 
+    /* The Rooms page has its own round buttons and redraws them all the time. */
+    if (el.closest('.s4r')) {
+      return true;
+    }
+
     /* V242: jQM wrappers around Sonos status inputs must also stay clean. */
     if (
       el.matches('.ui-input-text, .ui-input-search') &&
