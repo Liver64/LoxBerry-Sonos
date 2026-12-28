@@ -73,11 +73,11 @@ async function openSettings() {
 }
 
 // The answer arrives before the browser replaces the page, so wait for the new page.
-async function saveForm() {
+async function saveForm(submit = () => page.locator('#btnsubmit').click()) {
     await page.evaluate(() => { window.pageBeforeSaving = true; });
     const saved = page.waitForResponse((response) =>
         response.request().method() === 'POST' && response.request().isNavigationRequest());
-    await page.locator('#btnsubmit').click();
+    await submit();
     assert.equal((await saved).status(), 200);
     await page.waitForFunction(() => !window.pageBeforeSaving && document.readyState === 'complete');
 }
@@ -228,11 +228,11 @@ await check('Seite Testing bedienbar', async () => {
 // The wallpaper is fixed to the window, so a full page picture would show it only at the top.
 const windowShot = (name) => page.screenshot({ path: path.join(shots, `${name}.png`) });
 
+// The page saves a selected theme by itself.
 async function useTheme(name) {
     await page.setViewportSize({ width: 1500, height: 1000 });
     await page.goto(details);
-    await page.locator('select[name="sonostheme"]').selectOption(name);
-    await saveForm();
+    await saveForm(() => page.locator('select[name="sonostheme"]').selectOption(name));
 }
 
 await check('Liquid Glass mit Effekt und Slider', async () => {
