@@ -1,16 +1,26 @@
 // Browser test of the installed plugin pages. seed-ui.sh provides the players.
-// Usage: node ui-test.mjs <base url> <screenshot folder>
+// Usage: node ui-test.mjs <base url> <screenshot folder> [chrome|firefox|webkit]
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { chromium, firefox, webkit } from 'playwright-core';
 
-const [origin, shots] = process.argv.slice(2);
+const [origin, shots, browserName = 'chrome'] = process.argv.slice(2);
 const settings = `${origin}/admin/plugins/sonos4lox/index.cgi`;
 const details = `${settings}?do=details`;
 const profiles = `${settings}?do=volume`;
 const testing = `${origin}/admin/plugins/sonos4lox/testing.cgi`;
 
-const browser = await chromium.launch({ channel: 'chrome' });
+// Chrome comes with the runner, the other two are the builds of Playwright.
+const browsers = {
+    chrome: { title: 'Chrome', launch: () => chromium.launch({ channel: 'chrome' }) },
+    firefox: { title: 'Firefox', launch: () => firefox.launch() },
+    webkit: { title: 'WebKit', launch: () => webkit.launch() },
+};
+assert.ok(browsers[browserName], `unknown browser ${browserName}`);
+const { title, launch } = browsers[browserName];
+
+const browser = await launch();
+console.log(`${title} ${browser.version()}`);
 const context = await browser.newContext({
     viewport: { width: 1500, height: 1000 },
     httpCredentials: { username: 'loxberry', password: process.env.UI_PASSWORD, origin },
@@ -32,10 +42,10 @@ let failed = false;
 async function check(label, run) {
     try {
         await run();
-        console.log(`| ${label} | OK |`);
+        console.log(`| ${title}: ${label} | OK |`);
     } catch (error) {
         failed = true;
-        console.log(`| ${label} | FEHLER |`);
+        console.log(`| ${title}: ${label} | FEHLER |`);
         console.log(error.stack);
         await page.screenshot({ path: path.join(shots, `fehler-${label.replace(/\W+/g, '-')}.png`), fullPage: true })
             .catch(() => {});
