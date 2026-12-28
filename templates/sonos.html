@@ -740,12 +740,12 @@
 									<div class="lb-flipswitch"
 										 data-input="sendlox"
 										 data-value="<TMPL_VAR LOXONE.LoxDaten>"
-										 onmouseenter="showTooltip('#sendlox_tooltip')"
-										 onmouseleave="hideTooltip('#sendlox_tooltip')">
+									 onmouseenter="showTooltip('#sendlox_tooltip', this.querySelector('.lb-toggle'))"
+									 onmouseleave="hideTooltip('#sendlox_tooltip')">
 										 
 										<input type="hidden" name="sendlox" id="sendlox_hidden" value="false">
 										
-										<div id="sendlox_tooltip"
+										<div id="sendlox_tooltip" role="tooltip"
 											style="display:none; position:absolute; left:0; bottom:42px; width:320px; padding:8px 10px; background:rgba(40,40,40,0.96); color:#fff; font-size:12px; line-height:1.35; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,0.25); white-space:normal; z-index:99999; text-align:left;">
 											<TMPL_VAR TEMPLATE.TEXT_LOXONE_COMM>
 											<div style="position:absolute; left:18px; top:100%; width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent; border-top:6px solid rgba(40,40,40,0.96);"></div>
@@ -754,6 +754,9 @@
 										<label class="lb-toggle" for="sendlox">
 											<input type="checkbox"
 												   id="sendlox"
+											   aria-describedby="sendlox_tooltip"
+											   onfocus="showTooltip('#sendlox_tooltip', this.closest('.lb-toggle'))"
+											   onblur="hideTooltip('#sendlox_tooltip')"
 												   class="lb-flipswitch-checkbox no-jqm-flipswitch"
 												   data-role="none">
 											<span class="lb-toggle-slider"></span>
@@ -1682,12 +1685,7 @@
 		<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/slider/ion.rangeSlider.css?v=8">
 
         <div class="form-group">
-            <table class="formtable s4lox-details-formtable" border="0" width="95%" cellpadding="10">
-			<colgroup>
-				<col style="width: 400px;">
-				<col style="width: auto;">
-				<col style="width: 1px;">
-			</colgroup>
+            <table class="formtable" border="0" width="100%" cellpadding="0">
                 <tr>
 					<td colspan="2" style="height: 76px; position: relative; vertical-align: middle; padding: 0;">
 						<h2 class="auto-style3 s4l-title"
@@ -1724,6 +1722,11 @@
 					</td>
 				</tr>
 
+			</table>
+			<section class="s4l-card" aria-labelledby="s4l_audio_options">
+				<h3 id="s4l_audio_options"><TMPL_VAR LAYOUT.CARD_AUDIO_OPTIONS></h3>
+				<table class="formtable s4lox-details-formtable s4l-settings" border="0" width="100%">
+					<colgroup><col><col></colgroup>
                 <tr>
 					<td style="height: 50px; width: 15%;">
 						<label id="lcheckonline"><TMPL_VAR T2S_DETAILS.LABEL_ZAPZONE></label>
@@ -2099,6 +2102,12 @@
 					</td>
 				</tr>
 
+				</table>
+			</section>
+			<section class="s4l-card" aria-labelledby="s4l_additional_options">
+				<h3 id="s4l_additional_options"><TMPL_VAR LAYOUT.CARD_OPTIONS></h3>
+				<table class="formtable s4lox-details-formtable s4l-settings" border="0" width="100%">
+					<colgroup><col><col></colgroup>
 				<tr>
 					<td style="height: 50px; width: 15%; vertical-align: middle;">
 						<label id="lfollow"><TMPL_VAR ZONES.FOLLOW_LABEL></label>
@@ -2347,6 +2356,12 @@
                     </td>
 				</tr>
 				
+				</table>
+			</section>
+			<section class="s4l-card" aria-labelledby="s4l_layout_options">
+				<h3 id="s4l_layout_options"><TMPL_VAR LAYOUT.CARD_LAYOUT></h3>
+				<table class="formtable s4lox-details-formtable s4l-settings" border="0" width="100%">
+					<colgroup><col><col></colgroup>
 				<tr>
 					<td style="height: 50px; width: 25%; vertical-align: middle;">
 						<label id="lsonosversions">Sonos Plugin Version:</label>
@@ -2478,11 +2493,9 @@
 					</TMPL_IF>
 				</TMPL_IF>
 				
-            </table>
-
-            <td></td>
-
-            <div style="text-align:center; margin:1em 0;">
+				</table>
+			</section>
+            <div class="s4l-save">
                     <button onclick="message()" type="submit" form="detail_form" id="btnsubmit" data-role="none" data-inline="true" data-mini="true" data-icon="check" class="lb-btn lb-btn-sm lb-btn-primary"><TMPL_VAR SAVE.SAVE_BUTTON></button>
             </div>
         </div>

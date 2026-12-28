@@ -2599,19 +2599,31 @@ body.theme-classic-mac #func_list_wrap .ui-btn-icon-right::after {
 
 #detail_form table.s4lox-details-formtable {
 	table-layout: fixed !important;
-	width: 95% !important;
+	width: 100% !important;
+}
+
+#detail_form table.s4lox-details-formtable > colgroup > col:first-child {
+	width: min(34%, 400px);
 }
 
 #detail_form table.s4lox-details-formtable > tbody > tr > td:first-child:not([colspan]) {
-	width: 400px !important;
-	min-width: 400px !important;
-	max-width: 400px !important;
+	width: auto !important;
 	box-sizing: border-box !important;
 }
 
 #detail_form table.s4lox-details-formtable > tbody > tr > td:nth-child(2):not([colspan]) {
 	width: auto !important;
 	box-sizing: border-box !important;
+}
+
+body > .s4l-anchored-tooltip {
+	position: fixed !important;
+	bottom: auto !important;
+	transform: none !important;
+	z-index: 1000000 !important;
+	box-sizing: border-box;
+	min-width: min(220px, calc(100vw - 16px)) !important;
+	max-width: min(420px, calc(100vw - 16px)) !important;
 }
 
 /* =========================================================
