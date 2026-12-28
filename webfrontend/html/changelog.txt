@@ -580,4 +580,5 @@
 			[BUGFIX] Befehle mit dem Zusatz timer= werden wieder ausgeführt und setzen den Sleeptimer am angesprochenen Raum; bei gruppierten Räumen geht er an den Gruppenmaster (PR #98).
 			[BUGFIX] Die Playerliste ragt nicht mehr über ihren Block hinaus; auf dem Handy werden Raumnamen und IP-Adressen vollständig angezeigt (PR #99).
 			[BUGFIX] Tooltips bei den Audio Profilen und am Schalter der ausgehenden Datenübertragung erscheinen direkt am jeweiligen Element und bleiben im sichtbaren Bereich (PR #100).
+			[BUGFIX] Tooltips auf der Seite Audio Profile werden nicht mehr am Rahmen abgeschnitten, auch bei neu angelegten Profilen.
  

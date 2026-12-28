@@ -7,6 +7,7 @@ import { chromium } from 'playwright-core';
 const [origin, shots] = process.argv.slice(2);
 const settings = `${origin}/admin/plugins/sonos4lox/index.cgi`;
 const details = `${settings}?do=details`;
+const profiles = `${settings}?do=volume`;
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const context = await browser.newContext({
@@ -133,6 +134,35 @@ await check('Optionen in Desktop- und Handybreite', async () => {
     await page.goto(details);
     await assertCardsFit();
     await shot('optionen-handy');
+});
+
+// The tooltip ignores the mouse, so make it clickable to see what is on top of it.
+async function assertTooltipOnTop(icon, tooltip) {
+    await page.mouse.move(0, 0);
+    await page.locator(`#${icon}`).hover();
+    await page.waitForTimeout(200);
+    const visible = await page.locator(`#${tooltip}`).evaluate((tip) => {
+        tip.style.pointerEvents = 'auto';
+        const { left, top, width, height } = tip.getBoundingClientRect();
+        return width > 0 && [[0.1, 0.2], [0.9, 0.2], [0.5, 0.5], [0.1, 0.8], [0.9, 0.8]].every(([x, y]) =>
+            tip.contains(document.elementFromPoint(left + width * x, top + height * y)));
+    });
+    assert.ok(visible, `${tooltip} is covered or clipped`);
+}
+
+await check('Tooltips der Audio Profile sichtbar', async () => {
+    for (const [name, width] of [['desktop', 1500], ['handy', 390]]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(profiles);
+        for (const id of [1, 2]) {
+            await assertTooltipOnTop(`btnload${id}`, `btnload_tip_${id}`);
+            await assertTooltipOnTop(`btndel${id}`, `btndel_tip_${id}`);
+        }
+        await page.locator('button[onclick^="create_new_profile"]').click();
+        await assertTooltipOnTop('btnclone3', 'btnclone_tip_3');
+        await assertTooltipOnTop('btnload3', 'btnload_tip_3');
+        await shot(`audio-profile-${name}`);
+    }
 });
 
 await check('Keine JavaScript-Fehler', async () => assert.deepEqual(scriptErrors, []));
