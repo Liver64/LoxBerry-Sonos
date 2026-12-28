@@ -202,14 +202,13 @@ function rest_call($msnr, $command)
 	
 	// echo "URL: $url\n";
 	
-	$xmlresp = @simplexml_load_file($url);
+	// Short timeout: the event listener waits here and cannot process events meanwhile
+	$context = stream_context_create(array('http' => array('timeout' => 3)));
+	$response = @file_get_contents($url, false, $context);
+	$xmlresp = ($response === false) ? false : @simplexml_load_string($response);
 	if ($xmlresp === false) {
-		// echo "Errors occured\n";
-		$errors = libxml_get_errors();
-		s4lox_io_module_log("rest_call: An error occured loading the XML:");
-		foreach($errors as $error) {
-			s4lox_io_module_log(display_xml_error($error, $xmlresp));
-		}
+		libxml_clear_errors();
+		s4lox_io_module_log("rest_call: No valid answer from Miniserver $msnr for $command");
 		return array (null, 500, null);
 	}
 	

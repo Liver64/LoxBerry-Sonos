@@ -704,8 +704,9 @@ function loxone_apply_placeholders(string $tpl, array $payload): string
 function loxone_publish_for_event(string $type, array $payload, ?array $loxTarget, array $map): void
 {
     static $lastSent = []; // input => last value (dedup)
+    static $pausedUntil = 0; // every failed request blocks the listener, MQTT and UDP included
 
-    if (!$loxTarget) return;
+    if (!$loxTarget || time() < $pausedUntil) return;
     if (empty($map[$type]) || !is_array($map[$type])) return;
 
     foreach ($map[$type] as $rule) {
@@ -733,7 +734,10 @@ function loxone_publish_for_event(string $type, array $payload, ?array $loxTarge
 
         $ok = loxone_http_set_io($loxTarget, $input, $wireValue, 3);
         if (!$ok) {
-            logln('warn', "Loxone HTTP set failed: input='$input'");
+            unset($lastSent[$key]);
+            $pausedUntil = time() + 30;
+            logln('warn', "Loxone HTTP set failed: input='$input' - Miniserver does not answer, HTTP paused for 30 seconds");
+            return;
         } elseif ($isExplicitTextClear) {
             logln('dbg', "Loxone HTTP text clear sent: input='$input'");
         }
@@ -3317,6 +3321,20 @@ if (!$hasAnyEvents) {
     exit(1);
 }
 
+// --------------------------------- HTTP Listener ---------------------------------
+// Open the port before subscribing: a player sends its complete current state right after
+// SUBSCRIBE and only once. The connections wait in the backlog until the main loop starts.
+$server = @stream_socket_server(
+    "tcp://{$LISTEN_HOST}:{$LISTEN_PORT}",
+    $errno,
+    $errstr,
+    STREAM_SERVER_BIND | STREAM_SERVER_LISTEN,
+    stream_context_create(['socket' => ['backlog' => 128]])
+);
+if (!$server) { logln('error', "Cannot bind port $LISTEN_PORT: $errstr ($errno)"); exit(1); }
+stream_set_blocking($server, false);
+logln('ok', "HTTP listener bound on {$LISTEN_HOST}:{$LISTEN_PORT} (path {$CALLBACK_PATH})");
+
 $subs = []; // SID -> ['service','eventUrl','room','renewAt']
 foreach ($rooms as $room => $meta) {
     foreach (['AVTransport', 'RenderingControl', 'GroupRenderingControl', 'ZoneGroupTopology'] as $svc) {
@@ -3369,12 +3387,6 @@ pcntl_signal(SIGINT, function() use (&$subs){
     logln('info', 'last will and testament');
     exit(0);
 });
-
-// --------------------------------- HTTP Listener ---------------------------------
-$server = @stream_socket_server("tcp://{$LISTEN_HOST}:{$LISTEN_PORT}", $errno, $errstr);
-if (!$server) { logln('error', "Cannot bind port $LISTEN_PORT: $errstr ($errno)"); exit(1); }
-stream_set_blocking($server, false);
-logln('ok', "HTTP listener bound on {$LISTEN_HOST}:{$LISTEN_PORT} (path {$CALLBACK_PATH})");
 
 // --------------------------------- Main Loop ---------------------------------
 $clients = [];
