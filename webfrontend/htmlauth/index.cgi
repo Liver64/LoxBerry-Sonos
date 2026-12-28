@@ -1024,6 +1024,15 @@ sub s4l_build_htmlhead
         }
     }
     $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos.css?v='.$sonos_css_ver.'"/>';
+    # Liquid Glass effect and slider. The scripts only act on the Liquid Glass theme.
+    my $glass_url = '/plugins/'.$lbpplugindir.'/LayoutUI/liquid-glass';
+    foreach my $file (qw(sonos-liquid-glass.css lb-liquid-glass-slider.js sonos-liquid-glass-effects.js sonos-liquid-glass.js)) {
+        my $glass_mtime = (stat($lbphtmldir . '/LayoutUI/liquid-glass/' . $file))[9] // 0;
+        my $glass_src   = $glass_url.'/'.$file.'?v='.$sonos_css_ver.'-'.$glass_mtime;
+        $head .= $file =~ /\.css$/
+            ? '<link rel="stylesheet" href="'.$glass_src.'"/>'
+            : '<script defer src="'.$glass_src.'"></script>';
+    }
     my $layout_css_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.css'))[9] // 0;
     $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sonos_css_ver.'-'.$layout_css_mtime.'"/>';
     my $layout_js_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.js'))[9] // 0;
