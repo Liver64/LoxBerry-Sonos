@@ -16,7 +16,6 @@ body.theme-glass #tblzonen td:nth-child(5) img { background: rgba(255, 255, 255,
 #tblzonen td { padding: 5px; width: auto !important; vertical-align: middle; border-bottom: 1px solid var(--lb-border-color, #d0d7de); }
 #tblzonen td img { display: block; object-fit: contain; }
 #tblzonen .player-online-status { width: 1% !important; text-align: center; }
-#tblzonen .player-online-status span { font-size: 20px; }
 #tblzonen input.lb-input { box-sizing: border-box !important; margin: 0 !important; }
 #tblzonen .ui-input-text { margin: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
 #tblzonen input.player-zone-input,

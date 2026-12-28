@@ -203,14 +203,19 @@ await check('Seite Testing bedienbar', async () => {
 // The wallpaper is fixed to the window, so a full page picture would show it only at the top.
 const windowShot = (name) => page.screenshot({ path: path.join(shots, `${name}.png`) });
 
-await check('Liquid Glass mit Effekt und Slider', async () => {
+async function useTheme(name) {
+    await page.setViewportSize({ width: 1500, height: 1000 });
     await page.goto(details);
-    await page.locator('select[name="sonostheme"]').selectOption('liquid-glass');
+    await page.locator('select[name="sonostheme"]').selectOption(name);
     const saved = page.waitForResponse((response) =>
         response.request().method() === 'POST' && response.request().isNavigationRequest());
     await page.locator('#btnsubmit').click();
     assert.equal((await saved).status(), 200);
     await page.waitForLoadState('load');
+}
+
+await check('Liquid Glass mit Effekt und Slider', async () => {
+    await useTheme('liquid-glass');
 
     await page.goto(details);
     assert.ok(await page.evaluate(() => document.body.classList.contains('theme-liquid-glass')), 'theme is not active');
@@ -246,6 +251,24 @@ await check('Liquid Glass mit Effekt und Slider', async () => {
         assert.ok(menuOnTop, 'the open player menu is covered');
         await windowShot(`liquid-glass-einstellungen-${name}`);
     }
+});
+
+// The page draws the symbols first and a script refreshes them, so check both.
+await check('Classic Mac mit Quadraten für Online', async () => {
+    await useTheme('classic-mac');
+    const symbols = () => page.locator('td.player-online-status [role="img"]').allTextContents();
+    const status = `**/index.cgi?action=player_online_status`;
+    await page.route(status, (route) => route.abort());
+    await openSettings();
+    const drawn = await symbols();
+    assert.equal(drawn.length, 3);
+    assert.ok(drawn.every((symbol) => ['■', '▢'].includes(symbol)), drawn.join(' '));
+    await page.unroute(status);
+    await page.route(status, (route) => route.fulfill({ json: { bad: true, schlafzimmer: false, wohnzimmer: true } }));
+    await openSettings();
+    assert.deepEqual(await symbols(), ['■', '▢', '■']);
+    await page.unroute(status);
+    await windowShot('classic-mac-einstellungen');
 });
 
 await check('Alle Stylesheets und Skripte vorhanden', async () => assert.deepEqual(missingFiles, []));

@@ -83,7 +83,8 @@
                     <td valign="middle" colspan="3">
                         <table id="tblzonen" name="tblzonen"
                                data-online-label="<TMPL_VAR ZONES.SONOS_ONLINE ESCAPE=HTML>"
-                               data-offline-label="<TMPL_VAR ZONES.SONOS_OFFLINE ESCAPE=HTML>">
+                               data-offline-label="<TMPL_VAR ZONES.SONOS_OFFLINE ESCAPE=HTML>"
+                               <TMPL_IF NAME="THEMEMAC">data-online-symbol="&#9632;" data-offline-symbol="&#9634;"<TMPL_ELSE>data-online-symbol="&#128994;" data-offline-symbol="&#128308;"</TMPL_IF>>
                             <tr class="s4l-head">
                                 <th align="middle"><img class='ico_delete' src='/plugins/<TMPL_VAR PLUGINDIR>/images/recycle-bin.png' border='0' width='24' height='24'></th>
                                 <th align="left">
