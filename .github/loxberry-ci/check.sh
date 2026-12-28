@@ -22,10 +22,13 @@ package_version() {
     unzip -p "$1" '*/plugin.cfg' | awk -F= '/^VERSION=/ { sub(/\r$/, "", $2); print $2 }'
 }
 
+run_installer() {
+    runuser -u loxberry -- sudo -n "$LBSSBIN/plugininstall.pl" "action=install" "file=$1" "pin=$pin"
+}
+
 install_plugin() {
     local package=$1 version=$2
-    runuser -u loxberry -- sudo -n "$LBSSBIN/plugininstall.pl" "action=install" \
-        "file=$package" "pin=$pin" >&2
+    run_installer "$package" >&2
     jq -e --arg version "$version" \
         'any(.plugins[]; .folder == "sonos4lox" and .version == $version)' "$plugin_db" >/dev/null
     test -f "$LBPHTML/sonos4lox/Sonos.php"
@@ -63,6 +66,29 @@ JSON
 settings_filter='{ TTS: (.TTS | {language, presence, rampto}), VARIOUS: (.VARIOUS | {tvmon, starttime, endtime}) }'
 jq -S "$settings_filter" "$config" > /tmp/sonos-settings-before.json
 
+# LB_MINIMUM in plugin.cfg: an older LoxBerry must refuse the update and keep
+# the installed version with its settings.
+if [ "${3:-}" = unsupported ]; then
+    checksums() { find "$LBPHTML/sonos4lox" -type f -exec sha256sum {} + | sort -k 2; }
+    checksums > /tmp/sonos-files-before
+    if run_installer /ci/candidate.zip > /tmp/sonos-rejected.log 2>&1; then
+        echo 'The update was not refused.'
+        exit 1
+    fi
+    if ! grep -qF 'Minimal required LoxBerry version is greater' /tmp/sonos-rejected.log; then
+        cat /tmp/sonos-rejected.log
+        exit 1
+    fi
+    printf '| Update auf %s | abgelehnt (wie erwartet) |\n' "$candidate_version"
+    jq -e --arg version "$baseline_version" \
+        'any(.plugins[]; .folder == "sonos4lox" and .version == $version)' "$plugin_db" >/dev/null
+    checksums | diff /tmp/sonos-files-before -
+    jq -S "$settings_filter" "$config" | diff -u /tmp/sonos-settings-before.json -
+    check_sudo
+    printf '| Installierte v7.2.3 und Einstellungen danach | unverändert |\n'
+    exit 0
+fi
+
 install_plugin /ci/candidate.zip "$candidate_version"
 check_sudo
 printf '| sudo nach Plugin-Update auf %s | OK |\n' "$candidate_version"
@@ -75,12 +101,6 @@ runuser -u loxberry -- test -w "$config"
 jq -S "$settings_filter" "$config" > /tmp/sonos-settings-after.json
 diff -u /tmp/sonos-settings-before.json /tmp/sonos-settings-after.json
 printf '| TTS- und Zeit-Einstellungen nach dem Update | unverändert |\n'
-
-# The plugin needs PHP 7.4 or newer, Debian 10 only has 7.3. This is the last check.
-if dpkg --compare-versions "$php_version" lt 7.4; then
-    printf '| Subwoofer und Surround erkennen | übersprungen (PHP %s) |\n' "$php_version"
-    exit 0
-fi
 
 # Updateplayer.php runs on every start and upgrade. Use a fake player to check
 # that it detects a subwoofer and surrounds, and keeps them if no player answers.
