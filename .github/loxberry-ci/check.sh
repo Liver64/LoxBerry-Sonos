@@ -22,10 +22,13 @@ package_version() {
     unzip -p "$1" '*/plugin.cfg' | awk -F= '/^VERSION=/ { sub(/\r$/, "", $2); print $2 }'
 }
 
+run_installer() {
+    runuser -u loxberry -- sudo -n "$LBSSBIN/plugininstall.pl" "action=install" "file=$1" "pin=$pin"
+}
+
 install_plugin() {
     local package=$1 version=$2
-    runuser -u loxberry -- sudo -n "$LBSSBIN/plugininstall.pl" "action=install" \
-        "file=$package" "pin=$pin" >&2
+    run_installer "$package" >&2
     jq -e --arg version "$version" \
         'any(.plugins[]; .folder == "sonos4lox" and .version == $version)' "$plugin_db" >/dev/null
     test -f "$LBPHTML/sonos4lox/Sonos.php"
@@ -68,11 +71,11 @@ jq -S "$settings_filter" "$config" > /tmp/sonos-settings-before.json
 if [ "${3:-}" = unsupported ]; then
     checksums() { find "$LBPHTML/sonos4lox" -type f -exec sha256sum {} + | sort -k 2; }
     checksums > /tmp/sonos-files-before
-    if install_plugin /ci/candidate.zip "$candidate_version" > /tmp/sonos-rejected.log 2>&1; then
+    if run_installer /ci/candidate.zip > /tmp/sonos-rejected.log 2>&1; then
         echo 'The update was not refused.'
         exit 1
     fi
-    if ! grep -rqF 'Minimal required LoxBerry version is greater' /tmp/sonos-rejected.log "$LBSLOG/plugininstall"; then
+    if ! grep -qF 'Minimal required LoxBerry version is greater' /tmp/sonos-rejected.log; then
         cat /tmp/sonos-rejected.log
         exit 1
     fi
@@ -82,7 +85,7 @@ if [ "${3:-}" = unsupported ]; then
     checksums | diff /tmp/sonos-files-before -
     jq -S "$settings_filter" "$config" | diff -u /tmp/sonos-settings-before.json -
     check_sudo
-    printf '| Version %s und Einstellungen danach | unverändert |\n' "$baseline_version"
+    printf '| Installierte v7.2.3 und Einstellungen danach | unverändert |\n'
     exit 0
 fi
 
