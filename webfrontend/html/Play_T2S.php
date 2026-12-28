@@ -554,7 +554,7 @@ function say() {
 			} else {
 				$tocall = "Single T2S Profile";
 				s4lox_play_t2s_log("Play_T2S.php: 'Single T2S Profile' has been identified", 6);
-				createArrayFromGroupProfile();				
+				createArrayFromGroupProfile(false);	// volume is set in sendmessage(), after the snapshot
 				#$tts_stat = 1;
 				#send_tts_source($tts_stat);
 				sendmessage();
@@ -1577,6 +1577,9 @@ function sendmessage($errortext = "") {
 	}
 	$sonos = new SonosAccess($sonoszone[$master][0]); 
 	$sonos->SetMute(false);
+	if (isset($_GET['profile'])) {
+		VolumeProfile(array($master));
+	}
 	play_tts($messageid);
 	restoreSingleZone();
 	$time_end = microtime(true);
@@ -1593,14 +1596,19 @@ function sendmessage($errortext = "") {
 
 function sendAudioSingleClip($errortext = "") {
 	
-	global $config, $duration, $volume, $master, $filename, $messageid, $sonoszone, $sonos, $zones, $playstat, $time_start, $roomcord;
+	global $config, $duration, $volume, $master, $filename, $messageid, $sonoszone, $sonos, $zones, $playstat, $time_start, $roomcord, $profile_details;
 	
 	if(isset($_GET['member'])) {
 		$zones = $sonoszone[$master];
 	} elseif (isset($_GET['profile'])) {
-		$tmp = createArrayFromGroupProfile();
+		$tmp = createArrayFromGroupProfile(false);
 		$zones = $sonoszone[$tmp[0]];
 		$master = $tmp[0];
+		// the clip brings its own volume, the volume of the player stays untouched
+		$profileVolume = $profile_details[0]['Player'][$master][0]['Volume'] ?? '';
+		if (is_numeric($profileVolume)) {
+			$volume = audioclip_zone_max_volume($master, $profileVolume);
+		}
 	} else {
 		$zones = $sonoszone[$master];
 	}
@@ -1635,8 +1643,8 @@ function sendAudioMultiClip($errortext = "") {
 	$zones     = array();
 	$tmp_zones = array();
 
-	// === NEU: Fastpath für Group T2S via Sound Profile (ohne clip-Parameter) ===
-	if (!isset($_GET['clip']) && isset($_GET['profile']) && !isset($_GET['paused']) && !isset($_GET['member'])) {
+	// === Group T2S via Sound Profile (mit und ohne clip-Parameter) ===
+	if (isset($_GET['profile']) && !isset($_GET['paused']) && !isset($_GET['member'])) {
 
 		$zones = getProfileZonesForAudioclip();
 		if (empty($zones)) {
@@ -1654,13 +1662,6 @@ function sendAudioMultiClip($errortext = "") {
 		$zones = array_keys($zones);
 		$r = implode(',', $zones);
 		s4lox_play_t2s_log("Play_T2S.php: Audioclip: Players ".$r." for audioclip retrieved from URL", 7);
-
-	// === Bestehende Logik: profile=... + clip (alte Multi-Clip-Profile) ===
-	} elseif (isset($_GET['profile']) and !isset($_GET['paused']))   {
-
-		$zones = createArrayFromGroupProfile();	
-		$r = implode(',', $zones);
-		s4lox_play_t2s_log("Play_T2S.php: Audioclip: Players ".$r." for audioclip retrieved from Profile", 7);
 
 	// === Bestehende Logik: paused=1 ===
 	} 
@@ -1698,7 +1699,7 @@ function sendAudioMultiClip($errortext = "") {
 
 function doorbell() {
 
-	global $config, $master, $sonos, $sonoszone, $zone_volumes, $time_start, $masterzone;
+	global $config, $master, $sonos, $sonoszone, $time_start, $masterzone;
 
 	if(isset($_GET['playgong'])) {
 		LOGERR("Play_T2S.php: Audioclip: playgong could not be used in combination with function 'doorbell'");
@@ -1716,7 +1717,7 @@ function doorbell() {
 		$r = implode(',', $zones);
 		s4lox_play_t2s_log("Play_T2S.php: Audioclip: Players for doorbell ".$r." retrieved from URL", 7);
 	} elseif (isset($_GET['profile']) and !isset($_GET['paused']))   {
-		$zones = createArrayFromGroupProfile();	
+		$zones = getProfileZonesForAudioclip();
 		$r = implode(',', $zones);
 		s4lox_play_t2s_log("Play_T2S.php: Audioclip: Players for doorbell ".$r." retrieved from Profile", 7);
 	} else {
@@ -1759,17 +1760,6 @@ function doorbell() {
 			}
 		}
 		sleep(3);
-		if (isset($zone_volumes) && is_array($zone_volumes)) {
-			foreach ($zone_volumes as $key => $value)   {
-				if (!isset($sonoszone[$key][0])) {
-					continue;
-				}
-				$sonos = new SonosAccess($sonoszone[$key][0]);
-				$sonos->SetVolume($value);
-			}
-		} else {
-			s4lox_play_t2s_log("Play_T2S.php: Audioclip: Doorbell volume restore skipped because no previous zone volumes were captured.", 7);
-		}
 	} else {
 		s4lox_play_t2s_log("Play_T2S.php: Audioclip: File for Doorbell is missing! Use even ...action=doorbell&file=chime or ...action=doorbell&file=<MP3 File from tts/mp3 Folder>", 3);
 		exit;		
@@ -2144,11 +2134,6 @@ function sendgroupmessage() {
 				LOGDEB("Play_T2S.php: Player status file '$file' NOT found for zone '$zone' – skipping grouping.");
 			}
 		}
-
-		// >>> HIER: Profil-Volumes NACH dem Gruppieren anwenden <<<
-		if (!empty($member) && is_array($member)) {
-			VolumeProfile($member);
-		}
 }
 
 
@@ -2162,7 +2147,9 @@ function sendgroupmessage() {
 	$sonos->SetQueue("x-rincon-queue:". $masterrincon ."#0");
 	if (!isset($_GET['sonos']))  {
 		$sonos->Stop();
-		$sonos->SetVolume($volume);
+		if ($volume !== null) {	// not set for profiles
+			$sonos->SetVolume($volume);
+		}
 	}
 
 	// ggf. Gruppen-Volume setzen
@@ -2170,6 +2157,11 @@ function sendgroupmessage() {
 		$sonos->SetVolume($groupvolume);
 	}
 	volume_group();
+
+	// Profil-Volumes zuletzt, volume_group() setzt die Standard-T2S-Lautstärke
+	if (isset($_GET['profile']) && !empty($member) && is_array($member)) {
+		VolumeProfile($member);
+	}
 
 	// T2S spielen
 	play_tts($messageid);
@@ -3094,7 +3086,7 @@ function createArrayFromGroupProfile($applyVolume = true)   {
 
 function VolumeProfile($memberincl)   {
 	
-	global $sonoszone, $profile_details, $profile_selected, $profile, $config, $masterzone, $memberincl, $zone_volumes;
+	global $sonoszone, $profile_details, $profile_selected, $profile, $config, $masterzone, $zone_volumes;
 
 	$zone_volumes = array();
 	foreach ($memberincl as $key)  {
