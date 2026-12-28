@@ -584,4 +584,5 @@
 			[IMPROVEMENT] Das Plugin setzt jetzt mindestens LoxBerry 4.0 voraus; auf älteren Versionen wird die Installation abgelehnt.
 			[BUGFIX] Alle Tooltips erscheinen immer im Vordergrund und vollständig, auch bei der Player-Auswahl der Soundbars, beim UDP-Port und an der Ampel.
 			[IMPROVEMENT] Nicht mehr benötigte Teile für LoxBerry 3 entfernt; das Haupt-Stylesheet heißt jetzt sonos.css statt sonos_lbv4.css.
+			[IMPROVEMENT] Das Plugin installiert keine zusätzlichen Pakete mehr (u.a. sox, lame, task-spooler); alles Benötigte bringt LoxBerry 4 bereits mit.
  
