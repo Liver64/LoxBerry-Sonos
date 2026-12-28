@@ -25,6 +25,15 @@ const context = await browser.newContext({
     viewport: { width: 1500, height: 1000 },
     httpCredentials: { username: 'loxberry', password: process.env.UI_PASSWORD, origin },
 });
+// LoxBerry polls its notifications and icons without handling an interruption by
+// a page change, which some browsers report as an error. Ignore only that.
+await context.addInitScript(() => {
+    const originalFetch = window.fetch;
+    window.fetch = (resource, options) => {
+        const request = originalFetch.call(window, resource, options);
+        return String(resource).startsWith('/admin/system/ajax/') ? request.catch(() => new Promise(() => {})) : request;
+    };
+});
 const page = await context.newPage();
 page.setDefaultTimeout(15000);
 
@@ -61,6 +70,16 @@ async function openSettings() {
     const ready = page.waitForEvent('console', (message) => message.text().includes('get Soundbars Config executed'));
     await Promise.all([ready, page.goto(settings)]);
     await page.waitForTimeout(300);
+}
+
+// The answer arrives before the browser replaces the page, so wait for the new page.
+async function saveForm() {
+    await page.evaluate(() => { window.pageBeforeSaving = true; });
+    const saved = page.waitForResponse((response) =>
+        response.request().method() === 'POST' && response.request().isNavigationRequest());
+    await page.locator('#btnsubmit').click();
+    assert.equal((await saved).status(), 200);
+    await page.waitForFunction(() => !window.pageBeforeSaving && document.readyState === 'complete');
 }
 
 async function labelWidths() {
@@ -103,11 +122,7 @@ await check('Surround und Subwoofer bedienbar', async () => {
 });
 
 await check('Einstellungen speichern und neu laden', async () => {
-    const saved = page.waitForResponse((response) =>
-        response.request().method() === 'POST' && response.request().isNavigationRequest());
-    await page.locator('#btnsubmit').click();
-    assert.equal((await saved).status(), 200);
-    await page.waitForLoadState('load');
+    await saveForm();
 
     await openSettings();
     const stored = await page.evaluate(() => Object.fromEntries(
@@ -217,11 +232,7 @@ async function useTheme(name) {
     await page.setViewportSize({ width: 1500, height: 1000 });
     await page.goto(details);
     await page.locator('select[name="sonostheme"]').selectOption(name);
-    const saved = page.waitForResponse((response) =>
-        response.request().method() === 'POST' && response.request().isNavigationRequest());
-    await page.locator('#btnsubmit').click();
-    assert.equal((await saved).status(), 200);
-    await page.waitForLoadState('load');
+    await saveForm();
 }
 
 await check('Liquid Glass mit Effekt und Slider', async () => {
