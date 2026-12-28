@@ -137,9 +137,9 @@ await check('Optionen in Desktop- und Handybreite', async () => {
 });
 
 // The tooltip ignores the mouse, so make it clickable to see what is on top of it.
-async function assertTooltipOnTop(icon, tooltip) {
+async function assertTooltipOnTop(host, tooltip) {
     await page.mouse.move(0, 0);
-    await page.locator(`#${icon}`).hover();
+    await host.hover();
     await page.waitForTimeout(200);
     const visible = await page.locator(`#${tooltip}`).evaluate((tip) => {
         tip.style.pointerEvents = 'auto';
@@ -150,17 +150,38 @@ async function assertTooltipOnTop(icon, tooltip) {
     assert.ok(visible, `${tooltip} is covered or clipped`);
 }
 
+// Checks every tooltip that the open page can show, and that it knows all expected ones.
+async function assertAllTooltipsOnTop(expected) {
+    const hosts = await page.locator('[onmouseenter*="showTooltip"]:visible').all();
+    const checked = [];
+    for (const host of hosts) {
+        const tooltip = (await host.getAttribute('onmouseenter')).match(/#([\w-]+)/)[1];
+        await assertTooltipOnTop(host, tooltip);
+        checked.push(tooltip);
+    }
+    assert.deepEqual(checked.sort(), [...expected].sort());
+}
+
+await check('Tooltips der Einstellungen sichtbar', async () => {
+    for (const [name, width] of [['desktop', 1500], ['handy', 390]]) {
+        await page.setViewportSize({ width, height: 900 });
+        await openSettings();
+        if (!await toggle('sendlox').isChecked()) await press('sendlox');
+        await page.locator('#udpPortTooltip').locator('..').waitFor();
+        await assertAllTooltipsOnTop(['sendlox_tooltip', 'udpPortTooltip', 'sonosHealthTooltip',
+            'tvgrpstop_tip_wohnzimmer', 'tvgrpstop_tip_schlafzimmer']);
+        await shot(`tooltips-einstellungen-${name}`);
+    }
+});
+
 await check('Tooltips der Audio Profile sichtbar', async () => {
     for (const [name, width] of [['desktop', 1500], ['handy', 390]]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(profiles);
-        for (const id of [1, 2]) {
-            await assertTooltipOnTop(`btnload${id}`, `btnload_tip_${id}`);
-            await assertTooltipOnTop(`btndel${id}`, `btndel_tip_${id}`);
-        }
+        const existing = ['btnload_tip_1', 'btndel_tip_1', 'btnload_tip_2', 'btndel_tip_2'];
+        await assertAllTooltipsOnTop(existing);
         await page.locator('button[onclick^="create_new_profile"]').click();
-        await assertTooltipOnTop('btnclone3', 'btnclone_tip_3');
-        await assertTooltipOnTop('btnload3', 'btnload_tip_3');
+        await assertAllTooltipsOnTop([...existing, 'btnclone_tip_3', 'btnload_tip_3']);
         await shot(`audio-profile-${name}`);
     }
 });

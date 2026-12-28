@@ -1449,7 +1449,7 @@ sub form
 			my $tip_id = "tvgrpstop_tip_" . $tip_room;
 			my @saved_players = @{ (ref($sbcfg->{tvgrpstop}) eq 'ARRAY') ? $sbcfg->{tvgrpstop} : [] };
 			$rowssoundbar .= "<td class='lb-table-cell sb_col_group sb_select_wrap sb_player_select_wrap'>\n";
-			$rowssoundbar .= "<div class='sb_player_dropdown_wrap' onmouseenter='showTooltip(\"#$tip_id\")' onmouseleave='hideTooltip(\"#$tip_id\")' onmousedown='hideTooltip(\"#$tip_id\")' onclick='hideTooltip(\"#$tip_id\")'>\n";
+			$rowssoundbar .= "<div class='sb_player_dropdown_wrap' onmouseenter='showTooltip(\"#$tip_id\", this.querySelector(\"details\"))' onmouseleave='hideTooltip(\"#$tip_id\")' onmousedown='hideTooltip(\"#$tip_id\")' onclick='hideTooltip(\"#$tip_id\")'>\n";
 			$rowssoundbar .= "<details class='lb-multiselect lb-multiselect-list sb_player_details'>\n";
 			$rowssoundbar .= "<summary>$SL{'SOUNDBARS.LABEL_SELECT'}</summary>\n";
 			$rowssoundbar .= "<div class='lb-multiselect-menu sb_player_details_content'>\n";
