@@ -740,13 +740,12 @@
 									<div class="lb-flipswitch"
 										 data-input="sendlox"
 										 data-value="<TMPL_VAR LOXONE.LoxDaten>"
-										 onmouseenter="showTooltip('#sendlox_tooltip')"
-										 onmouseleave="hideTooltip('#sendlox_tooltip')"
-										 style="position:relative;">
+									 onmouseenter="showTooltip('#sendlox_tooltip', this.querySelector('.lb-toggle'))"
+									 onmouseleave="hideTooltip('#sendlox_tooltip')">
 										 
 										<input type="hidden" name="sendlox" id="sendlox_hidden" value="false">
 										
-										<div id="sendlox_tooltip"
+										<div id="sendlox_tooltip" role="tooltip"
 											style="display:none; position:absolute; left:0; bottom:42px; width:320px; padding:8px 10px; background:rgba(40,40,40,0.96); color:#fff; font-size:12px; line-height:1.35; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,0.25); white-space:normal; z-index:99999; text-align:left;">
 											<TMPL_VAR TEMPLATE.TEXT_LOXONE_COMM>
 											<div style="position:absolute; left:18px; top:100%; width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent; border-top:6px solid rgba(40,40,40,0.96);"></div>
@@ -755,6 +754,9 @@
 										<label class="lb-toggle" for="sendlox">
 											<input type="checkbox"
 												   id="sendlox"
+											   aria-describedby="sendlox_tooltip"
+											   onfocus="showTooltip('#sendlox_tooltip', this.closest('.lb-toggle'))"
+											   onblur="hideTooltip('#sendlox_tooltip')"
 												   class="lb-flipswitch-checkbox no-jqm-flipswitch"
 												   data-role="none">
 											<span class="lb-toggle-slider"></span>

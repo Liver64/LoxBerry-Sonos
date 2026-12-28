@@ -118,7 +118,8 @@ class S4L_OneClickActions
         $playlistCount = is_array($playlist) ? count($playlist) : 0;
 
         $this->sonos->SetPlayMode('0');
-        $this->sonos->SetMute(false);
+        // Mute and volume belong to the requested zone, not to its group master.
+        $this->newSonos($this->master)->SetMute(false);
 
         if ($playlistCount < 1) {
             S4L_Logger::warning('Nextpush playlist handling found an empty queue. Falling back to nextradio.');

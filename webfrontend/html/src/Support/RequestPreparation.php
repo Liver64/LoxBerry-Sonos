@@ -59,6 +59,10 @@ class S4L_RequestPreparation
         // playmode handling so playlist&playmode=... remains backward compatible.
         $GLOBALS['sonoszone'] = $sonoszone;
 
+        // delay() and sleeptimer() (parameters wait= and timer=) read the requested
+        // zone from global scope. Sonos.php sets $master only after this method.
+        $GLOBALS['master'] = $zone;
+
         self::assertTtsEnabled($config);
 
         $t2sLangFile = 't2s-text_' . strtolower(substr((string)$config['TTS']['messageLang'], 0, 2) . '.ini');
