@@ -93,8 +93,6 @@ $log = LoxBerry::Log->new(
 
 my $lblang    = lblanguage();
 my $sversion  = LoxBerry::System::pluginversion();
-my $lbversion = LoxBerry::System::lbversion();
-my $lbv = substr($lbversion, 0, 1);
 
 our $theme = '';
 if (ref($generalcfg) eq 'HASH' && ref($generalcfg->{Base}) eq 'HASH') {
@@ -157,11 +155,11 @@ sub s4l_get_sonos_theme_info
     }
 
     my %plugin_theme_allowed = (
-        'classic-mac'  => ($lbv >= 4 && !s4l_system_theme_css_exists('classic-mac')) ? 1 : 0,
-        'liquid-glass' => ($lbv >= 4 && !s4l_system_theme_css_exists('liquid-glass')) ? 1 : 0,
+        'classic-mac'  => !s4l_system_theme_css_exists('classic-mac') ? 1 : 0,
+        'liquid-glass' => !s4l_system_theme_css_exists('liquid-glass') ? 1 : 0,
     );
 
-    my $show_selector = ($lbv >= 4 && ($plugin_theme_allowed{'classic-mac'} || $plugin_theme_allowed{'liquid-glass'})) ? 1 : 0;
+    my $show_selector = ($plugin_theme_allowed{'classic-mac'} || $plugin_theme_allowed{'liquid-glass'}) ? 1 : 0;
     my $effective_theme = ($show_selector && $plugin_theme_allowed{$saved_theme}) ? $saved_theme : 'system';
 
     return {
@@ -237,8 +235,6 @@ sub s4l_liquid_glass_wallpaper_dim_values
 
 sub s4l_liquid_glass_wallpaper_style_tag
 {
-    return '' if $lbv < 4;
-
     my $url = '/plugins/' . $lbpplugindir . '/LayoutUI/themes/theme-wallpaper.cgi?v=' . s4l_wallpaper_cache_buster();
     my ($dim_primary, $dim_secondary) = s4l_liquid_glass_wallpaper_dim_values();
 
@@ -267,10 +263,6 @@ sub s4l_build_htmlhead
 {
     my $head = '';
 
-    if ($lbv < 4) {
-        return '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv3.css?v='.$sversion.'"/>';
-    }
-
     my $effective_theme = (ref($sonos_theme_info) eq 'HASH') ? ($sonos_theme_info->{effective} // 'system') : 'system';
     if ($effective_theme eq 'classic-mac' || $effective_theme eq 'liquid-glass') {
         $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/themes/theme-'.$effective_theme.'.css?v='.$sversion.'"/>' . "\n";
@@ -282,7 +274,7 @@ sub s4l_build_htmlhead
         $head .= s4l_liquid_glass_wallpaper_style_tag();
     }
 
-    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv4.css?v='.$sversion.'"/>';
+    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos.css?v='.$sversion.'"/>';
     return $head;
 }
 
@@ -378,11 +370,7 @@ $navbar{99}{URL}  = './index.cgi?do=logfiles';
 my $mqttcred = LoxBerry::IO::mqtt_connectiondetails();
 if ($mqttcred && ref($cfg) eq 'HASH' && ref($cfg->{LOXONE}) eq 'HASH' && ($cfg->{LOXONE}->{LoxDaten} // '') eq 'true') {
     $navbar{5}{Name} = $SL{'BASIS.MENU_MQTT'} || 'MQTT';
-    if ($lbv < 3) {
-        $navbar{5}{URL} = '/admin/plugins/mqttgateway/index.cgi';
-    } else {
-        $navbar{5}{URL} = '/admin/system/mqtt.cgi';
-    }
+    $navbar{5}{URL} = '/admin/system/mqtt.cgi';
     $navbar{5}{target} = '_blank';
 }
 
@@ -407,15 +395,12 @@ sub testing
 {
     $template->param(FORMNO => 'TESTING');
 
-    if ($lbv >= 4) {
-        my $theme_lc = s4l_effective_theme_lc();
-        $template->param("LBV4", 1);
-        if ($theme_lc =~ /glass/ && $theme_lc ne "classic-mac") {
-            $template->param("THEMEGLASS", 1);
-        }
-        if ($theme_lc eq "classic-mac") {
-            $template->param("THEMEMAC", 1);
-        }
+    my $theme_lc = s4l_effective_theme_lc();
+    if ($theme_lc =~ /glass/ && $theme_lc ne "classic-mac") {
+        $template->param("THEMEGLASS", 1);
+    }
+    if ($theme_lc eq "classic-mac") {
+        $template->param("THEMEMAC", 1);
     }
 
     my $testing_action    = scalar($cgi->param('testing_action'))    // '';
@@ -1436,11 +1421,7 @@ sub inittemplate
 
 sub printtemplate
 {
-    if ($lbv < 4) {
-        LoxBerry::Web::lbheader(($SL{'BASIS.MAIN_TITLE'} || 'Sonos4Lox') . ": v$sversion", $helplink, $helptemplatefilename);
-    } else {
-        LoxBerry::Web::lbheader(($SL{'BASIS.MAIN_TITLE'} || 'Sonos4Lox') . ": v$sversion", $helplink, $helptemplatefilename, 1);
-    }
+    LoxBerry::Web::lbheader(($SL{'BASIS.MAIN_TITLE'} || 'Sonos4Lox') . ": v$sversion", $helplink, $helptemplatefilename, 1);
 
     print LoxBerry::Log::get_notifications_html($lbpplugindir);
     print $template->output();

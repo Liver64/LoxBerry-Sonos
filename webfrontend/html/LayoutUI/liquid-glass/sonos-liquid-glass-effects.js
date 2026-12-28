@@ -144,7 +144,7 @@
 
     /* V242:
      * Sonos player/zone name fields are semantic status badges, not normal
-     * editable form fields. Keep their surface under sonos_lbv4.css so the
+     * editable form fields. Keep their surface under sonos.css so the
      * online/offline colors win over Liquid Glass. This intentionally covers
      * the whole player/volume/soundbar zone field family, not only the online
      * class, because online status may be assigned after page initialization. */
@@ -359,7 +359,7 @@
       return false;
     }
 
-    /* V242: Sonos status inputs are owned by sonos_lbv4.css. Never wrap them. */
+    /* V242: Sonos status inputs are owned by sonos.css. Never wrap them. */
     if (isSonosStatusTextControl(el)) {
       el.setAttribute('data-lb-real-glass', 'off');
       return false;

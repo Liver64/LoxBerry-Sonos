@@ -316,8 +316,6 @@ my $lblang = lblanguage();
 %SL = LoxBerry::System::readlanguage($template, $languagefile);
 my $sversion  = LoxBerry::System::pluginversion();
 my $lbversion = LoxBerry::System::lbversion() // '0';
-my ($lbv) = $lbversion =~ /^(\d+)/;
-$lbv //= 0;
 our $theme = $generalcfg->{Base}->{Theme};
 our $sonos_theme_info = s4l_get_sonos_theme_info();
 $cgi->import_names('R');
@@ -1017,19 +1015,19 @@ sub s4l_build_htmlhead
     if (s4l_can_use_plugin_liquid_glass_wallpaper()) {
         $head .= s4l_liquid_glass_wallpaper_style_tag();
     }
-    my $sonos_lbv4_css_file = $lbphtmldir . '/LayoutUI/sonos_lbv4.css';
-    my $sonos_lbv4_css_ver  = defined($sversion) ? $sversion : '1';
-    if (-e $sonos_lbv4_css_file) {
-        my @sonos_lbv4_css_stat = stat($sonos_lbv4_css_file);
-        if (@sonos_lbv4_css_stat && $sonos_lbv4_css_stat[9]) {
-            $sonos_lbv4_css_ver .= '-' . $sonos_lbv4_css_stat[9];
+    my $sonos_css_file = $lbphtmldir . '/LayoutUI/sonos.css';
+    my $sonos_css_ver  = defined($sversion) ? $sversion : '1';
+    if (-e $sonos_css_file) {
+        my @sonos_css_stat = stat($sonos_css_file);
+        if (@sonos_css_stat && $sonos_css_stat[9]) {
+            $sonos_css_ver .= '-' . $sonos_css_stat[9];
         }
     }
-    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos_lbv4.css?v='.$sonos_lbv4_css_ver.'"/>';
+    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos.css?v='.$sonos_css_ver.'"/>';
     my $layout_css_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.css'))[9] // 0;
-    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sonos_lbv4_css_ver.'-'.$layout_css_mtime.'"/>';
+    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sonos_css_ver.'-'.$layout_css_mtime.'"/>';
     my $layout_js_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.js'))[9] // 0;
-    $head .= '<script src="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.js?v='.$sonos_lbv4_css_ver.'-'.$layout_js_mtime.'"></script>';
+    $head .= '<script src="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.js?v='.$sonos_css_ver.'-'.$layout_js_mtime.'"></script>';
     return $head;
 }
 #####################################################
@@ -1113,7 +1111,6 @@ sub form
     }
 	my $theme_lc = s4l_effective_theme_lc();
 	s4l_set_sonos_theme_template_params();
-	$template->param("LBV4", 1);
 	if ($theme_lc =~ /glass/ && $theme_lc ne "classic-mac") {
 		$template->param("THEMEGLASS", 1);
 	}
@@ -1449,7 +1446,7 @@ sub form
 			my $tip_id = "tvgrpstop_tip_" . $tip_room;
 			my @saved_players = @{ (ref($sbcfg->{tvgrpstop}) eq 'ARRAY') ? $sbcfg->{tvgrpstop} : [] };
 			$rowssoundbar .= "<td class='lb-table-cell sb_col_group sb_select_wrap sb_player_select_wrap'>\n";
-			$rowssoundbar .= "<div class='sb_player_dropdown_wrap' onmouseenter='showTooltip(\"#$tip_id\")' onmouseleave='hideTooltip(\"#$tip_id\")' onmousedown='hideTooltip(\"#$tip_id\")' onclick='hideTooltip(\"#$tip_id\")'>\n";
+			$rowssoundbar .= "<div class='sb_player_dropdown_wrap' onmouseenter='showTooltip(\"#$tip_id\", this.querySelector(\"details\"))' onmouseleave='hideTooltip(\"#$tip_id\")' onmousedown='hideTooltip(\"#$tip_id\")' onclick='hideTooltip(\"#$tip_id\")'>\n";
 			$rowssoundbar .= "<details class='lb-multiselect lb-multiselect-list sb_player_details'>\n";
 			$rowssoundbar .= "<summary>$SL{'SOUNDBARS.LABEL_SELECT'}</summary>\n";
 			$rowssoundbar .= "<div class='lb-multiselect-menu sb_player_details_content'>\n";

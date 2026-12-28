@@ -67,12 +67,15 @@ function positionSonosTooltip() {
 	element.style.left = left + 'px';
 	element.style.top = (above ? rect.top - element.offsetHeight - gap : rect.bottom + gap) + 'px';
 
-	const arrow = element.firstElementChild;
+	// The text may contain line breaks, the arrow is always the last element.
+	const arrow = element.lastElementChild;
 	if (!arrow) return;
 	const arrowInset = Math.min(element.offsetWidth - 12, Math.max(12, center - left));
 	arrow.style.left = arrowInset + 'px';
 	arrow.style.top = above ? '100%' : '-8px';
 	arrow.style.bottom = 'auto';
+	arrow.style.transform = 'translateX(-50%)';
+	arrow.style.borderLeft = arrow.style.borderRight = '8px solid transparent';
 	arrow.style.borderTop = above ? '8px solid ' + anchoredSonosTooltip.arrowColor : '0';
 	arrow.style.borderBottom = above ? '0' : '8px solid ' + anchoredSonosTooltip.arrowColor;
 }
@@ -94,10 +97,13 @@ window.addEventListener('scroll', positionSonosTooltip, { capture: true, passive
 window.addEventListener('resize', positionSonosTooltip);
 
 /**
- * Shows custom tooltip and applies its visual styling. With an anchor it is
- * moved to the body, so that no frame can clip it.
+ * Shows custom tooltip and applies its visual styling. It is moved to the body,
+ * so that no frame can clip or cover it, and placed at the anchor. Without an
+ * anchor it is placed at the element that contains the tooltip.
  */
 function showTooltip(selector, anchor) {
+	const element = document.querySelector(selector);
+	if (!element) return;
 	var style = getSonosTooltipStyle();
 
 	$(selector).css({
@@ -121,22 +127,19 @@ function showTooltip(selector, anchor) {
 		"border-top-color": style.arrowColor
 	});
 
-	if (anchor) {
-		const element = document.querySelector(selector);
-		if (!element) return;
-		if (anchoredSonosTooltip?.element !== element) {
-			hideSonosTooltip();
-			const placeholder = document.createComment('Sonos tooltip');
-			element.before(placeholder);
-			anchoredSonosTooltip = { element, placeholder, anchor, arrowColor: style.arrowColor };
-			element.classList.add('s4l-anchored-tooltip');
-			document.body.append(element);
-		}
-		positionSonosTooltip();
-		return;
+	if (anchoredSonosTooltip?.element !== element) {
+		hideSonosTooltip();
+		anchor = anchor || element.parentElement;
+		// Keep the font of the original place, the body can have a different one.
+		const { fontFamily, fontSize, lineHeight } = getComputedStyle(element);
+		Object.assign(element.style, { fontFamily, fontSize, lineHeight });
+		const placeholder = document.createComment('Sonos tooltip');
+		element.before(placeholder);
+		anchoredSonosTooltip = { element, placeholder, anchor, arrowColor: style.arrowColor };
+		element.classList.add('s4l-anchored-tooltip');
+		document.body.append(element);
 	}
-
-	$(selector).stop(true, true).fadeIn(120);
+	positionSonosTooltip();
 }
 
 /**
@@ -145,7 +148,5 @@ function showTooltip(selector, anchor) {
 function hideTooltip(selector) {
 	if (anchoredSonosTooltip?.element === document.querySelector(selector)) {
 		hideSonosTooltip();
-		return;
 	}
-	$(selector).stop(true, true).fadeOut(120);
 }

@@ -28,11 +28,11 @@ fi
 
 apt-get -o Acquire::Retries=3 update
 apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-    apache2 ca-certificates curl dos2unix file iproute2 jq lame "libapache2-mod-$php" \
+    apache2 ca-certificates curl dos2unix file iproute2 jq "libapache2-mod-$php" \
     libcgi-pm-perl libconfig-simple-perl libdbd-sqlite3-perl libfile-find-rule-perl \
     libfile-homedir-perl libhtml-template-perl libio-socket-timeout-perl libjson-perl liblist-moreutils-perl libwww-perl libxml-simple-perl \
     net-tools "$php-cli" "$php-curl" "$php-mbstring" "$php-soap" "$php-sqlite3" "$php-xml" "$php-zip" \
-    procps rsync sox sudo systemd systemd-sysv task-spooler unzip wget "$audio_package"
+    procps rsync sudo systemd systemd-sysv unzip wget "$audio_package"
 
 export LBHOMEDIR=/opt/loxberry
 install -d "$LBHOMEDIR"

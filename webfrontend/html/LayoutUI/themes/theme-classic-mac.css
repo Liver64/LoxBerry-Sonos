@@ -962,7 +962,7 @@ body.theme-classic-mac .ui-navbar .selected a {
 
 /* =========================================================
    Classic Mac - Vue navbar active item
-   LoxBerry v3/v4 Vue navigation uses .vuenavbarelement_active.
+   The LoxBerry Vue navigation uses .vuenavbarelement_active.
    This must override the global classic-mac link color.
    ========================================================= */
 

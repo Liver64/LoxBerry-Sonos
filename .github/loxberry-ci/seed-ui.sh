@@ -36,3 +36,9 @@ jq -n '
     [{Name: "standard"}, {Name: "abend"}]
     | map(.Player = {wohnzimmer: player, schlafzimmer: player, bad: player})' > "$profiles"
 chown loxberry:loxberry "$profiles"
+
+# The Testing page is only available with the plugin log level Debug.
+plugin_db="$LBSDATA/plugindatabase.json"
+debug_db=$(mktemp)
+jq '(.plugins[] | select(.folder == "sonos4lox") | .loglevel) = "7"' "$plugin_db" > "$debug_db"
+cat "$debug_db" > "$plugin_db"
