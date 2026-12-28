@@ -53,9 +53,11 @@ jobs:
             php: '7.4'
             loxberry: 4.0.1.7.1
             core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
+          # Firefox and WebKit, the engine of Safari, are tested next to Chrome only here.
           - debian: 13
             codename: trixie
             php: '7.4'
+            browsers: firefox webkit
             loxberry: 4.0.1.7.1
             core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
     env:
@@ -64,6 +66,7 @@ jobs:
       LOXBERRY_VERSION: ${{ matrix.loxberry }}
       LOXBERRY_REF: ${{ matrix.core_ref }}
       PHP_VERSION: ${{ matrix.php }}
+      EXTRA_BROWSERS: ${{ matrix.browsers }}
 
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

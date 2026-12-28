@@ -103,7 +103,15 @@
         }, 0);
     }
     function start() {
-        if (!active()) return;
+        if (!active()) {
+            /* The page may set the theme class only after this script has started. */
+            if (window.MutationObserver) new MutationObserver(function (records, observer) {
+                if (!active()) return;
+                observer.disconnect();
+                start();
+            }).observe(document.body, {attributes: true, attributeFilter: ['class']});
+            return;
+        }
         enhanceSliders();
         if (window.MutationObserver) new MutationObserver(function (records) {
             if (records.some(function (record) { return Array.from(record.addedNodes).some(function (node) {

@@ -1,19 +1,38 @@
 // Browser test of the installed plugin pages. seed-ui.sh provides the players.
-// Usage: node ui-test.mjs <base url> <screenshot folder>
+// Usage: node ui-test.mjs <base url> <screenshot folder> [chrome|firefox|webkit]
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { chromium, firefox, webkit } from 'playwright-core';
 
-const [origin, shots] = process.argv.slice(2);
+const [origin, shots, browserName = 'chrome'] = process.argv.slice(2);
 const settings = `${origin}/admin/plugins/sonos4lox/index.cgi`;
 const details = `${settings}?do=details`;
 const profiles = `${settings}?do=volume`;
 const testing = `${origin}/admin/plugins/sonos4lox/testing.cgi`;
 
-const browser = await chromium.launch({ channel: 'chrome' });
+// Chrome comes with the runner, the other two are the builds of Playwright.
+const browsers = {
+    chrome: { title: 'Chrome', launch: () => chromium.launch({ channel: 'chrome' }) },
+    firefox: { title: 'Firefox', launch: () => firefox.launch() },
+    webkit: { title: 'WebKit', launch: () => webkit.launch() },
+};
+assert.ok(browsers[browserName], `unknown browser ${browserName}`);
+const { title, launch } = browsers[browserName];
+
+const browser = await launch();
+console.log(`${title} ${browser.version()}`);
 const context = await browser.newContext({
     viewport: { width: 1500, height: 1000 },
     httpCredentials: { username: 'loxberry', password: process.env.UI_PASSWORD, origin },
+});
+// LoxBerry polls its notifications and icons without handling an interruption by
+// a page change, which some browsers report as an error. Ignore only that.
+await context.addInitScript(() => {
+    const originalFetch = window.fetch;
+    window.fetch = (resource, options) => {
+        const request = originalFetch.call(window, resource, options);
+        return String(resource).startsWith('/admin/system/ajax/') ? request.catch(() => new Promise(() => {})) : request;
+    };
 });
 const page = await context.newPage();
 page.setDefaultTimeout(15000);
@@ -32,10 +51,10 @@ let failed = false;
 async function check(label, run) {
     try {
         await run();
-        console.log(`| ${label} | OK |`);
+        console.log(`| ${title}: ${label} | OK |`);
     } catch (error) {
         failed = true;
-        console.log(`| ${label} | FEHLER |`);
+        console.log(`| ${title}: ${label} | FEHLER |`);
         console.log(error.stack);
         await page.screenshot({ path: path.join(shots, `fehler-${label.replace(/\W+/g, '-')}.png`), fullPage: true })
             .catch(() => {});
@@ -51,6 +70,16 @@ async function openSettings() {
     const ready = page.waitForEvent('console', (message) => message.text().includes('get Soundbars Config executed'));
     await Promise.all([ready, page.goto(settings)]);
     await page.waitForTimeout(300);
+}
+
+// The answer arrives before the browser replaces the page, so wait for the new page.
+async function saveForm(submit = () => page.locator('#btnsubmit').click()) {
+    await page.evaluate(() => { window.pageBeforeSaving = true; });
+    const saved = page.waitForResponse((response) =>
+        response.request().method() === 'POST' && response.request().isNavigationRequest());
+    await submit();
+    assert.equal((await saved).status(), 200);
+    await page.waitForFunction(() => !window.pageBeforeSaving && document.readyState === 'complete');
 }
 
 async function labelWidths() {
@@ -93,11 +122,7 @@ await check('Surround und Subwoofer bedienbar', async () => {
 });
 
 await check('Einstellungen speichern und neu laden', async () => {
-    const saved = page.waitForResponse((response) =>
-        response.request().method() === 'POST' && response.request().isNavigationRequest());
-    await page.locator('#btnsubmit').click();
-    assert.equal((await saved).status(), 200);
-    await page.waitForLoadState('load');
+    await saveForm();
 
     await openSettings();
     const stored = await page.evaluate(() => Object.fromEntries(
@@ -203,15 +228,11 @@ await check('Seite Testing bedienbar', async () => {
 // The wallpaper is fixed to the window, so a full page picture would show it only at the top.
 const windowShot = (name) => page.screenshot({ path: path.join(shots, `${name}.png`) });
 
+// The page saves a selected theme by itself.
 async function useTheme(name) {
     await page.setViewportSize({ width: 1500, height: 1000 });
     await page.goto(details);
-    await page.locator('select[name="sonostheme"]').selectOption(name);
-    const saved = page.waitForResponse((response) =>
-        response.request().method() === 'POST' && response.request().isNavigationRequest());
-    await page.locator('#btnsubmit').click();
-    assert.equal((await saved).status(), 200);
-    await page.waitForLoadState('load');
+    await saveForm(() => page.locator('select[name="sonostheme"]').selectOption(name));
 }
 
 await check('Liquid Glass mit Effekt und Slider', async () => {
