@@ -2158,8 +2158,9 @@ function sendgroupmessage() {
 	// Queue vorbereiten und T2S abspielen
 	// ----------------------------------------------------------------------
 	$sonos = new SonosAccess($sonoszone[$master][0]);
-	$sonos->SetPlayMode('0'); 
+	// erst die Queue, bei Radio oder TV ist kein Playmode möglich
 	$sonos->SetQueue("x-rincon-queue:". $masterrincon ."#0");
+	$sonos->SetPlayMode('0');
 	if (!isset($_GET['sonos']))  {
 		$sonos->Stop();
 		$sonos->SetVolume($volume);
