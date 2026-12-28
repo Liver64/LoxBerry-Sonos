@@ -587,6 +587,7 @@
 			[IMPROVEMENT] Das Plugin installiert keine zusätzlichen Pakete mehr (u.a. sox, lame, task-spooler); alles Benötigte bringt LoxBerry 4 bereits mit.
 			[BUGFIX] Das Theme Liquid Glass zeigt wieder den Glas-Effekt und die passenden Slider; beides wurde seit v7.2.3 nicht mehr geladen.
 			[BUGFIX] Im Theme Liquid Glass erscheinen die passenden Slider zuverlässig; je nach Ladezeit der Seite blieben bisher manchmal die alten stehen.
+			[BUGFIX] Auf dem Handy sind bei eingeschaltetem Auto Update der Sonos Firmware wieder alle Felder zu sehen, auch der Schalter Power On.
 			[BUGFIX] Im Theme Liquid Glass wird die geöffnete Player-Auswahl der Soundbars nicht mehr vom Feld Nachteinstellung überdeckt.
 			[IMPROVEMENT] Im Theme Classic Mac zeigt die Spalte Online gefüllte und leere Quadrate wie die Spalte Clip statt grüner und roter Punkte.
  
