@@ -202,8 +202,10 @@ function restoreGroupZone() {
 
     $zonesToRestore = array();
 
-    // a) Ursprüngliche Gruppierung aus Snapshot (Master)
-    if (isset($actual[$master]['Grouping']) && is_array($actual[$master]['Grouping'])) {
+    // a) Ursprüngliche Gruppierung aus Snapshot, nur wenn der Master sie anführte.
+    //    War er selbst Mitglied, spielt der Rest der Gruppe ungestört weiter.
+    if (($actual[$master]['ZoneStatus'] ?? '') === 'master' &&
+        isset($actual[$master]['Grouping']) && is_array($actual[$master]['Grouping'])) {
         foreach ($actual[$master]['Grouping'] as $z) {
             if (!empty($z) && isset($sonoszone[$z])) {
                 $zonesToRestore[$z] = true;
