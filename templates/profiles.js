@@ -470,91 +470,7 @@ function applySubwooferCapability(playerIdx, profileIdx, roomName, savedValue, s
 	}
 }
 
-/**
- * getSonosTooltipStyle()
- * -----------------------------------------------------------------------------
- * Returns the inline tooltip style for the currently effective Sonos theme.
- * This is intentionally handled here and not as a CSS override because many
- * tooltips are generated as inline HTML snippets with their own base style.
- *
- * SonosThemeSelector V07:
- * - liquid-glass: light blue background with black text
- * - classic-mac: white background with black text
- * - all other themes: plugin green background with white text
- */
-function getSonosTooltipStyle() {
-	var body = document.body;
-	var isLiquidGlass = !!(body && body.classList && body.classList.contains('theme-liquid-glass'));
-	var isClassicMac = !!(body && body.classList && body.classList.contains('theme-classic-mac'));
-
-	if (isLiquidGlass) {
-		return {
-			background: '#8fc7ff',
-			color: '#000000',
-			border: 'none',
-			borderRadius: '6px',
-			boxShadow: '0 2px 10px rgba(0,0,0,0.18)',
-			arrowColor: '#8fc7ff'
-		};
-	}
-
-	if (isClassicMac) {
-		return {
-			background: '#ffffff',
-			color: '#000000',
-			border: '2px solid #000000',
-			borderRadius: '0',
-			boxShadow: '2px 2px 0 #000000',
-			arrowColor: '#ffffff'
-		};
-	}
-
-	return {
-		background: '#6dac20',
-		color: '#ffffff',
-		border: 'none',
-		borderRadius: '6px',
-		boxShadow: '0 2px 10px rgba(0,0,0,0.18)',
-		arrowColor: '#6dac20'
-	};
-}
-
-/**
- * Shows custom tooltip and applies its visual styling.
- */
-function showTooltip(selector) {
-	var style = getSonosTooltipStyle();
-
-	$(selector).css({
-		"background": style.background,
-		"background-color": style.background,
-		"color": style.color,
-		"-webkit-text-fill-color": style.color,
-		"border": style.border,
-		"border-radius": style.borderRadius,
-		"text-shadow": "none",
-		"box-shadow": style.boxShadow,
-		"display": "inline-block",
-		"width": "max-content",
-		"min-width": "220px",
-		"max-width": "420px",
-		"white-space": "normal",
-		"pointer-events": "none"
-	});
-
-	$(selector + " div").css({
-		"border-top-color": style.arrowColor
-	});
-
-	$(selector).stop(true, true).fadeIn(120);
-}
-
-/**
- * Hides a tooltip.
- */
-function hideTooltip(selector) {
-	$(selector).stop(true, true).fadeOut(120);
-}
+<TMPL_INCLUDE NAME="tooltips.js">
 
 /* =========================================================================================
  * Load & apply existing profiles from backend
@@ -665,11 +581,11 @@ function create_new_profile() {
 				+ "id='btnload" + new_id + "' "
 				+ "name='btnload" + new_id + "' "
 				+ "style='cursor:pointer;' "
-				+ "onmouseenter=\"showTooltip('#btnload_tip_" + new_id + "')\" "
+				+ "onmouseenter=\"showTooltip('#btnload_tip_" + new_id + "', this)\" "
 				+ "onmouseleave=\"hideTooltip('#btnload_tip_" + new_id + "')\" "
 				+ "src='/plugins/<TMPL_VAR PLUGINDIR>/images/musik-note.png' "
 				+ "border='0' width='28' height='28'>"
-				+ "<div id='btnload_tip_" + new_id + "' "
+				+ "<div id='btnload_tip_" + new_id + "' role='tooltip' "
 				+ "style='display:none; position:absolute; left:50%; bottom:38px; transform:translateX(-50%); "
 				+ "padding:8px 12px; border-radius:6px; white-space:nowrap; z-index:9999;'>"
 				+ "Load current values from Sonos devices"
@@ -685,11 +601,11 @@ function create_new_profile() {
 				+ "name='btnclone" + new_id + "' "
 				+ "class='ico_clone' "
 				+ "style='cursor:pointer;' "
-				+ "onmouseenter=\"showTooltip('#btnclone_tip_" + new_id + "')\" "
+				+ "onmouseenter=\"showTooltip('#btnclone_tip_" + new_id + "', this)\" "
 				+ "onmouseleave=\"hideTooltip('#btnclone_tip_" + new_id + "')\" "
 				+ "src='/plugins/<TMPL_VAR PLUGINDIR>/images/clone.svg' "
 				+ "border='0' width='33' height='33'>"
-				+ "<div id='btnclone_tip_" + new_id + "' "
+				+ "<div id='btnclone_tip_" + new_id + "' role='tooltip' "
 				+ "style='display:none; position:absolute; left:50%; bottom:43px; transform:translateX(-50%); "
 				+ "padding:8px 12px; border-radius:6px; white-space:nowrap; z-index:9999;'>"
 				+ "Clone values from last Profile"

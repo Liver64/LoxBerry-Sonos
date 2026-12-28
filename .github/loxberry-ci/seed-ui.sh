@@ -27,3 +27,12 @@ jq --arg path "$LBPDATA/sonos4lox" '
     | .MP3.file_gong = "2_Airport_gong.mp3"
     | .LOXONE.LoxDaten = "false"' "$config" > "$seeded"
 cat "$seeded" > "$config"
+
+# Two audio profiles, so that they can be deleted.
+profiles="$LBPCONFIG/sonos4lox/s4lox_vol_profiles.json"
+jq -n '
+    def player: [{Volume: "20", Bass: "0", Treble: "0", Loudness: "true", Subwoofer: "na",
+        Subwoofer_level: "", Surround: "na", Master: "false", Member: "false"}];
+    [{Name: "standard"}, {Name: "abend"}]
+    | map(.Player = {wohnzimmer: player, schlafzimmer: player, bad: player})' > "$profiles"
+chown loxberry:loxberry "$profiles"
