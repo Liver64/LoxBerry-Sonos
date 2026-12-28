@@ -200,6 +200,9 @@ await check('Seite Testing bedienbar', async () => {
     await shot('testing-desktop');
 });
 
+// The wallpaper is fixed to the window, so a full page picture would show it only at the top.
+const windowShot = (name) => page.screenshot({ path: path.join(shots, `${name}.png`) });
+
 await check('Liquid Glass mit Effekt und Slider', async () => {
     await page.goto(details);
     await page.locator('select[name="sonostheme"]').selectOption('liquid-glass');
@@ -220,17 +223,20 @@ await check('Liquid Glass mit Effekt und Slider', async () => {
     await page.keyboard.press('ArrowRight');
     assert.equal(Number(await toggle('volume').inputValue()), before + 2, 'one step is 2 %');
     await assertCardsFit();
-    await shot('liquid-glass-optionen');
+    await windowShot('liquid-glass-optionen');
 
     for (const [name, width] of [['desktop', 1500], ['handy', 390]]) {
         await page.setViewportSize({ width, height: 900 });
         await openSettings();
         await page.locator('.lb-lg-real-glass > .lb-lg-glass-filter').first().waitFor({ state: 'attached' });
+        if (!await toggle('sendlox').isChecked()) await press('sendlox');
         await page.locator('#udpPortTooltip').locator('..').waitFor();
         await assertAllTooltipsOnTop(['sendlox_tooltip', 'udpPortTooltip', 'sonosHealthTooltip',
             'tvgrpstop_tip_wohnzimmer', 'tvgrpstop_tip_schlafzimmer']);
         await assertCardsFit();
         await page.locator('.sb_player_details summary').first().click();
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(300);
         const menuOnTop = await page.locator('.sb_player_details[open] .sb_player_details_content').evaluate((menu) => {
             menu.scrollIntoView({ block: 'center' });
             const { left, top, width, height } = menu.getBoundingClientRect();
@@ -238,7 +244,7 @@ await check('Liquid Glass mit Effekt und Slider', async () => {
                 menu.contains(document.elementFromPoint(left + width * x, top + height * y))));
         });
         assert.ok(menuOnTop, 'the open player menu is covered');
-        await shot(`liquid-glass-einstellungen-${name}`);
+        await windowShot(`liquid-glass-einstellungen-${name}`);
     }
 });
 
