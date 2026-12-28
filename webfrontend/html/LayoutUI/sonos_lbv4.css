@@ -2599,15 +2599,13 @@ body.theme-classic-mac #func_list_wrap .ui-btn-icon-right::after {
 
 #detail_form table.s4lox-details-formtable {
 	table-layout: fixed !important;
-	width: 100% !important;
-}
-
-#detail_form table.s4lox-details-formtable > colgroup > col:first-child {
-	width: min(34%, 400px);
+	width: 95% !important;
 }
 
 #detail_form table.s4lox-details-formtable > tbody > tr > td:first-child:not([colspan]) {
-	width: auto !important;
+	width: 400px !important;
+	min-width: 400px !important;
+	max-width: 400px !important;
 	box-sizing: border-box !important;
 }
 

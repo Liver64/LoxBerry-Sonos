@@ -11,8 +11,24 @@ permissions:
   contents: read
 
 jobs:
+  php-syntax:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.2', '8.4']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check all PHP files
+        run: bash .github/loxberry-ci/php-syntax.sh "${{ matrix.php }}"
+
   integration:
-    name: Debian ${{ matrix.debian }} (${{ matrix.codename }})
+    name: Debian ${{ matrix.debian }} (${{ matrix.codename }})${{ matrix.php && format(' PHP {0}', matrix.php) || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -31,11 +47,23 @@ jobs:
             codename: trixie
             loxberry: 4.0.1.7.1
             core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
+          # The PHP version of a real LoxBerry; the entries above use Debian's PHP.
+          - debian: 12
+            codename: bookworm
+            php: '7.4'
+            loxberry: 4.0.1.7.1
+            core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
+          - debian: 13
+            codename: trixie
+            php: '7.4'
+            loxberry: 4.0.1.7.1
+            core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
     env:
       DEBIAN_VERSION: ${{ matrix.debian }}
       DEBIAN_CODENAME: ${{ matrix.codename }}
       LOXBERRY_VERSION: ${{ matrix.loxberry }}
       LOXBERRY_REF: ${{ matrix.core_ref }}
+      PHP_VERSION: ${{ matrix.php }}
 
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -48,15 +76,16 @@ jobs:
             --build-arg "DEBIAN_CODENAME=$DEBIAN_CODENAME" \
             --build-arg "LOXBERRY_VERSION=$LOXBERRY_VERSION" \
             --build-arg "LOXBERRY_REF=$LOXBERRY_REF" \
+            --build-arg "PHP_VERSION=$PHP_VERSION" \
             .github/loxberry-ci
 
-      - name: Check sudo and update settings
+      - name: Check upgrade, settings, soundbars and pages
         run: bash .github/loxberry-ci/run.sh
 
       - name: Upload installation logs
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: loxberry-debian-${{ matrix.debian }}-logs
+          name: loxberry-debian-${{ matrix.debian }}${{ matrix.php && format('-php{0}', matrix.php) || '' }}-logs
           path: ${{ runner.temp }}/loxberry-sonos-logs/
           if-no-files-found: ignore

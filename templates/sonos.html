@@ -1685,7 +1685,12 @@
 		<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/slider/ion.rangeSlider.css?v=8">
 
         <div class="form-group">
-            <table class="formtable" border="0" width="100%" cellpadding="0">
+            <table class="formtable s4lox-details-formtable" border="0" width="95%" cellpadding="10">
+			<colgroup>
+				<col style="width: 400px;">
+				<col style="width: auto;">
+				<col style="width: 1px;">
+			</colgroup>
                 <tr>
 					<td colspan="2" style="height: 76px; position: relative; vertical-align: middle; padding: 0;">
 						<h2 class="auto-style3 s4l-title"
@@ -1722,11 +1727,15 @@
 					</td>
 				</tr>
 
-			</table>
-			<section class="s4l-card" aria-labelledby="s4l_audio_options">
-				<h3 id="s4l_audio_options"><TMPL_VAR LAYOUT.CARD_AUDIO_OPTIONS></h3>
-				<table class="formtable s4lox-details-formtable s4l-settings" border="0" width="100%">
-					<colgroup><col><col></colgroup>
+            </table>
+
+			<section class="s4l-card" id="s4l_audio_options">
+			<h3><TMPL_VAR LAYOUT.CARD_AUDIO></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 230px;">
+				<col style="width: auto;">
+			</colgroup>
                 <tr>
 					<td style="height: 50px; width: 15%;">
 						<label id="lcheckonline"><TMPL_VAR T2S_DETAILS.LABEL_ZAPZONE></label>
@@ -2102,12 +2111,16 @@
 					</td>
 				</tr>
 
-				</table>
+            </table>
 			</section>
-			<section class="s4l-card" aria-labelledby="s4l_additional_options">
-				<h3 id="s4l_additional_options"><TMPL_VAR LAYOUT.CARD_OPTIONS></h3>
-				<table class="formtable s4lox-details-formtable s4l-settings" border="0" width="100%">
-					<colgroup><col><col></colgroup>
+
+			<section class="s4l-card" id="s4l_more_options">
+			<h3><TMPL_VAR LAYOUT.CARD_OPTIONS></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 230px;">
+				<col style="width: auto;">
+			</colgroup>
 				<tr>
 					<td style="height: 50px; width: 15%; vertical-align: middle;">
 						<label id="lfollow"><TMPL_VAR ZONES.FOLLOW_LABEL></label>
@@ -2356,12 +2369,16 @@
                     </td>
 				</tr>
 				
-				</table>
+            </table>
 			</section>
-			<section class="s4l-card" aria-labelledby="s4l_layout_options">
-				<h3 id="s4l_layout_options"><TMPL_VAR LAYOUT.CARD_LAYOUT></h3>
-				<table class="formtable s4lox-details-formtable s4l-settings" border="0" width="100%">
-					<colgroup><col><col></colgroup>
+
+			<section class="s4l-card" id="s4l_layout_options">
+			<h3><TMPL_VAR LAYOUT.CARD_LAYOUT></h3>
+            <table class="formtable s4l-settings" border="0" width="100%" cellpadding="10">
+			<colgroup>
+				<col style="width: 230px;">
+				<col style="width: auto;">
+			</colgroup>
 				<tr>
 					<td style="height: 50px; width: 25%; vertical-align: middle;">
 						<label id="lsonosversions">Sonos Plugin Version:</label>
@@ -2492,9 +2509,9 @@
 						</tr>
 					</TMPL_IF>
 				</TMPL_IF>
-				
-				</table>
+            </table>
 			</section>
+
             <div class="s4l-save">
                     <button onclick="message()" type="submit" form="detail_form" id="btnsubmit" data-role="none" data-inline="true" data-mini="true" data-icon="check" class="lb-btn lb-btn-sm lb-btn-primary"><TMPL_VAR SAVE.SAVE_BUTTON></button>
             </div>

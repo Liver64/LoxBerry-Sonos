@@ -224,7 +224,10 @@ function OnlyCONNECT($model) {
     return s4lox_speaker_model_has($model, $soundb);
 }
 
-/* @return: array of room names
+/* Detect the rooms with a subwoofer (SW) or surround speakers (LR).
+*
+* @return: array of room names, "false" if no room has one,
+*          null if no player answered and the equipment is unknown
 **/
 
 function CheckSubSur($val)    {
@@ -254,18 +257,37 @@ function CheckSubSur($val)    {
 		}
 	}
 
-	if (empty($int) || empty($config['sonoszonen'][$int[0]][0])) {
-		LOGWARN("Speaker.php: No online Sonos zone is available for CheckSubSur.");
-		return "false";
+	if (empty($int)) {
+		$int = array_keys($config['sonoszonen']);
 	}
 
-	try {
-		$sonos = new SonosAccess($config['sonoszonen'][$int[0]][0]);
-		$xml = $sonos->GetZoneStates();
-		$array = XmlToArray::convert($xml);
-	} catch (Exception $e) {
-		LOGWARN("Speaker.php: Could not read Sonos zone state for CheckSubSur: " . $e->getMessage());
-		return "false";
+	// Every player knows the whole topology: ask one after the other until one answers.
+	$array = null;
+	foreach ($int as $room) {
+		$roomIp = isset($config['sonoszonen'][$room][0]) ? $config['sonoszonen'][$room][0] : '';
+		if ($roomIp === '') {
+			continue;
+		}
+		$handle = @fsockopen($roomIp, 1400, $errno, $errstr, 2);
+		if (!$handle) {
+			continue;
+		}
+		fclose($handle);
+		try {
+			$sonos = new SonosAccess($roomIp);
+			$xml = $sonos->GetZoneStates();
+			$states = (is_string($xml) && $xml !== '') ? XmlToArray::convert($xml) : array();
+			if (!empty($states['ZoneGroupState']['ZoneGroups']['ZoneGroup'])) {
+				$array = $states;
+				break;
+			}
+		} catch (Exception $e) {
+			LOGWARN("Speaker.php: Could not read Sonos zone state from '" . s4lox_speaker_log_value($room) . "' for CheckSubSur: " . $e->getMessage());
+		}
+	}
+	if ($array === null) {
+		LOGWARN("Speaker.php: No Sonos player returned the zone state for CheckSubSur.");
+		return null;
 	}
 
 	$interim = isset($array['ZoneGroupState']['ZoneGroups']['ZoneGroup']) ? $array['ZoneGroupState']['ZoneGroups']['ZoneGroup'] : array();
@@ -276,6 +298,9 @@ function CheckSubSur($val)    {
 		$interim = array($interim);
 	}
 	
+	// Same room names as in the plugin config
+	$search = array('Ä','ä','Ö','ö','Ü','ü','ß');
+	$replace = array('Ae','ae','Oe','oe','Ue','ue','ss');
 	$subsur = array();
 	foreach($interim as $groupKey => $value)     {
 		$member = isset($value['ZoneGroupMember']) ? $value['ZoneGroupMember'] : array();
@@ -295,7 +320,7 @@ function CheckSubSur($val)    {
 			foreach ($parts as $a)   {
 				$a = substr($a, -2);
 				if ($a == $val)    {
-					$subsur[strtolower($attributes['ZoneName'])] = $groupKey;
+					$subsur[strtolower(str_replace($search, $replace, $attributes['ZoneName']))] = $groupKey;
 				}
 			}
 		}

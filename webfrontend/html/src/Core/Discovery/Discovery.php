@@ -885,6 +885,12 @@ function GetSub($devices, $val) {
 	}
 	$array   = XmlToArray::convert($xml);
 	$interim = $array['ZoneGroupState']['ZoneGroups']['ZoneGroup'] ?? [];
+	if (isset($interim['ZoneGroupMember'])) {
+		$interim = [$interim]; // all players are in one group
+	}
+	// Same room names as in getSonosDevicesOptimized()
+	$search  = ['Ä','ä','Ö','ö','Ü','ü','ß'];
+	$replace = ['Ae','ae','Oe','oe','Ue','ue','ss'];
 	
 	$subsur  = [];
 	foreach ($interim as $groupKey => $group) {
@@ -896,7 +902,7 @@ function GetSub($devices, $val) {
 			$members = [$members];
 		}
 		foreach ($members as $member) {
-			$zoneName = strtolower($member['attributes']['ZoneName'] ?? '');
+			$zoneName = strtolower(str_replace($search, $replace, $member['attributes']['ZoneName'] ?? ''));
 			$stack = [$member];
 			while (!empty($stack)) {
 				$node = array_pop($stack);
