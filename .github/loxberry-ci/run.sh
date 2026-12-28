@@ -33,13 +33,23 @@ docker exec "$container" chmod 0755 /ci
 docker cp .github/loxberry-ci/check.sh "$container:/ci/check-sonos.sh"
 docker cp .github/loxberry-ci/seed-ui.sh "$container:/ci/seed-ui.sh"
 
+minimum=$(sed -n 's/^LB_MINIMUM=\([0-9.]*\).*/\1/p' plugin.cfg)
+support=supported
+if dpkg --compare-versions "$LOXBERRY_VERSION" lt "$minimum"; then
+    support=unsupported
+fi
+
 {
     printf '### Debian %s (%s) · LoxBerry %s\n\n' "$DEBIAN_VERSION" "$DEBIAN_CODENAME" "$LOXBERRY_VERSION"
     printf '| Prüfung | Ergebnis |\n| --- | --- |\n'
 } >> "$GITHUB_STEP_SUMMARY"
 set +e
-docker exec "$container" bash /ci/check-sonos.sh "$DEBIAN_VERSION" "${PHP_VERSION:-}" | tee "$logs/test.log"
+docker exec "$container" bash /ci/check-sonos.sh "$DEBIAN_VERSION" "${PHP_VERSION:-}" "$support" | tee "$logs/test.log"
 result=${PIPESTATUS[0]}
+if [ "$support" = unsupported ]; then
+    awk '/^\| /' "$logs/test.log" >> "$GITHUB_STEP_SUMMARY"
+    exit "$result"
+fi
 
 # Open the installed pages in the Chrome of the runner, also after a failed check.
 mkdir -p "$logs/screenshots"
