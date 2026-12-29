@@ -604,5 +604,6 @@
 			[BUGFIX] Der Speicherpfad wird vor dem Speichern geprüft. Pfade mit Leerzeichen funktionieren jetzt, bei einem ungültigen Pfad erscheint ein Hinweis.
 			[BUGFIX] Eine alte Kopie der mitgelieferten Piper Stimmen aus einem abgebrochenen Update wird entfernt und führt nicht mehr bei jedem Plugin Update zu Warnungen im Protokoll.
 			[IMPROVEMENT] Die Stylesheets sonos.css und layout.css sind in LayoutUI/layout/layout.css zusammengeführt. Das Sonos Logo auf der Seite Testing ist jetzt so groß wie auf den anderen Seiten.
+			[IMPROVEMENT] Im Block Soundbar sind die Felder für Pegel, Lautstärke, Höhen und Bass deutlich schmaler.
 			[IMPROVEMENT] Vor der Legende unter der Playerliste steht jetzt "Hinweis zu Clip:".
  

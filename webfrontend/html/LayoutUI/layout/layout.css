@@ -2900,6 +2900,10 @@ body.theme-classic-mac #main_form .sb_single_table .sb_topcell :is(label, input)
 #main_form .sb_single_table .sb_player_select_wrap { top: 0 !important; justify-content: flex-start !important; }
 #main_form .sb_single_table .sb_player_details { margin: 0 !important; }
 #main_form .sb_single_table .tvmon_body .sb_time_wrap { top: 0 !important; }
+/* levels, volume, treble and bass hold at most three characters, so their fields are as wide as a switch */
+#main_form .sb_single_table .tvmon_body > td.sb_col_level .sb_select_wrap > fieldset,
+#main_form .sb_single_table .tvmon_body > td.sb_col_num .sb_input_wrap > .ui-input-text { width: 72px !important; min-width: 0 !important; }
+#main_form .sb_single_table .tvmon_body > td.sb_col_level select.lb-select { padding-left: 4px !important; padding-right: 26px !important; }
 
 /* options and donation */
 #main_form .s4l-card td > table[style*="border-spacing"] { border-spacing: 0 !important; }
