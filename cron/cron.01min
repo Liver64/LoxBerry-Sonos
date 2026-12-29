@@ -11,8 +11,11 @@ if [[ ! -f "$CFG" ]]; then
 fi
 
 # The systemd timer is the primary scheduler for CheckState.php. Cron provides
-# a fallback when that timer is inactive; CheckState's lock prevents overlaps.
-if ! command -v systemctl >/dev/null 2>&1 || ! systemctl is-active --quiet sonos_check_on_state.timer; then
+# a fallback when that timer is inactive, or active without having run for three
+# minutes; CheckState's lock prevents overlaps.
+LAST_CHECK="REPLACELBPLOGDIR/.checkstate.lock"
+if ! command -v systemctl >/dev/null 2>&1 || ! systemctl is-active --quiet sonos_check_on_state.timer ||
+   [[ -z "$(find "$LAST_CHECK" -mmin -3 2>/dev/null)" ]]; then
     /usr/bin/php REPLACELBPHTMLDIR/src/Core/Runtime/CheckState.php >/dev/null 2>&1 &
 fi
 

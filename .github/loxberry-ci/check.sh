@@ -114,6 +114,11 @@ if ($_SERVER['REQUEST_URI'] === '/info') {
     echo '{"device":{"model":"S19","swGen":2,"capabilities":["AUDIO_CLIP"]},"householdId":"ci","groupId":"ci"}';
     return;
 }
+if ($_SERVER['REQUEST_URI'] === '/xml/device_description.xml') {
+    header('Content-Type: text/xml');
+    echo '<root><device><modelName>Sonos Arc</modelName></device></root>';
+    return;
+}
 if ($mode === 'broken') {
     http_response_code(500);
     return;
@@ -161,3 +166,56 @@ echo broken > "$fake/mode"
 expect_equipment 'Subwoofer und Surround ohne Antwort beibehalten' 'SUB SUR SUB SUR NOSUB NOSUR'
 echo unbonded > "$fake/mode"
 expect_equipment 'Entfernte Subwoofer und Surround erkannt' 'NOSUB NOSUR NOSUB NOSUR NOSUB NOSUR'
+
+# The installer stops and starts the timer of the online check. It must keep
+# checking afterwards: the first player does not answer and has to go offline.
+timer=sonos_check_on_state.timer
+last_check="$LBPLOG/sonos4lox/.checkstate.lock"
+jq '.SYSTEM.checkonline = "true"' "$config" > "$fake/config.json"
+cp "$fake/config.json" "$config"
+restart_timer() {
+    systemctl daemon-reload
+    systemctl enable --now "$timer"
+    systemctl start sonos_check_on_state.service
+    systemctl stop "$timer" sonos_check_on_state.service
+    systemctl daemon-reload
+    systemctl enable --now "$timer"
+}
+timer_state() {
+    systemctl show "$timer" -p ActiveState,SubState,NextElapseUSecRealtime,NextElapseUSecMonotonic | tr '\n' ' '
+    echo
+}
+# For comparison in the log only: the same steps with the timer of v7.2.3.
+cp "/etc/systemd/system/$timer" "$fake/timer"
+unzip -p /ci/baseline.zip "*/systemd/$timer" > "/etc/systemd/system/$timer"
+restart_timer
+echo "Timer of v7.2.3: $(timer_state)"
+systemctl stop "$timer"
+cp "$fake/timer" "/etc/systemd/system/$timer"
+
+restart_timer
+echo "Timer of this version: $(timer_state)"
+for room in aus wohnzimmer; do
+    runuser -u loxberry -- touch -d '5 minutes ago' "$status_dir/s4lox_on_$room.txt"
+done
+if ! timeout 90s bash -c 'while [ -e "$1/s4lox_on_aus.txt" ] || [ -z "$(find "$1/s4lox_on_wohnzimmer.txt" -mmin -2)" ]; do sleep 1; done' _ "$status_dir"; then
+    systemctl status "$timer" sonos_check_on_state.service --no-pager || true
+    ls -l --time-style=full-iso "$status_dir" "$last_check"
+    exit 1
+fi
+printf '| Online-Prüfung läuft nach Neustart des Timers weiter | OK |\n'
+
+# A timer that is active but never due: the cron job has to take over.
+mkdir -p "/etc/systemd/system/$timer.d"
+printf '[Timer]\nOnBootSec=\nOnCalendar=\nOnActiveSec=1d\n' > "/etc/systemd/system/$timer.d/stalled.conf"
+systemctl daemon-reload
+systemctl restart "$timer"
+systemctl is-active --quiet "$timer"
+runuser -u loxberry -- touch -d '10 minutes ago' "$last_check"
+cron_job=$(grep -l CheckState.php "$LBHOMEDIR"/system/cron/cron.01min/*)
+runuser -u loxberry -- timeout 5s bash "$cron_job" > /dev/null 2>&1 || true
+timeout 15s bash -c 'until [ -n "$(find "$1" -mmin -1)" ]; do sleep 0.5; done' _ "$last_check"
+printf '| Cronjob ersetzt einen stehengebliebenen Timer | OK |\n'
+rm -r "/etc/systemd/system/$timer.d"
+systemctl disable --now "$timer"
+systemctl daemon-reload

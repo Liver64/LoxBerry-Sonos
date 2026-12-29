@@ -63,6 +63,9 @@ if (s4l_upgrade_in_progress($upgradeGuard)) {
     exit(0);
 }
 
+// cron.01min reads this timestamp to notice that the timer no longer runs.
+@touch($lockPath);
+
 // Check if script/Sonos plugin is off.
 if (file_exists($off_file)) {
     s4l_log('WARNING', 'Sonos plugin is turned off. Please turn it on.');
