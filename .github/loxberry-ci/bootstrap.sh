@@ -32,7 +32,7 @@ apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     libcgi-pm-perl libconfig-simple-perl libdbd-sqlite3-perl libfile-find-rule-perl \
     libfile-homedir-perl libhtml-template-perl libio-socket-timeout-perl libjson-perl liblist-moreutils-perl libwww-perl libxml-simple-perl \
     net-tools "$php-cli" "$php-curl" "$php-mbstring" "$php-soap" "$php-sqlite3" "$php-xml" "$php-zip" \
-    procps rsync sudo systemd systemd-sysv unzip wget "$audio_package"
+    procps python3 rsync sudo systemd systemd-sysv unzip wget "$audio_package"
 
 export LBHOMEDIR=/opt/loxberry
 install -d "$LBHOMEDIR"

@@ -46,6 +46,8 @@ docker exec "$container" mkdir -p /ci
 docker cp "$scratch/." "$container:/ci/"
 docker exec "$container" chmod 0755 /ci
 docker cp .github/loxberry-ci/check.sh "$container:/ci/check-sonos.sh"
+docker cp .github/loxberry-ci/fake_sonos.py "$container:/ci/fake_sonos.py"
+docker cp .github/loxberry-ci/check-actions.py "$container:/ci/check-actions.py"
 docker cp .github/loxberry-ci/seed-ui.sh "$container:/ci/seed-ui.sh"
 docker cp .github/loxberry-ci/check-uninstall.sh "$container:/ci/check-uninstall.sh"
 
@@ -66,6 +68,12 @@ if [ "$support" = unsupported ]; then
     awk '/^\| /' "$logs/test.log" >> "$GITHUB_STEP_SUMMARY"
     exit "$result"
 fi
+
+# Send the URL commands of the plugin to simulated players.
+docker exec "$container" bash -c 'set -a; source /etc/environment; exec python3 -u /ci/check-actions.py' 2>&1 \
+    | tee -a "$logs/test.log"
+actions_result=${PIPESTATUS[0]}
+docker cp "$container:/opt/loxberry/log/plugins/sonos4lox/sonos.log" "$logs/plugin-actions.log" 2>/dev/null
 
 # Usage: ui_test <browser> <port>
 ui_test() {
@@ -125,6 +133,7 @@ docker cp "$container:/opt/loxberry/log/plugins/sonos4lox/sonos.log" "$logs/plug
 docker exec "$container" bash /ci/check-uninstall.sh 2>&1 | tee -a "$logs/test.log"
 [ "${PIPESTATUS[0]}" -eq 0 ] || ui_result=1
 set -e
+[ "$result" -ne 0 ] || result=$actions_result
 [ "$result" -ne 0 ] || result=$ui_result
 awk '/^\| /' "$logs/test.log" >> "$GITHUB_STEP_SUMMARY"
 exit "$result"

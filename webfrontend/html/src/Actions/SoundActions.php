@@ -85,13 +85,13 @@ class S4L_SoundActions
     {
         $loudness = $this->request->get('loudness', null);
 
-        if (($loudness == 1) || ($loudness == 0)) {
+        if ($loudness === '0' || $loudness === '1') {
             $this->sonos->SetLoudness($loudness);
             S4L_Logger::debug('Loudness has been set to ' . $loudness . '.');
             return;
         }
 
-        S4L_Logger::ok('Wrong loudness mode selected.');
+        S4L_Logger::warning('Wrong loudness value entered. Use 0 for off or 1 for on.');
     }
 
     private function getLoudness()
@@ -104,7 +104,11 @@ class S4L_SoundActions
 
     private function setTreble()
     {
-        $treble = $this->request->get('treble', null);
+        $treble = $this->toneValue('treble');
+        if ($treble === null) {
+            return;
+        }
+
         $this->sonos->SetTreble($treble);
         S4L_Logger::debug('Treble has been set to ' . $treble . '.');
     }
@@ -119,7 +123,11 @@ class S4L_SoundActions
 
     private function setBass()
     {
-        $bass = $this->request->get('bass', null);
+        $bass = $this->toneValue('bass');
+        if ($bass === null) {
+            return;
+        }
+
         $this->sonos->SetBass($bass);
         S4L_Logger::debug('Bass has been set to ' . $bass . '.');
     }
@@ -130,6 +138,21 @@ class S4L_SoundActions
         print_r($this->sonos->GetBass());
         echo '</PRE>';
         S4L_Logger::debug('Get bass has been executed.');
+    }
+
+    /**
+     * Requested treble or bass, or null for a value that Sonos would reject.
+     */
+    private function toneValue($name)
+    {
+        $value = $this->request->get($name, null);
+
+        if (is_numeric($value) && $value >= -10 && $value <= 10) {
+            return (int)$value;
+        }
+
+        S4L_Logger::warning('Wrong ' . $name . ' value entered. Only -10 to 10 is permitted.');
+        return null;
     }
 
     private function resetBasicEq()

@@ -966,7 +966,7 @@ function GetZoneState()    {
 	# remove empty values, remove duplicate values and re-index array
 	$zoneson = array_unique(array_values(array_filter($final)));
 	#print_r($zoneson);
-	$subwoofer = recursive_array_search('SE',$zoneson);
+	$subwoofer = recursive_array_search('SW',$zoneson);
 	if ($subwoofer === false ? $sub = "false" : $sub = "true");
 	echo $sub;
 	return $zoneson;
