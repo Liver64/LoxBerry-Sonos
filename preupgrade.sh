@@ -210,6 +210,16 @@ move_large_dir_to_persistent_backup() {
 	return 1
 }
 
+# The voices that postinstall.sh downloads. An older copy of them is not needed.
+is_default_voice() {
+	case "$1" in
+		*/piper-voices/Thorsten-Voice_Hessisch_Piper_high-Oct2023.onnx* | \
+		*/piper-voices/de_DE-thorsten-low.onnx* | \
+		*/piper-voices/de_DE-thorsten_emotional-medium.onnx*) return 0 ;;
+	esac
+	return 1
+}
+
 # Move the files of a folder back without overwriting anything. Files that
 # differ from an existing one stay where they are.
 move_missing_files() {
@@ -224,6 +234,9 @@ move_missing_files() {
 			mkdir -p "$(dirname "$TARGET")" && mv "$FILE" "$TARGET" || log_warning "Could not restore $LABEL file: $TARGET"
 		elif cmp -s "$FILE" "$TARGET"; then
 			rm -f "$FILE"
+		elif [ -s "$TARGET" ] && is_default_voice "$FILE"; then
+			rm -f "$FILE"
+			log_info "$LABEL file is already installed, removed the old copy: $FILE"
 		else
 			log_warning "$LABEL file exists with other content, kept the old one in: $FILE"
 		fi
