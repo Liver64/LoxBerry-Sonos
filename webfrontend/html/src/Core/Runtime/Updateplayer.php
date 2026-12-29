@@ -82,6 +82,13 @@
 
 	if (!function_exists('s4lox_updateplayer_write_config_atomic')) {
 		function s4lox_updateplayer_write_config_atomic($configPath, $config) {
+			// Decoding turned empty sections into arrays, the web interface expects objects.
+			foreach ($config as $section => $value) {
+				if ($value === array() && $section !== 'vlan_static_ips') {
+					$config[$section] = new stdClass();
+				}
+			}
+
 			$encodedConfig = json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS | JSON_PRETTY_PRINT);
 			if ($encodedConfig === false) {
 				s4lox_updateplayer_log('ERROR', 'Config could not be encoded as JSON: '.json_last_error_msg());

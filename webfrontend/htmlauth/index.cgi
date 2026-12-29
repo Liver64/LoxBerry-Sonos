@@ -43,6 +43,7 @@ use Time::HiRes qw(time);
 use POSIX qw(strftime);
 use Config::Simple;                 # REQUIRED (used in save())
 use URI::Escape qw(uri_unescape);   # REQUIRED (used in _validate_url)
+use HTML::Entities ();
 use Encode ();                      # REQUIRED (used in _validate_url)
 use JSON qw(decode_json);           # decode_json used in several places
 use JSON::PP ();                    # JSON::PP::true/false for consistent JSON booleans
@@ -86,6 +87,9 @@ my $urlfile               = "https://raw.githubusercontent.com/Liver64/LoxBerry-
 my $configfile            = "s4lox_config.json";
 my $volumeconfigfile      = "s4lox_vol_profiles.json";
 my $generaljson			  = "general.json";
+# Backup of both config files: not served by the web server, and next to the data
+# folder of the plugin because LoxBerry deletes that one on uninstall.
+my $backupdir             = "$lbhomedir/data/plugins/${lbpplugindir}_backup";
 our $cgi = CGI->new;
 if (($cgi->request_method // '') eq 'GET' && ($cgi->param('action') // '') eq 'player_online_status') {
     s4l_send_player_online_status();
@@ -96,6 +100,43 @@ if (($cgi->request_method // '') eq 'GET' && ($cgi->param('action') // '') eq 'p
 sub s4l_player_is_online {
     my ($room) = @_;
     return -e "$lbpdatadir/PlayerStatus/s4lox_on_${room}.txt";
+}
+
+# Same rule as sonoszonen_on(): outside these hours the plugin does not control the player.
+sub s4l_player_is_restricted {
+    my ($zone) = @_;
+    my ($from, $to) = ($zone->[15] // '', $zone->[16] // '');
+    return 0 if $from eq '' || $to eq '';
+    my $now = strftime("%H:%M", localtime());
+    return ($from le $now && $to ge $now) ? 0 : 1;
+}
+
+# Escape a value for HTML text and attributes. Only the special characters, the
+# umlauts are already encoded.
+sub s4l_html {
+    my ($value) = @_;
+    return HTML::Entities::encode_entities($value // '', q{<>&"'});
+}
+
+# Escape a value for a JavaScript string inside an HTML attribute.
+sub s4l_html_js {
+    my ($value) = @_;
+    $value //= '';
+    $value =~ s/([\\'"])/\\$1/g;
+    $value =~ s/[\r\n]/ /g;
+    return s4l_html($value);
+}
+
+# Folder for the storage path of the settings, or undef if it is not usable.
+# Other scripts use the path as well, so special characters are not allowed.
+sub s4l_storage_path {
+    my ($path) = @_;
+    $path //= '';
+    $path =~ s/^\s+|\s+$//g;
+    $path =~ s{/+$}{};
+    return undef if $path !~ m{\A/[^\x00-\x1f\x7f'"`\\;&|<>*?()]+\z};
+    return undef if $path =~ /\$[^\/]/ || $path =~ m{(?:^|/)\.\.?(?:/|$)};
+    return $path;
 }
 
 sub s4l_send_player_online_status {
@@ -115,7 +156,8 @@ sub s4l_send_player_online_status {
     }
 
     my %online = map {
-        $_ => (s4l_player_is_online($_) ? JSON::PP::true : JSON::PP::false)
+        $_ => (!s4l_player_is_online($_) ? JSON::PP::false
+            : s4l_player_is_restricted($zones->{$_}) ? 'restricted' : JSON::PP::true)
     } grep { ref($zones->{$_}) eq 'ARRAY' } keys %{$zones};
     print $cgi->header(-type => 'application/json', -cache_control => 'no-store');
     print JSON::encode_json(\%online);
@@ -133,6 +175,12 @@ our %SL;
 # Sonos config file
 our $jsonobj       = LoxBerry::JSON->new();
 our $cfg           = $jsonobj->open(filename => $lbpconfigdir . "/" . $configfile, writeonclose => 0);
+# Updateplayer.php used to write empty sections as [] instead of {}.
+if (ref($cfg) eq 'HASH') {
+    foreach my $section (grep { $_ ne 'vlan_static_ips' } keys %{$cfg}) {
+        $cfg->{$section} = {} if ref($cfg->{$section}) eq 'ARRAY' && !@{$cfg->{$section}};
+    }
+}
 # LoxBerry General config file
 our $jsonobjg      = LoxBerry::JSON->new();
 our $generalcfg    = $jsonobjg->open(filename => $lbsconfigdir . "/" . $generaljson, writeonclose => 0);
@@ -644,21 +692,11 @@ if (exists($cfg->{sonoszonen})) {
     $inst = "false";
 }
 $template->param("PLAYER_AVAILABLE", $countplayer);
-if (-r "$lbhomedir/webfrontend/html/XL/$configfile" && -r "$lbpconfigdir/$configfile") {
-    if (compare("$lbpconfigdir/$configfile", "$lbhomedir/webfrontend/html/XL/$configfile") == 1) {
+foreach my $file ($configfile, $volumeconfigfile) {
+    next unless -r "$backupdir/$file";
+    if (!-r "$lbpconfigdir/$file" || compare("$lbpconfigdir/$file", "$backupdir/$file") == 1) {
         $template->param("RESTORE_POSSIBLE", 1);
     }
-}
-elsif (-r "$lbhomedir/webfrontend/html/XL/$configfile") {
-    $template->param("RESTORE_POSSIBLE", 1);
-}
-if (-r "$lbhomedir/webfrontend/html/XL/$volumeconfigfile" && -r "$lbpconfigdir/$volumeconfigfile") {
-    if (compare("$lbpconfigdir/$volumeconfigfile", "$lbhomedir/webfrontend/html/XL/$volumeconfigfile") == 1) {
-        $template->param("RESTORE_POSSIBLE", 1);
-    }
-}
-elsif (-r "$lbhomedir/webfrontend/html/XL/$volumeconfigfile") {
-    $template->param("RESTORE_POSSIBLE", 1);
 }
 ##########################################################################
 # Main dispatch
@@ -1172,7 +1210,8 @@ sub form
     my $radiofavorites = $cfg->{RADIO}->{radio};
     foreach my $key (keys %{$radiofavorites}) {
         $countradios++;
-        my @fields = split(/,/, $cfg->{RADIO}->{radio}->{$countradios});
+        my @fields = map { s4l_html($_) } split(/,/, $cfg->{RADIO}->{radio}->{$countradios} // '');
+        push @fields, '' while @fields < 3;
         $rowsradios .= "<tr>";
 		$rowsradios .= "<td style='height: 25px; width: 43px; text-align:center;'>"
 		  . "<input type='checkbox' name='chkradios$countradios' id='chkradios$countradios' style='display:none' />"
@@ -1227,11 +1266,9 @@ sub form
     # ---------------------------------------------------------------------
     $rowssonosplayer = '';
     our $rowssoundbar = '';
-    our $currtime;
     my $error_volume      = $SL{'T2S.ERROR_VOLUME_PLAYER'};
     my $config = $cfg->{sonoszonen};
     my $audioclip_ok_count = 0;
-    $currtime = strftime("%H:%M", localtime());
     $countplayers   = 0;
     $countsoundbars = 0;
 	my @all_rooms = sort keys %$config;
@@ -1249,9 +1286,10 @@ sub form
 		my $zone = $config->{$key};
 		next unless ref($zone) eq 'ARRAY';
 		$countplayers++;
-		my $room       = $key;
+		my $room       = s4l_html($key);
+		my $room_js    = s4l_html_js($key);
 		my $filename   = $lbphtmldir . '/images/icon-' . ($zone->[7] // '') . '.png';
-		my $is_online = s4l_player_is_online($room);
+		my $is_online = s4l_player_is_online($key);
 		$rowssonosplayer  .= "<tr>";
 		$rowssonosplayer  .= "<td style='height: 25px; width: 20px; text-align:center;'>"
 						  . "<input type='checkbox' name='chkplayers$countplayers' id='chkplayers$countplayers' style='display:none' />"
@@ -1269,17 +1307,20 @@ sub form
 						  . "readonly='true' "
 						  . "value='$room'>"
 						  . "</td>\n";
-		my $online_label = $is_online ? $SL{'ZONES.SONOS_ONLINE'} : $SL{'ZONES.SONOS_OFFLINE'};
+		my $is_restricted = s4l_player_is_restricted($zone);
+		my $online_label = !$is_online ? $SL{'ZONES.SONOS_OFFLINE'}
+			: $is_restricted ? $SL{'ZONES.SONOS_RESTRICTED'} : $SL{'ZONES.SONOS_ONLINE'};
 		# Classic Mac shows filled and empty squares instead of green and red dots.
 		my ($symbol_yes, $symbol_no, $symbol_size) = ($theme_lc eq "classic-mac")
 			? ("&#9632;", "&#9634;", "27px")
 			: ("&#128994;", "&#128308;", "20px");
 		my $online_symbol = $is_online ? $symbol_yes : $symbol_no;
+		$online_symbol = "&#128992;" if $is_online && $is_restricted && $theme_lc ne "classic-mac";
 		$rowssonosplayer .= "<td class='player-online-status'>"
 						  . "<span role='img' aria-label='$online_label' title='$online_label' style='font-size: $symbol_size;'>$online_symbol</span>"
 						  . "</td>\n";
-		my $model_value = $zone->[2] // '';
-		my $ip_value    = $zone->[0] // '';
+		my $model_value = s4l_html($zone->[2]);
+		my $ip_value    = s4l_html($zone->[0]);
 		if (($zone->[9] // '') eq "1") {
 			$template->param("SWGEN", "1");
 		}
@@ -1324,23 +1365,14 @@ sub form
 		$rowssonosplayer .= "<td style='height: 30px; width: 10px; text-align: center; vertical-align: middle;'>"
 						  . "<span style='font-size: $symbol_size;'>$audioclip_symbol</span>"
 						  . "</td>\n";
-		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='t2svol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='t2svol$countplayers' value='" . ($zone->[3] // '') . "'></td>\n";
-		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='sonosvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='sonosvol$countplayers' value='" . ($zone->[4] // '') . "'></td>\n";
-		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='maxvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='maxvol$countplayers' value='" . ($zone->[5] // '') . "'></td>\n";
+		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='t2svol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='t2svol$countplayers' value='" . s4l_html($zone->[3]) . "'></td>\n";
+		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='sonosvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='sonosvol$countplayers' value='" . s4l_html($zone->[4]) . "'></td>\n";
+		$rowssonosplayer .= "<td style='width: 10%; height: 28px;'><input type='text' class='player-volume-input lb-input' data-role='none' inputmode='numeric' id='maxvol$countplayers' size='100' data-validation-rule='special:number-min-max-value:1:100' data-validation-error-msg='$error_volume' name='maxvol$countplayers' value='" . s4l_html($zone->[5]) . "'></td>\n";
 		my $sb_value = (($zone->[13] // '') eq "SB") ? "SB" : "NOSB";
 		$countsoundbars++ if $sb_value eq "SB";
-		my $start_time = $zone->[15] // '';
-		my $end_time   = $zone->[16] // '';
-		my $has_time_range = ($start_time ne '' || $end_time ne '');
-		my $outside_time_range = 0;
-		if ($has_time_range) {
-			if ($currtime ge $start_time && $currtime lt $end_time) {
-				$outside_time_range = 0;
-			} else {
-				$outside_time_range = 1;
-			}
-		}
-		my $time_cell_class = $outside_time_range
+		my $start_time = s4l_html($zone->[15]);
+		my $end_time   = s4l_html($zone->[16]);
+		my $time_cell_class = $is_restricted
 			? "player-time-cell player-time-outside"
 			: "player-time-cell";
 		# Keep native browser time picker, prevent jQuery Mobile enhancement
@@ -1363,13 +1395,13 @@ sub form
 						  . "$time_data_role>"
 						  . "</td>\n";
 		$rowssonosplayer .= "<td style='display:none;'>"
-						  . "<input type='hidden' id='rincon$countplayers' name='rincon$countplayers' value='" . ($zone->[1]  // '') . "'>"
-						  . "<input type='hidden' id='models$countplayers' name='models$countplayers' value='" . ($zone->[7]  // '') . "'>"
-						  . "<input type='hidden' id='sub$countplayers' name='sub$countplayers' value='" . ($zone->[8]  // '') . "'>"
-						  . "<input type='hidden' id='householdId$countplayers' name='householdId$countplayers' value='" . ($zone->[9]  // '') . "'>"
-						  . "<input type='hidden' id='sur$countplayers' name='sur$countplayers' value='" . ($zone->[10] // '') . "'>"
-						  . "<input type='hidden' id='audioclip$countplayers' name='audioclip$countplayers' value='" . ($zone->[11] // '') . "'>"
-						  . "<input type='hidden' id='voice$countplayers' name='voice$countplayers' value='" . ($zone->[12] // '') . "'>"
+						  . "<input type='hidden' id='rincon$countplayers' name='rincon$countplayers' value='" . s4l_html($zone->[1]) . "'>"
+						  . "<input type='hidden' id='models$countplayers' name='models$countplayers' value='" . s4l_html($zone->[7]) . "'>"
+						  . "<input type='hidden' id='sub$countplayers' name='sub$countplayers' value='" . s4l_html($zone->[8]) . "'>"
+						  . "<input type='hidden' id='householdId$countplayers' name='householdId$countplayers' value='" . s4l_html($zone->[9]) . "'>"
+						  . "<input type='hidden' id='sur$countplayers' name='sur$countplayers' value='" . s4l_html($zone->[10]) . "'>"
+						  . "<input type='hidden' id='audioclip$countplayers' name='audioclip$countplayers' value='" . s4l_html($zone->[11]) . "'>"
+						  . "<input type='hidden' id='voice$countplayers' name='voice$countplayers' value='" . s4l_html($zone->[12]) . "'>"
 						  . "<input type='hidden' id='sb$countplayers' name='sb$countplayers' value='$sb_value'>"
 						  . "</td></tr>\n";
 		if (($zone->[13] // '') eq "SB") {
@@ -1406,7 +1438,7 @@ sub form
 				id       => "usesb_$room",
 				name     => "usesb_$room",
 				value    => $usesb_val,
-				onchange => "toggleSoundbar('$room')",
+				onchange => "toggleSoundbar('$room_js')",
 				style    => "margin:0;"
 			);
 			$rowssoundbar .= "</div>\n</div>\n</th>\n</tr>\n";
@@ -1430,7 +1462,7 @@ sub form
 			$rowssoundbar .= render_lb_flipswitch(id => "tvmonspeech_$room", name => "tvmonspeech_$room", value => $tvmonspeech_val);
 			$rowssoundbar .= "</div>\n</fieldset></td>\n";
 			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
-			$rowssoundbar .= render_lb_flipswitch(id => "tvmonsurr_$room", name => "tvmonsurr_$room", value => $tvmonsurr_val, onchange => "toggleSoundbarSurrLevel('$room')");
+			$rowssoundbar .= render_lb_flipswitch(id => "tvmonsurr_$room", name => "tvmonsurr_$room", value => $tvmonsurr_val, onchange => "toggleSoundbarSurrLevel('$room_js')");
 			$rowssoundbar .= "</div>\n</fieldset></td>\n";
 			$rowssoundbar .= "<td class='lb-table-cell sb_col_level sb_tvsurrlevel_col_$room' style='$surrlevel_style'>\n<div class='sb_select_wrap sb_select_wrap_mid_left'><fieldset style='margin:0; padding:0; border:none; width:100%;'>\n";
 			$rowssoundbar .= "<select id='tvsurrlevel_$room' name='tvsurrlevel_$room' data-mini='true' data-native-menu='true'$sb_select_data_role style='width:100%' class='lb-select'>\n";
@@ -1443,11 +1475,11 @@ sub form
 			$rowssoundbar .= "<select id='tvsublevel_$room' name='tvsublevel_$room' data-mini='true' data-native-menu='true'$sb_select_data_role style='width:100%' class='lb-select'>\n";
 			for my $i (-15 .. 15) { my $sel = ($i == $tvsublevel_val) ? " selected='selected'" : ""; $rowssoundbar .= "<option value='$i'$sel>$i</option>\n"; }
 			$rowssoundbar .= "</select></fieldset></div>\n</td>\n";
-			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvvol' type='text' id='tvvol_$room' size='100' data-validation-error-msg='$error_volume' name='tvvol_$room' value='" . ($sbcfg->{tvvol} // '') . "'></div>\n</td>\n";
-			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvtreble' type='text' id='tvtreble_$room' size='100' name='tvtreble_$room' value='" . ($sbcfg->{tvtreble} // '') . "'></div>\n</td>\n";
-			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvbass' type='text' id='tvbass_$room' size='100' name='tvbass_$room' value='" . ($sbcfg->{tvbass} // '') . "'></div>\n</td>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvvol' type='text' id='tvvol_$room' size='100' data-validation-error-msg='$error_volume' name='tvvol_$room' value='" . s4l_html($sbcfg->{tvvol}) . "'></div>\n</td>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvtreble' type='text' id='tvtreble_$room' size='100' name='tvtreble_$room' value='" . s4l_html($sbcfg->{tvtreble}) . "'></div>\n</td>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_num'>\n<div class='sb_input_wrap'><input class='tvbass' type='text' id='tvbass_$room' size='100' name='tvbass_$room' value='" . s4l_html($sbcfg->{tvbass}) . "'></div>\n</td>\n";
 
-			my $tip_room = $room;
+			my $tip_room = $key;
 			$tip_room =~ s/[^A-Za-z0-9_\-]/_/g;
 			my $tip_id = "tvgrpstop_tip_" . $tip_room;
 			my @saved_players = @{ (ref($sbcfg->{tvgrpstop}) eq 'ARRAY') ? $sbcfg->{tvgrpstop} : [] };
@@ -1457,11 +1489,11 @@ sub form
 			$rowssoundbar .= "<summary>$SL{'SOUNDBARS.LABEL_SELECT'}</summary>\n";
 			$rowssoundbar .= "<div class='lb-multiselect-menu sb_player_details_content'>\n";
 			foreach my $other_room (@all_rooms) {
-				next if $other_room eq $room;
+				next if $other_room eq $key;
 				my $checked = grep { $_ eq $other_room } @saved_players ? " checked='checked'" : "";
 				$rowssoundbar .= "<label class='lb-multiselect-option sb_player_check_label'>";
-				$rowssoundbar .= "<input type='checkbox' name='tvgrpstop_$room' value='$other_room'$checked data-role='none'> ";
-				$rowssoundbar .= "$other_room";
+				$rowssoundbar .= "<input type='checkbox' name='tvgrpstop_$room' value='" . s4l_html($other_room) . "'$checked data-role='none'> ";
+				$rowssoundbar .= s4l_html($other_room);
 				$rowssoundbar .= "</label>\n";
 			}
 			$rowssoundbar .= "</div>\n";
@@ -1469,7 +1501,7 @@ sub form
 			$rowssoundbar .= "<div id='$tip_id' style='display:none; position:absolute; left:50%; bottom:42px; transform:translateX(-50%); padding:8px 12px; border-radius:6px; z-index:9999; text-align:left;'>$SL{'SOUNDBARS.TOOLTIP_PLAYER'} '$room' $SL{'SOUNDBARS.TOOLTIP_PLAYER1'}<div style='position:absolute; left:50%; transform:translateX(-50%); bottom:-8px; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-top:8px solid var(--lb-tooltip-bg, var(--lb-primary));'></div></div>\n";
 			$rowssoundbar .= "</div>\n";
 			$rowssoundbar .= "</td>\n";
-			$rowssoundbar .= "<td class='lb-table-cell sb_col_time'>\n<div class='sb_time_wrap'><input id='fromtime_$room' class='sb_time_input lb-input' data-role='none' type='time' name='fromtime_$room' value='$fromtime_val' oninput=\"toggleNightFieldsByTime('$room')\" onchange=\"toggleNightFieldsByTime('$room')\"></div>\n</td>\n";
+			$rowssoundbar .= "<td class='lb-table-cell sb_col_time'>\n<div class='sb_time_wrap'><input id='fromtime_$room' class='sb_time_input lb-input' data-role='none' type='time' name='fromtime_$room' value='" . s4l_html($fromtime_val) . "' oninput=\"toggleNightFieldsByTime('$room_js')\" onchange=\"toggleNightFieldsByTime('$room_js')\"></div>\n</td>\n";
 			$rowssoundbar .= "<td class='lb-table-cell sb_col_switch sb_night_col_$room' style='$night_style'>\n<fieldset style='margin:0; padding:0; border:none; text-align:center;'>\n<div class='sb_switch_wrap'>\n";
 			$rowssoundbar .= render_lb_flipswitch(id => "tvmonnight_$room", name => "tvmonnight_$room", value => $tvmonnight_val);
 			$rowssoundbar .= "</div>\n</fieldset></td>\n";
@@ -1551,7 +1583,8 @@ sub form
     closedir($dh);
     my @sorted_dots = sort { $a <=> $b } @dots;
     foreach my $file (@sorted_dots) {
-        $mp3_list .= "<option value='$file'>$file</option>\n";
+        my $file_html = s4l_html($file);
+        $mp3_list .= "<option value='$file_html'>$file_html</option>\n";
     }
     $template->param("MP3_LIST", $mp3_list);
     LOGDEB "List of MP3 files has been loaded.";
@@ -1581,7 +1614,8 @@ sub form
     my $counthost = 0;
     foreach my $key (keys %{$config}) {
         $counthost++;
-        $rowshostplayer .= "<option value=" . $key . " >" . $key . "</option>";
+        my $host_html = s4l_html($key);
+        $rowshostplayer .= "<option value='$host_html'>$host_html</option>";
     }
     $template->param("ROWSHOSTPLAYER", $rowshostplayer);
     LOGOK "Sonos Plugin UI has been successfully loaded.";
@@ -1984,6 +2018,14 @@ sub save_details
 #####################################################
 sub save
 {
+    # Without a selection the current storage stays in use.
+    my $storagepath = s4l_storage_path(($R::STORAGEPATH // '') ne '' ? $R::STORAGEPATH : $cfg->{SYSTEM}->{path} || $lbpdatadir);
+    if (!defined $storagepath) {
+        $error_message = $SL{'T2S.ERROR_STORAGEPATH'};
+        $template->param("SAVE_ERROR", $error_message);
+        error();
+        exit;
+    }
     my $countplayers    	= param('countplayers');
     my $countsoundbars 		= param('countsoundbars');
     my $countradios     	= param('countradios');
@@ -2057,26 +2099,31 @@ sub save
     $cfg->{LOCATION}->{googlestreet}= "$R::googlestreet";
     $cfg->{LOCATION}->{town}        = "$R::town";
     $cfg->{SYSTEM}->{checkonline}   = "true";
-    $cfg->{SYSTEM}->{mp3path}       = "$R::STORAGEPATH/$ttsfolder/$mp3folder";
-    $cfg->{SYSTEM}->{ttspath}       = "$R::STORAGEPATH/$ttsfolder";
-    $cfg->{SYSTEM}->{path}          = "$R::STORAGEPATH";
+    $cfg->{SYSTEM}->{mp3path}       = "$storagepath/$ttsfolder/$mp3folder";
+    $cfg->{SYSTEM}->{ttspath}       = "$storagepath/$ttsfolder";
+    $cfg->{SYSTEM}->{path}          = $storagepath;
     s4l_check_system_interfaces('Plugin GUI save', 1);
     LOGINF "Start writing settings to configuration file";
     my $copy_needed = 0;
-    if (!-e "$R::STORAGEPATH/$ttsfolder/$mp3folder") {
+    if (!-e "$storagepath/$ttsfolder/$mp3folder") {
         $copy_needed = 1;
     }
     LOGINF "Creating folders and symlinks";
-    system("mkdir -p $R::STORAGEPATH/$ttsfolder/$mp3folder");
-    system("mkdir -p $R::STORAGEPATH/$ttsfolder");
-    system("rm $lbpdatadir/interfacedownload");
-    system("rm $lbphtmldir/interfacedownload");
-    system("ln -s $R::STORAGEPATH/$ttsfolder $lbpdatadir/interfacedownload");
-    system("ln -s $R::STORAGEPATH/$ttsfolder $lbphtmldir/interfacedownload");
-    LOGOK "All folders and symlinks created successfully.";
-    if ($copy_needed) {
-        LOGINF "Copying existing mp3 files from $lbpdatadir/$ttsfolder/$mp3folder to $R::STORAGEPATH/$ttsfolder/$mp3folder";
-        system("cp -r $lbpdatadir/$ttsfolder/$mp3folder/* $R::STORAGEPATH/$ttsfolder/$mp3folder");
+    make_path("$storagepath/$ttsfolder/$mp3folder", { error => \my $path_errors });
+    my $folders_ok = -d "$storagepath/$ttsfolder/$mp3folder" ? 1 : 0;
+    foreach my $link ("$lbpdatadir/interfacedownload", "$lbphtmldir/interfacedownload") {
+        unlink($link);
+        symlink("$storagepath/$ttsfolder", $link) or $folders_ok = 0;
+    }
+    if ($folders_ok) {
+        LOGOK "All folders and symlinks created successfully.";
+    } else {
+        LOGERR "Folders or symlinks could not be created for $storagepath/$ttsfolder";
+    }
+    if ($copy_needed && -d "$lbpdatadir/$ttsfolder/$mp3folder") {
+        LOGINF "Copying existing mp3 files from $lbpdatadir/$ttsfolder/$mp3folder to $storagepath/$ttsfolder/$mp3folder";
+        system('cp', '-r', "$lbpdatadir/$ttsfolder/$mp3folder/.", "$storagepath/$ttsfolder/$mp3folder/") == 0
+            or LOGERR "Existing mp3 files could not be copied";
     }
 	my %newradio;
 	my $newi = 0;
@@ -2354,6 +2401,7 @@ sub volumes {
         $disabled = $disabled ? 1 : 0;
         my $checked_attr  = ($value eq 'true') ? " checked='checked'" : "";
         my $disabled_attr = $disabled ? " disabled='disabled'" : "";
+        $value = s4l_html($value);
         my $wrap_class    = $disabled ? "lb-flipswitch is-disabled" : "lb-flipswitch";
         return ""
             . "<div class='$wrap_class' data-input='$name' data-value='$value'>"
@@ -2473,7 +2521,7 @@ sub volumes {
 								. "id='zone_$zid' "
 								. "name='zone_$zid' "
 								. "readonly='true' "
-								. "value='$key' "
+								. "value='" . s4l_html($key) . "' "
 								. "class='$volume_zone_class lb-input' "
 								. "data-role='none' "
 								. "style='$volume_zone_style'>"
@@ -2484,20 +2532,20 @@ sub volumes {
 								. "id='zone_$zid' "
 								. "name='zone_$zid' "
 								. "readonly='true' "
-								. "value='$key' "
+								. "value='" . s4l_html($key) . "' "
 								. "class='volume-zone-input lb-input' "
 								. "data-role='none' "
 								. "style='width:100%; box-sizing:border-box;'>"
 								. "</td>\n";
 			}
 			$rowsvolplayer .= "<td class='lb-table-cell' style='width:45px;'>"
-							. "<input type='text' class='form-validation lb-input' data-role='none' id='vol_$zid' name='vol_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Volume}'>"
+							. "<input type='text' class='form-validation lb-input' data-role='none' id='vol_$zid' name='vol_$zid' size='100' value='" . s4l_html($vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Volume}) . "'>"
 							. "</td>\n";
 			$rowsvolplayer .= "<td class='lb-table-cell' style='width:45px;'>"
-							. "<input type='text' class='form-validation lb-input' data-role='none' id='treble_$zid' name='treble_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Treble}'>"
+							. "<input type='text' class='form-validation lb-input' data-role='none' id='treble_$zid' name='treble_$zid' size='100' value='" . s4l_html($vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Treble}) . "'>"
 							. "</td>\n";
 			$rowsvolplayer .= "<td class='lb-table-cell' style='width:45px;'>"
-							. "<input type='text' class='form-validation lb-input' data-role='none' id='bass_$zid' name='bass_$zid' size='100' value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Bass}'>"
+							. "<input type='text' class='form-validation lb-input' data-role='none' id='bass_$zid' name='bass_$zid' size='100' value='" . s4l_html($vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Bass}) . "'>"
 							. "</td>\n";
 			$rowsvolplayer .= "<td class='lb-table-cell' style='width:50px; text-align:center; vertical-align:middle;'>";
 			$rowsvolplayer .= $build_flipswitch->("loudness_$zid", $loudness_value, 0);
@@ -2515,7 +2563,7 @@ sub volumes {
 								. "<input type='text' class='form-validation lb-input' data-role='none' id='sbass_$zid' name='sbass_$zid' size='100' "
 								. "data-validation-rule='special:number-min-max-value:-15:15' "
 								. "data-validation-error-msg='$error_sbass' "
-								. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Subwoofer_level}'>"
+								. "value='" . s4l_html($vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Subwoofer_level}) . "'>"
 								. "</td>\n";
 			}
 			$rowsvolplayer .= "<td class='lb-table-cell checkbox-cell'>"
@@ -2524,7 +2572,7 @@ sub volumes {
 							. "id='master_$zid' "
 							. "name='master_$zid' "
 							. "class='$id checkbox-input' "
-							. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Master}' "
+							. "value='" . s4l_html($vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Master}) . "' "
 							. "data-role='none'>"
 							. "</div>"
 							. "</td>\n";
@@ -2534,7 +2582,7 @@ sub volumes {
 							. "id='member_$zid' "
 							. "name='member_$zid' "
 							. "class='member_$id checkbox-input' "
-							. "value='$vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Member}' "
+							. "value='" . s4l_html($vcfg_local->[$id-1]->{Player}->{$key}->[0]->{Member}) . "' "
 							. "data-role='none'>"
 							. "</div>"
 							. "</td>\n";
@@ -2740,15 +2788,39 @@ sub _validate_url
 #####################################################
 # Save config file (AJAX)
 #####################################################
+sub config_has_players
+{
+    open(my $file, '<:raw', $_[0]) or return 0;
+    my $contents = do { local $/; <$file> };
+    close $file;
+    return ($contents // '') =~ /RINCON_/ ? 1 : 0;
+}
+
 sub saveconfig
 {
-    my $config_file    = $lbpconfigdir . "/" . $configfile;
-    my $volconfig_file = $lbpconfigdir . "/" . $volumeconfigfile;
-    chmod 0700, $lbhomedir . "/webfrontend/html/XL";
-    my $new_config_file    = $lbhomedir . "/webfrontend/html/XL/" . $configfile;
-    my $new_volconfig_file = $lbhomedir . "/webfrontend/html/XL/" . $volumeconfigfile;
-    copy $config_file,    $new_config_file;
-    copy $volconfig_file, $new_volconfig_file;
+    # Opening the config creates a new one if it is missing. Never replace a
+    # backup with players by such a config.
+    if (!config_has_players("$lbpconfigdir/$configfile") && config_has_players("$backupdir/$configfile")) {
+        LOGERR "Plugin config has no players, the backup with players in $backupdir was kept";
+        return "false";
+    }
+    # The files contain API keys: readable by the plugin user only.
+    my $old_umask = umask 0077;
+    my $ok = -d $backupdir || mkdir($backupdir);
+    chmod 0700, $backupdir;
+    foreach my $file ($configfile, $volumeconfigfile) {
+        next unless -e "$lbpconfigdir/$file";
+        if (copy("$lbpconfigdir/$file", "$backupdir/$file")) {
+            chmod 0600, "$backupdir/$file";
+        } else {
+            $ok = 0;
+        }
+    }
+    umask $old_umask;
+    if (!$ok) {
+        LOGERR "Plugin config could not be saved to $backupdir";
+        return "false";
+    }
     LOGOK "Plugin config has been saved";
     return "true";
 }
@@ -2757,15 +2829,20 @@ sub saveconfig
 #####################################################
 sub restoreconfig
 {
-    my $config_file    = $lbpconfigdir . "/" . $configfile;
-    my $volconfig_file = $lbpconfigdir . "/" . $volumeconfigfile;
-    my $new_config_file    = $lbhomedir . "/webfrontend/html/XL/" . $configfile;
-    my $new_volconfig_file = $lbhomedir . "/webfrontend/html/XL/" . $volumeconfigfile;
-    copy $new_config_file,    $config_file;
-    copy $new_volconfig_file, $volconfig_file;
-    unlink($new_config_file);
-    unlink($new_volconfig_file);
-    chmod 0500, $lbhomedir . "/webfrontend/html/XL";
+    my @files = grep { -e "$backupdir/$_" } ($configfile, $volumeconfigfile);
+    my $ok = scalar @files;
+    foreach my $file (@files) {
+        # Keep the backup if it could not be copied.
+        if (copy("$backupdir/$file", "$lbpconfigdir/$file")) {
+            unlink("$backupdir/$file");
+        } else {
+            $ok = 0;
+        }
+    }
+    if (!$ok) {
+        LOGERR "Plugin config could not be restored from $backupdir";
+        return "false";
+    }
     LOGOK "Plugin config has been restored";
     return "true";
 }
@@ -2946,6 +3023,7 @@ sub render_lb_flipswitch {
     my $class   = $p{class}   // '';
     my $style   = $p{style}   // '';
     my $onchange= $p{onchange} // '';
+    $value = s4l_html($value);
     my $html = "";
     $html .= "<div class='lb-flipswitch $class' data-input='$id' data-value='$value' style='$style'>\n";
     $html .= "  <input type='hidden' name='$name' id='${id}_hidden' value='false'>\n";

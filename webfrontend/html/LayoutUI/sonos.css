@@ -2260,6 +2260,8 @@ body.theme-liquid-glass .lb-btn-group.mpto-selector {
 
 body.theme-liquid-glass .lb-btn-group.tts-engine-group label,
 body.theme-liquid-glass .lb-btn-group.mpto-selector label {
+	/* The theme class can arrive after the first drawing: do not fade from the white default. */
+	transition: none !important;
 	margin: 0 !important;
 	padding: 8px 18px !important;
 

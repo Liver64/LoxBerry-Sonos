@@ -3,7 +3,9 @@ Description=Sonos4Lox - Online check timer (every minute)
 
 [Timer]
 OnBootSec=30s
-OnUnitActiveSec=60s
+# Fixed times: a timer that only counts from the last run gets no next run
+# after the installer has stopped and started it again.
+OnCalendar=*:*:30
 AccuracySec=5s
 Unit=sonos_check_on_state.service
 Persistent=true

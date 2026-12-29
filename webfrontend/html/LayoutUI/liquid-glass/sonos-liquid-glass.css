@@ -647,6 +647,9 @@ body.theme-user-liquid-glass .lb-lg-native-glass.lb-lg-is-disabled > select {
 :is(body.theme-liquid-glass, body.theme-user-liquid-glass) .s4lox-glass-slider .slider-thumb-glass[aria-disabled="true"] { opacity:.5; cursor:not-allowed; }
 @media (prefers-reduced-motion: reduce) { .s4lox-glass-slider * { transition:none !important; animation:none !important; } }
 
+/* Model and IP address: keep the text off the rounded edge of the glass field. */
+:is(body.theme-liquid-glass, body.theme-user-liquid-glass) #tblzonen :is(input[id^="model"], input[id^="ip"]) { padding:0 12px !important; }
+
 /* Player schedule: match the compact 32px TV Monitor time fields. */
 :is(body.theme-liquid-glass, body.theme-user-liquid-glass) #tblzonen .lb-lg-native-time:has(> input.player-time-input) {
     height:32px !important;

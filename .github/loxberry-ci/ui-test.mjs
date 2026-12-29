@@ -26,12 +26,22 @@ const context = await browser.newContext({
     httpCredentials: { username: 'loxberry', password: process.env.UI_PASSWORD, origin },
 });
 // LoxBerry polls its notifications and icons without handling an interruption by
-// a page change, which some browsers report as an error. Ignore only that.
+// a page change, which some browsers report as an error. It can hit the request or
+// the reading of the answer. Ignore only that: an invalid answer is still reported.
 await context.addInitScript(() => {
     const originalFetch = window.fetch;
     window.fetch = (resource, options) => {
         const request = originalFetch.call(window, resource, options);
-        return String(resource).startsWith('/admin/system/ajax/') ? request.catch(() => new Promise(() => {})) : request;
+        if (!String(resource).startsWith('/admin/system/ajax/')) return request;
+        const never = new Promise(() => {});
+        return request.then((response) => {
+            const json = response.json.bind(response);
+            response.json = () => json().catch((error) => {
+                if (error.name === 'SyntaxError') throw error;
+                return never;
+            });
+            return response;
+        }, () => never);
     };
 });
 const page = await context.newPage();
@@ -140,6 +150,35 @@ await check('Einstellungen speichern und neu laden', async () => {
     }
 });
 
+// The settings have been saved once before, so these values survived it.
+await check('Sender mit Sonderzeichen bleiben erhalten', async () => {
+    const fields = await page.locator('#tblBasic2 input[type="text"]').evaluateAll((all) => all.map((field) => field.value));
+    assert.deepEqual(fields, ["Rock'n'Roll <1>", 'http://127.0.0.1/a?b=1&amp=2', 'http://127.0.0.1/"c".png']);
+});
+
+// The form has the path as one field, whatever the storage selection looks like.
+const saveStoragePath = (value) => saveForm(() => page.evaluate((path) => {
+    const form = document.getElementById('main_form');
+    form.querySelectorAll('[name="STORAGEPATH"]').forEach((field) => field.removeAttribute('name'));
+    form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'STORAGEPATH', value: path }));
+    HTMLFormElement.prototype.submit.call(form);
+}, value));
+
+await check('Speicherpfad wird geprüft', async () => {
+    const plugin = '/opt/loxberry/data/plugins/sonos4lox';
+    const found = async (file) => (await context.request.get(`${origin}/plugins/sonos4lox/${file}`)).status();
+    await saveStoragePath(`${plugin}; touch /opt/loxberry/webfrontend/html/plugins/sonos4lox/unerlaubt.txt`);
+    assert.ok(await page.locator('#main_form [role="alert"]').isVisible());
+    assert.equal(await found('unerlaubt.txt'), 404);
+    for (const folder of [`${plugin}/Meine Dateien`, plugin]) {
+        await openSettings();
+        await saveStoragePath(folder);
+        assert.equal(await found('interfacedownload/mp3/2_Airport_gong.mp3'), 200);
+        await openSettings();
+        assert.ok((await page.locator('#s4l_t2s').textContent()).includes(`${folder}/tts/`), folder);
+    }
+});
+
 await check('Einstellungen in Desktop- und Handybreite', async () => {
     const { s4l_players: players, ...others } = await labelWidths();
     assert.notEqual(players, 360);
@@ -209,6 +248,26 @@ async function assertAllTooltipsOnTop(expected) {
     assert.deepEqual(checked.sort(), [...expected].sort());
 }
 
+await check('Online-Punkt bei Zeitbeschränkung orange', async () => {
+    await page.setViewportSize({ width: 1500, height: 1000 });
+    const outside = () => page.locator('#tblzonen tr:has(.player-zone-input)').evaluateAll((rows) =>
+        rows.map((row) => row.querySelectorAll('.player-time-outside').length));
+    const dots = () => page.locator('td.player-online-status [role="img"]').allTextContents();
+    const status = `**/index.cgi?action=player_online_status`;
+    // What the server draws: only the first player is outside its active hours.
+    await page.route(status, (route) => route.abort());
+    await openSettings();
+    assert.deepEqual(await outside(), [2, 0, 0]);
+    await page.unroute(status);
+    // What the regular query changes: free again, restricted, offline.
+    await page.route(status, (route) => route.fulfill({ json: { bad: true, schlafzimmer: 'restricted', wohnzimmer: false } }));
+    await openSettings();
+    assert.deepEqual(await dots(), ['🟢', '🟠', '🔴']);
+    assert.deepEqual(await outside(), [0, 2, 0]);
+    await page.unroute(status);
+    await shot('zeitbeschraenkung');
+});
+
 await check('Tooltips der Einstellungen sichtbar', async () => {
     for (const [name, width] of [['desktop', 1500], ['handy', 390]]) {
         await page.setViewportSize({ width, height: 900 });
@@ -254,11 +313,20 @@ async function useTheme(name) {
     await saveForm(() => page.locator('select[name="sonostheme"]').selectOption(name));
 }
 
+// The page sets the class of the theme with a timer, which can be later than the load event.
+const themeActive = (name) => page.waitForFunction((theme) => document.body.classList.contains(theme), `theme-${name}`);
+
 await check('Liquid Glass mit Effekt und Slider', async () => {
     await useTheme('liquid-glass');
 
     await page.goto(details);
-    assert.ok(await page.evaluate(() => document.body.classList.contains('theme-liquid-glass')), 'theme is not active');
+    await themeActive('liquid-glass');
+    // Without a fade the selection never shows the white default, even if the theme comes late.
+    const rampto = await page.locator('#rampto-selector label').evaluateAll((labels) => labels.map((label) =>
+        ({ top: Math.round(label.getBoundingClientRect().top), fade: getComputedStyle(label).transitionProperty })));
+    assert.equal(rampto.length, 3);
+    assert.equal(new Set(rampto.map(({ top }) => top)).size, 1, 'Sleep / Alarm / Auto is not on one line');
+    assert.ok(rampto.every(({ fade }) => fade === 'none'), 'Sleep / Alarm / Auto fades from the default look');
     await page.locator('.lb-lg-real-glass > .lb-lg-glass-filter').first().waitFor({ state: 'attached' });
     const thumb = page.locator('.s4lox-glass-slider:has(#volume__glass) [role="slider"]');
     await thumb.waitFor();

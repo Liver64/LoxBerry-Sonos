@@ -47,6 +47,7 @@ docker cp "$scratch/." "$container:/ci/"
 docker exec "$container" chmod 0755 /ci
 docker cp .github/loxberry-ci/check.sh "$container:/ci/check-sonos.sh"
 docker cp .github/loxberry-ci/seed-ui.sh "$container:/ci/seed-ui.sh"
+docker cp .github/loxberry-ci/check-uninstall.sh "$container:/ci/check-uninstall.sh"
 
 minimum=$(sed -n 's/^LB_MINIMUM=\([0-9.]*\).*/\1/p' plugin.cfg)
 support=supported
@@ -121,6 +122,8 @@ if [ "$ui_result" -eq 0 ]; then
 fi
 docker cp "$container:/var/log/apache2/error.log" "$logs/apache-error.log" 2>/dev/null
 docker cp "$container:/opt/loxberry/log/plugins/sonos4lox/sonos.log" "$logs/plugin-ui.log" 2>/dev/null
+docker exec "$container" bash /ci/check-uninstall.sh 2>&1 | tee -a "$logs/test.log"
+[ "${PIPESTATUS[0]}" -eq 0 ] || ui_result=1
 set -e
 [ "$result" -ne 0 ] || result=$ui_result
 awk '/^\| /' "$logs/test.log" >> "$GITHUB_STEP_SUMMARY"

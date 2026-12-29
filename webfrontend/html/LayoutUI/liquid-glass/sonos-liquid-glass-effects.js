@@ -3,8 +3,6 @@
 
   var FILTER_ID = 'lb-lg-distort';
   var SVG_CLASS = 'lb-liquid-glass-svg-filters';
-  var filterRaf = null;
-  var filterMotionUntil = 0;
   var activeGlassElements = [];
   var elementMotionRaf = null;
 
@@ -59,53 +57,6 @@
       '</filter>';
 
     document.body.insertBefore(svg, document.body.firstChild);
-  }
-
-  function kickLiquidGlassFilterMotion() {
-    var turbulence = document.getElementById('lb-lg-turbulence');
-    var offset = document.getElementById('lb-lg-offset');
-    var displace = document.getElementById('lb-lg-displace');
-
-    if (!turbulence || !offset || !displace) {
-      return;
-    }
-
-    filterMotionUntil = window.performance.now() + 760;
-
-    if (filterRaf) {
-      return;
-    }
-
-    function tick(now) {
-      var remaining = Math.max(0, filterMotionUntil - now);
-
-      if (remaining <= 0) {
-        turbulence.setAttribute('baseFrequency', '0.016 0.021');
-        offset.setAttribute('dx', '0');
-        offset.setAttribute('dy', '0');
-        displace.setAttribute('scale', '42');
-        filterRaf = null;
-        return;
-      }
-
-      var phase = now / 1000;
-      var strength = Math.min(1, remaining / 320);
-
-      var fx = 0.016 + Math.sin(phase * 17.0) * 0.0046 * strength;
-      var fy = 0.021 + Math.cos(phase * 13.0) * 0.0054 * strength;
-      var dx = Math.sin(phase * 19.0) * 28 * strength;
-      var dy = Math.cos(phase * 15.0) * 24 * strength;
-      var scale = 42 + Math.sin(phase * 14.0) * 18 * strength;
-
-      turbulence.setAttribute('baseFrequency', fx.toFixed(4) + ' ' + fy.toFixed(4));
-      offset.setAttribute('dx', dx.toFixed(1));
-      offset.setAttribute('dy', dy.toFixed(1));
-      displace.setAttribute('scale', scale.toFixed(1));
-
-      filterRaf = window.requestAnimationFrame(tick);
-    }
-
-    filterRaf = window.requestAnimationFrame(tick);
   }
 
   function isGlassLayerNode(node) {
@@ -675,9 +626,6 @@
       enhanceLiquidGlassControls(root || document);
     }, 450);
   }
-
-  window.lbEnhanceLiquidGlassControls = enhanceLiquidGlassControls;
-  window.lbKickLiquidGlassFilterMotion = kickLiquidGlassFilterMotion;
 
   document.addEventListener('DOMContentLoaded', function () {
     runLater(document);

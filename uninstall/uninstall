@@ -13,7 +13,9 @@
 PLUGIN="${3:-sonos4lox}"
 LBHOME="${5:-REPLACELBHOMEDIR}"
 
-BACKUP_DIR="$LBHOME/webfrontend/html/XL/${PLUGIN}_backup"
+# Next to the plugin's data folder, which LoxBerry deletes. The web server does
+# not serve this folder; the config contains API keys.
+BACKUP_DIR="$LBHOME/data/plugins/${PLUGIN}_backup"
 CONFIG_SRC="$LBHOME/config/plugins/$PLUGIN"
 
 log_info() {
@@ -195,10 +197,13 @@ remove_runtime_logs_and_state() {
 }
 
 log_info "Creating plugin backup folder: $BACKUP_DIR"
-safe_mkdir "$BACKUP_DIR" 0755 || log_warning "Could not create backup folder: $BACKUP_DIR"
+safe_mkdir "$BACKUP_DIR" 0700 || log_warning "Could not create backup folder: $BACKUP_DIR"
 
 log_info "Backing up existing config files for future installations"
 copy_dir_contents_optional "$CONFIG_SRC" "$BACKUP_DIR/config" "Config"
+# A new installation writes to this folder as user loxberry.
+chown -hR loxberry:loxberry "$BACKUP_DIR" 2>/dev/null || log_warning "Could not set the owner of $BACKUP_DIR"
+chmod -R u+rwX,go-rwx "$BACKUP_DIR" 2>/dev/null || log_warning "Could not protect $BACKUP_DIR"
 
 remove_piper_symlink_if_plugin_owned
 remove_systemd_units

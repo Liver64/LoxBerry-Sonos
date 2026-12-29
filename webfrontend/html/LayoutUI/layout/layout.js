@@ -37,15 +37,20 @@ document.addEventListener('DOMContentLoaded', function () {
 			if (!status || typeof status !== 'object') return;
 
 			indicators.forEach(indicator => {
-				const room = indicator.closest('tr').querySelector('.player-zone-input');
-				const online = status[room?.value];
-				if (typeof online !== 'boolean') return;
+				const row = indicator.closest('tr');
+				const room = row.querySelector('.player-zone-input');
+				// true, false or "restricted": online, but outside its active hours
+				const state = status[room?.value];
+				const online = state === true || state === 'restricted';
+				if (!online && state !== false) return;
 
-				const label = online ? table.dataset.onlineLabel : table.dataset.offlineLabel;
-				indicator.textContent = online ? table.dataset.onlineSymbol : table.dataset.offlineSymbol;
+				const kind = !online ? 'offline' : state === true ? 'online' : 'restricted';
+				const label = table.dataset[`${kind}Label`];
+				indicator.textContent = table.dataset[`${kind}Symbol`];
 				indicator.setAttribute('aria-label', label);
 				indicator.title = label;
 				room.classList.toggle('zone-online', online);
+				if (online) row.querySelectorAll('.player-time-cell').forEach(cell => cell.classList.toggle('player-time-outside', kind === 'restricted'));
 			});
 		} catch {
 			// Preserve the last displayed status when a refresh fails.

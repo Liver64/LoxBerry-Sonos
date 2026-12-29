@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sample players for the browser test: one soundbar with a subwoofer and
-# surrounds, one soundbar without them and one ordinary player. The login
-# password comes from run.sh.
+# surrounds, one soundbar without them and one ordinary player, which is always
+# outside its active hours. The login password comes from run.sh.
 set -euo pipefail
 set -a
 source /etc/environment
@@ -19,11 +19,12 @@ jq --arg path "$LBPDATA/sonos4lox" '
     .sonoszonen = {
         wohnzimmer: ["127.0.0.1", "RINCON_1", "ARC", "20", "20", "60", "off", "S19", "SUB", "2", "SUR", "1", "", "SB", soundbar, "", ""],
         schlafzimmer: ["127.0.0.1", "RINCON_2", "BEAM", "20", "20", "60", "off", "S31", "NOSUB", "2", "NOSUR", "1", "", "SB", soundbar, "", ""],
-        bad: ["127.0.0.1", "RINCON_3", "ONE", "20", "20", "60", "off", "S18", "NOSUB", "2", "NOSUR", "1", "", "NOSB", "false", "", ""]
+        bad: ["127.0.0.1", "RINCON_3", "ONE", "20", "20", "60", "off", "S18", "NOSUB", "2", "NOSUR", "1", "", "NOSB", "false", "00:00", "00:00"]
     }
     | .SYSTEM.path = $path
     | .VARIOUS.tvmon = "true"
     | .TTS += {t2s_engine: "9012", messageLang: "de_DE", voice: "thorsten", t2son: "true"}
+    | .RADIO.radio = {"1": "Rock'"'n'"'Roll <1>,http://127.0.0.1/a?b=1&amp=2,http://127.0.0.1/\"c\".png"}
     | .MP3.file_gong = "2_Airport_gong.mp3"
     | .LOXONE.LoxDaten = "false"' "$config" > "$seeded"
 cat "$seeded" > "$config"
