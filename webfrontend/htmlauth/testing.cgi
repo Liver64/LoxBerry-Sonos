@@ -274,7 +274,8 @@ sub s4l_build_htmlhead
         $head .= s4l_liquid_glass_wallpaper_style_tag();
     }
 
-    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/sonos.css?v='.$sversion.'"/>';
+    my $layout_css_mtime = (stat($lbphtmldir . '/LayoutUI/layout/layout.css'))[9] // 0;
+    $head .= '<link rel="stylesheet" href="/plugins/'.$lbpplugindir.'/LayoutUI/layout/layout.css?v='.$sversion.'-'.$layout_css_mtime.'"/>';
     return $head;
 }
 
