@@ -280,7 +280,7 @@ class S4L_TvMonitor
     			// morning restore. Once the new active window has started, the old TV
     			// session is abandoned silently except for this one cleanup log line.
     			self::startlog();
-    			@array_map('unlink', glob('/run/shm/'.$lbpplugindir.'/s4lox_TV*'.$key.'*.*'));
+    			self::deleteTvFiles($key);
     			LOGDEB("src/Support/TvMonitor.php: Stale TV monitor session for '".$key."' was discarded after the new monitor start time. No restore and no playback was executed.");
     			return;
     		}
@@ -294,7 +294,7 @@ class S4L_TvMonitor
     		if ($ip !== '') {
     			$restored = self::restoreSoundbarSettingsFromJson($key, $ip, $lbpplugindir, $status_file);
     			if ($restored) {
-    				@array_map('unlink', glob('/run/shm/'.$lbpplugindir.'/s4lox_TV*'.$key.'*.*'));
+    				self::deleteTvFiles($key);
     				file_put_contents($restoremark, json_encode("1", JSON_PRETTY_PRINT));
     				LOGDEB("src/Support/TvMonitor.php: Settings-only restore completed for '".$key."'. No stream, source, group, seek position or playback state was restored.");
     			} else {
@@ -307,29 +307,24 @@ class S4L_TvMonitor
     		return;
     	}
 
-    	if (file_exists($savefile)) {
-    		$actual = json_decode(file_get_contents($savefile), true);
+    	// Without a status file there was no TV session, e.g. a soundbar in standby.
+    	// An existing source snapshot is kept then.
+    	if (file_exists($statusfile)) {
+    		$actual = file_exists($savefile) ? json_decode(file_get_contents($savefile), true) : null;
     		self::startlog();
 
-    		// Restore previous Zone settings only if the saved state contains
-    		// an actual music/radio/stream/queue source. Older monitor versions
-    		// may have created empty save files while the player was idle. In that
-    		// case only the soundbar TV settings must be restored.
+    		// The settings of the soundbar (night mode, speech, surround, subwoofer, sound) are always
+    		// restored, the source only if music was playing when the TV was turned on.
+    		self::restoreSoundbarSettingsFromJson($key, $soundbars[$key][0], $lbpplugindir, $status_file);
     		if (self::hasRestorableSavedState($actual)) {
     			// This full restore is intentionally only reachable inside active monitor time.
     			self::restoreFromJson($actual);
     			LOGDEB("src/Support/TvMonitor.php: Soundbar TV Mode for ".$key." has been turned off and previous source/settings have been restored.");
     		} else {
-    			$ip = isset($soundbars[$key][0]) ? $soundbars[$key][0] : '';
-    			if ($ip !== '') {
-    				self::restoreSoundbarSettingsFromJson($key, $ip, $lbpplugindir, $status_file);
-    				LOGDEB("src/Support/TvMonitor.php: Soundbar TV Mode for ".$key." has been turned off; saved source state was empty, restored soundbar settings only.");
-    			} else {
-    				LOGWARN("src/Support/TvMonitor.php: Soundbar TV Mode for ".$key." has been turned off but settings-only restore was skipped because no soundbar IP was available.");
-    			}
+    			LOGDEB("src/Support/TvMonitor.php: Soundbar TV Mode for ".$key." has been turned off; no music was playing before, restored soundbar settings only.");
     		}
 
-    		@array_map('unlink', glob('/run/shm/'.$lbpplugindir.'/s4lox_TV*'.$key.'*.*'));
+    		self::deleteTvFiles($key);
     	}
 
     }
@@ -451,7 +446,7 @@ class S4L_TvMonitor
      */
     private static function processSoundbarTVRunning($key, $soundbars, $Stunden, $statusNight) {
 
-    	global $lbpplugindir,$state;
+    	global $lbpplugindir,$state,$config;
 
     	echo "TV Mode for Soundbar '".$key."' is already running.".PHP_EOL;
 
@@ -480,7 +475,7 @@ class S4L_TvMonitor
     	}
 
     	// Set night mode and night subwoofer values only once per TV session.
-    	if (self::isAtOrAfterNightStart($Stunden, $fromTime)) {
+    	if (self::isAtOrAfterNightStart($Stunden, $fromTime, $config['VARIOUS']['starttime'], $config['VARIOUS']['endtime'])) {
     		if (!file_exists($nightMarker)) {
     			$sonos = new SonosAccess($soundbars[$key][0]);
 
@@ -522,7 +517,7 @@ class S4L_TvMonitor
     	global $lbpplugindir,$state;
 
     	echo "Music on ".$key." is loaded...".PHP_EOL;
-    	$actual = self::PrepSaveZonesStati();
+    	$actual = self::PrepSaveZonesStati($key);
     	@file_put_contents("/run/shm/".$lbpplugindir."/".$TV_safe_file."_".$key.".json",json_encode($actual, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS | JSON_PRETTY_PRINT));
 
     	if ($state == 1) {	
@@ -670,6 +665,13 @@ class S4L_TvMonitor
     						$mediainfo = array();
     					}
 
+    					// While music is playing, the snapshot is renewed every few seconds. An older one
+    					// belongs to music that was stopped before: it must not start after watching TV.
+    					$snapshot = "/run/shm/".$lbpplugindir."/".$TV_safe_file."_".$key.".json";
+    					if (is_file($snapshot) && time() - filemtime($snapshot) > 120) {
+    						@unlink($snapshot);
+    					}
+
     					if (self::shouldSavePreTvSource($htAudioIn, $state, $posinfo, $mediainfo)) {
     						self::processSoundbarMusic($key, $state, $TV_safe_file);
     					} else {
@@ -730,7 +732,7 @@ class S4L_TvMonitor
     	// If Soundbar is turned Off in Plugin
     	// ********************************************
     	} else {
-    		@array_map('unlink', glob('/run/shm/'.$lbpplugindir.'/s4lox_TV*'.$key.'*.*'));				
+    		self::deleteTvFiles($key);				
     		echo "TV Monitor for Soundbar '".$key."' is turned off in Plugin Config".PHP_EOL;
     	}
     }
@@ -812,12 +814,7 @@ class S4L_TvMonitor
 				LOGDEB("src/Support/TvMonitor.php: Source/stream restore skipped for '".$subkey."' after monitor end time. Soundbar settings only were restored to prevent playback from starting.");
 
 				// Delete only TV temp files for this soundbar after the restore.
-    				$tempfiles = glob('/run/shm/'.$lbpplugindir.'/s4lox_TV*'.$subkey.'*.*');
-    				if (is_array($tempfiles)) {
-    					foreach ($tempfiles as $tempfile) {
-    						@unlink($tempfile);
-    					}
-    				}
+    				self::deleteTvFiles($subkey);
 
     				file_put_contents($restoremark, json_encode("1", JSON_PRETTY_PRINT));
     				LOGDEB("src/Support/TvMonitor.php: TV Monitor restore completed for '".$subkey."' after monitor end time and TV input off. Soundbar settings were restored only; source/stream context and playback were intentionally not restored.");
@@ -968,20 +965,22 @@ class S4L_TvMonitor
         return false;
     }
 
-    private static function isAtOrAfterNightStart($now, $fromTime)
+    /**
+     * Both times are compared by their distance to the start of the monitor window,
+     * the window may cross midnight.
+     */
+    private static function isAtOrAfterNightStart($now, $fromTime, $windowStart, $windowEnd)
     {
         if (!self::hasValidNightStartTime($fromTime)) {
             return false;
         }
 
-        $normalize = function ($value) {
-            $parts = explode(':', (string)$value);
-            $hour = isset($parts[0]) ? (int)$parts[0] : 0;
-            $minute = isset($parts[1]) ? (int)$parts[1] : 0;
-            return ($hour * 60) + $minute;
+        $start = self::isWithinTimeWindow($fromTime, $windowStart, $windowEnd) ? self::timeToMinutes($windowStart) : 0;
+        $distance = function ($value) use ($start) {
+            return (self::timeToMinutes($value) - $start + 1440) % 1440;
         };
 
-        return $normalize($now) >= $normalize($fromTime);
+        return $distance($now) >= $distance($fromTime);
     }
 
     private static function boolToOnOff($value)
@@ -1060,6 +1059,23 @@ class S4L_TvMonitor
 
 
     /**
+     * Delete the TV monitor files of exactly one soundbar. A pattern with the room name would also
+     * hit other rooms, e.g. "bad" and "badezimmer".
+     */
+    private static function deleteTvFiles($key)
+    {
+    	global $lbpplugindir, $TV_safe_file, $status_file, $statusNight;
+
+    	foreach (array($TV_safe_file, $status_file, $statusNight) as $name) {
+    		$file = '/run/shm/'.$lbpplugindir.'/'.$name.'_'.$key.'.json';
+    		if (is_file($file)) {
+    			@unlink($file);
+    		}
+    	}
+    }
+
+
+    /**
     /* Function : RestorePrevSBsettings --> Restore previous settings before TV Monitor starts
     /*
     /* @param:  none
@@ -1091,32 +1107,16 @@ class S4L_TvMonitor
     /* @return: array saved details 
     **/
 
-    private static function PrepSaveZonesStati() {
+    private static function PrepSaveZonesStati($key) {
 
-    	global $sonoszone, $soundbars, $sonos, $player, $actual, $time_start, $log, $folfilePlOn;
+    	global $sonoszone, $soundbars;
 
-    	# identify if Soundbars are grouped
-    	foreach($soundbars as $zonen => $ip) {
-    		$sonos = new SonosAccess($soundbars[$zonen][0]); // Sonos IP address
-    		$relzones = getGroup($zonen);
+    	# this soundbar and the players grouped with it
+    	$zones = array_intersect_key($sonoszone, array_flip(getGroup($key)));
+    	if (empty($zones)) {
+    		$zones = array($key => $soundbars[$key]);
     	}
-
-    	# Filter Player by grouped Players 
-    	if (!empty($relzones))    {
-    		$filtered = array();
-    			foreach($sonoszone as $zone => $ip) {
-    				$exist = in_array($zone, $relzones);
-    				if ($exist == true)  {
-    					$filtered[$zone] = $ip;
-    				}
-    			}
-    		$sonoszone = $filtered;
-    	} else {
-    		$sonoszone = $soundbars;
-    	}
-    	$actual = self::saveZonesStati($sonoszone);
-    	#print_r($actual);
-    	return $actual;
+    	return self::saveZonesStati($zones);
     }
 
 
@@ -1127,13 +1127,13 @@ class S4L_TvMonitor
     /* @return: none
     **/
 
-    private static function saveZonesStati($sonoszone) {
+    private static function saveZonesStati($zones) {
 
-    	global $sonoszone, $sonos, $player, $actual, $time_start, $log, $folfilePlOn;
+    	$actual = array();
 
     	// save each Zone Status
-    	foreach ($sonoszone as $player => $value) {
-    		@$sonos = new SonosAccess($sonoszone[$player][0]); 
+    	foreach ($zones as $player => $value) {
+    		@$sonos = new SonosAccess($value[0]); 
     		$actual[$player]['Mute'] = $sonos->GetMute($player);
     		$actual[$player]['Volume'] = $sonos->GetVolume($player);
     		$actual[$player]['Bass'] = $sonos->GetBass($player);
@@ -1281,6 +1281,16 @@ class S4L_TvMonitor
             if ($isSeekable) {
                 $posinfo = $actual[$master]['PositionInfo'] ?? [];
                 $reltime = $posinfo['RelTime'] ?? "";
+
+                if (strpos($uri, 'x-rincon-queue:') === 0 && (int)($posinfo['Track'] ?? 0) > 0) {
+                    try {
+                        $sonos = new SonosAccess($sonoszone[$master][0]);
+                        $sonos->SetTrack((int)$posinfo['Track']);
+                        LOGDEB("src/Support/TvMonitor.php: Track ".(int)$posinfo['Track']." restored on '".$master."'");
+                    } catch (Exception $e) {
+                        LOGDEB("src/Support/TvMonitor.php: Track could not be restored, the queue may have changed");
+                    }
+                }
 
                 if (!empty($reltime) && $reltime != "0:00:00" && $reltime != "NOT_IMPLEMENTED") {
                     try {
