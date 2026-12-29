@@ -2959,6 +2959,10 @@ $(function() {
 						location.reload();  // Refresh page
 					}, 3000);
 				}
+				else	{
+					dialog('<TMPL_VAR BASIS.PLUGIN_BACKUP_FAIL>', '<TMPL_VAR BASIS.PLUGIN_BUTTON>', 'error', 'Backup Config');
+					return;
+				}
 				console.log( "Action file saved" );
 				timeout('<TMPL_VAR BASIS.PLUGIN_BACKUP_SUCCESS>', 'OK', 'success', 'Backup Config', '3000');
 			}
@@ -2988,6 +2992,10 @@ $(function() {
 					setTimeout(function()  {
 						location.reload();  // Refresh page
 					}, 3000);
+				}
+				else	{
+					dialog('<TMPL_VAR BASIS.PLUGIN_RESTORE_FAIL>', '<TMPL_VAR BASIS.PLUGIN_BUTTON>', 'error', 'Restore Config');
+					return;
 				}
 				console.log( "Action file restored" );
 				timeout('<TMPL_VAR BASIS.PLUGIN_RESTORE_SUCCESS>', 'OK', 'success', 'Restore Config', '3000');

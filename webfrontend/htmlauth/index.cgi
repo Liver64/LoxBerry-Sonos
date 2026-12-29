@@ -86,6 +86,9 @@ my $urlfile               = "https://raw.githubusercontent.com/Liver64/LoxBerry-
 my $configfile            = "s4lox_config.json";
 my $volumeconfigfile      = "s4lox_vol_profiles.json";
 my $generaljson			  = "general.json";
+# Backup of both config files: not served by the web server, and next to the data
+# folder of the plugin because LoxBerry deletes that one on uninstall.
+my $backupdir             = "$lbhomedir/data/plugins/${lbpplugindir}_backup";
 our $cgi = CGI->new;
 if (($cgi->request_method // '') eq 'GET' && ($cgi->param('action') // '') eq 'player_online_status') {
     s4l_send_player_online_status();
@@ -654,21 +657,11 @@ if (exists($cfg->{sonoszonen})) {
     $inst = "false";
 }
 $template->param("PLAYER_AVAILABLE", $countplayer);
-if (-r "$lbhomedir/webfrontend/html/XL/$configfile" && -r "$lbpconfigdir/$configfile") {
-    if (compare("$lbpconfigdir/$configfile", "$lbhomedir/webfrontend/html/XL/$configfile") == 1) {
+foreach my $file ($configfile, $volumeconfigfile) {
+    next unless -r "$backupdir/$file";
+    if (!-r "$lbpconfigdir/$file" || compare("$lbpconfigdir/$file", "$backupdir/$file") == 1) {
         $template->param("RESTORE_POSSIBLE", 1);
     }
-}
-elsif (-r "$lbhomedir/webfrontend/html/XL/$configfile") {
-    $template->param("RESTORE_POSSIBLE", 1);
-}
-if (-r "$lbhomedir/webfrontend/html/XL/$volumeconfigfile" && -r "$lbpconfigdir/$volumeconfigfile") {
-    if (compare("$lbpconfigdir/$volumeconfigfile", "$lbhomedir/webfrontend/html/XL/$volumeconfigfile") == 1) {
-        $template->param("RESTORE_POSSIBLE", 1);
-    }
-}
-elsif (-r "$lbhomedir/webfrontend/html/XL/$volumeconfigfile") {
-    $template->param("RESTORE_POSSIBLE", 1);
 }
 ##########################################################################
 # Main dispatch
@@ -2742,15 +2735,39 @@ sub _validate_url
 #####################################################
 # Save config file (AJAX)
 #####################################################
+sub config_has_players
+{
+    open(my $file, '<:raw', $_[0]) or return 0;
+    my $contents = do { local $/; <$file> };
+    close $file;
+    return ($contents // '') =~ /RINCON_/ ? 1 : 0;
+}
+
 sub saveconfig
 {
-    my $config_file    = $lbpconfigdir . "/" . $configfile;
-    my $volconfig_file = $lbpconfigdir . "/" . $volumeconfigfile;
-    chmod 0700, $lbhomedir . "/webfrontend/html/XL";
-    my $new_config_file    = $lbhomedir . "/webfrontend/html/XL/" . $configfile;
-    my $new_volconfig_file = $lbhomedir . "/webfrontend/html/XL/" . $volumeconfigfile;
-    copy $config_file,    $new_config_file;
-    copy $volconfig_file, $new_volconfig_file;
+    # Opening the config creates a new one if it is missing. Never replace a
+    # backup with players by such a config.
+    if (!config_has_players("$lbpconfigdir/$configfile") && config_has_players("$backupdir/$configfile")) {
+        LOGERR "Plugin config has no players, the backup with players in $backupdir was kept";
+        return "false";
+    }
+    # The files contain API keys: readable by the plugin user only.
+    my $old_umask = umask 0077;
+    my $ok = -d $backupdir || mkdir($backupdir);
+    chmod 0700, $backupdir;
+    foreach my $file ($configfile, $volumeconfigfile) {
+        next unless -e "$lbpconfigdir/$file";
+        if (copy("$lbpconfigdir/$file", "$backupdir/$file")) {
+            chmod 0600, "$backupdir/$file";
+        } else {
+            $ok = 0;
+        }
+    }
+    umask $old_umask;
+    if (!$ok) {
+        LOGERR "Plugin config could not be saved to $backupdir";
+        return "false";
+    }
     LOGOK "Plugin config has been saved";
     return "true";
 }
@@ -2759,15 +2776,20 @@ sub saveconfig
 #####################################################
 sub restoreconfig
 {
-    my $config_file    = $lbpconfigdir . "/" . $configfile;
-    my $volconfig_file = $lbpconfigdir . "/" . $volumeconfigfile;
-    my $new_config_file    = $lbhomedir . "/webfrontend/html/XL/" . $configfile;
-    my $new_volconfig_file = $lbhomedir . "/webfrontend/html/XL/" . $volumeconfigfile;
-    copy $new_config_file,    $config_file;
-    copy $new_volconfig_file, $volconfig_file;
-    unlink($new_config_file);
-    unlink($new_volconfig_file);
-    chmod 0500, $lbhomedir . "/webfrontend/html/XL";
+    my @files = grep { -e "$backupdir/$_" } ($configfile, $volumeconfigfile);
+    my $ok = scalar @files;
+    foreach my $file (@files) {
+        # Keep the backup if it could not be copied.
+        if (copy("$backupdir/$file", "$lbpconfigdir/$file")) {
+            unlink("$backupdir/$file");
+        } else {
+            $ok = 0;
+        }
+    }
+    if (!$ok) {
+        LOGERR "Plugin config could not be restored from $backupdir";
+        return "false";
+    }
     LOGOK "Plugin config has been restored";
     return "true";
 }

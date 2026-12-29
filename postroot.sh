@@ -157,6 +157,49 @@ restore_staged_playerstatus() {
     return 0
 }
 
+# Earlier versions kept copies of the configuration, including API keys, in
+# html/XL, which LoxBerry serves without a login. Move them next to the data
+# folder of the plugin, where they also survive an uninstall.
+secure_config_backups() {
+    PUBLIC_DIR="$LBHOME/webfrontend/html/XL"
+    CONFIG_BACKUP_DIR="$LBHOME/data/plugins/${PDIR}_backup"
+    if [ -L "$CONFIG_BACKUP_DIR" ] || ! mkdir -p "$CONFIG_BACKUP_DIR" || ! chmod 0700 "$CONFIG_BACKUP_DIR"; then
+        log_error "Cannot use the config backup folder: $CONFIG_BACKUP_DIR"
+        return 1
+    fi
+    SECURE_RC=0
+    for name in s4lox_config.json s4lox_vol_profiles.json; do
+        source="$PUBLIC_DIR/$name"
+        target="$CONFIG_BACKUP_DIR/$name"
+        [ -e "$source" ] || [ -L "$source" ] || continue
+        # Keep the newer copy; the public one has to go in any case.
+        if [ -f "$source" ] && [ ! -L "$source" ] && { [ ! -e "$target" ] || [ "$source" -nt "$target" ]; }; then
+            mv -f "$source" "$target"
+        else
+            rm -f "$source"
+        fi
+        if [ -e "$source" ] || [ -L "$source" ]; then
+            log_error "Could not remove the public config copy: $source"
+            SECURE_RC=1
+        else
+            log_ok "Config backup moved out of the public folder: $name"
+        fi
+    done
+    source="$PUBLIC_DIR/${PDIR}_backup"
+    if [ -d "$source" ] && [ ! -L "$source" ]; then
+        target="$CONFIG_BACKUP_DIR/uninstall"
+        [ ! -e "$target" ] || target="${target}_$(date +%Y%m%d%H%M%S)"
+        if mv "$source" "$target"; then
+            log_ok "Config backup of an earlier uninstall moved to $target"
+        else
+            log_error "Could not move the public config backup: $source"
+            SECURE_RC=1
+        fi
+    fi
+    chown -hR loxberry:loxberry "$CONFIG_BACKUP_DIR" && chmod -R u+rwX,go-rwx "$CONFIG_BACKUP_DIR" || SECURE_RC=1
+    return "$SECURE_RC"
+}
+
 # Remove only the guard created by this installation; never clear another
 # concurrently staged install marker.
 resume_online_checks() {
@@ -616,6 +659,7 @@ if ! restore_staged_playerstatus; then
     log_error "PlayerStatus recovery failed. Backup was retained; installation stopped."
     exit 2
 fi
+secure_config_backups || log_warning "The config backups could not be protected completely."
 install_systemd_units
 protect_check_on_state_execstart
 protect_exec_bits

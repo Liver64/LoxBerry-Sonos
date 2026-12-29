@@ -110,7 +110,65 @@ if [ "${3:-}" = unsupported ]; then
     exit 0
 fi
 
+# Earlier versions left copies of the config in a folder without a login.
+public="$LBHOMEDIR/webfrontend/html/XL"
+backup="$LBPDATA/sonos4lox_backup"
+install -o loxberry -g loxberry -m 0644 "$config" "$public/s4lox_config.json"
+mkdir -p "$public/sonos4lox_backup/config"
+cp "$config" "$public/sonos4lox_backup/config/"
+cp "$config" /tmp/sonos-public-copy.json
+# An upgrade was aborted after LoxBerry had deleted the plugin folders: the TTS
+# file and the voice are in its folder, the config and a changed text in /tmp.
+aborted="$LBPDATA/sonos4lox_upgrade_aborted"
+runuser -u loxberry -- mkdir -p "$aborted/data_tts/mp3" "$aborted/piper-voices" /tmp/aborted_upgrade/config/sonos4lox
+runuser -u loxberry -- sh -c 'echo own > "$1/data_tts/mp3/own.mp3"; echo own > "$1/piper-voices/own.onnx"' _ "$aborted"
+runuser -u loxberry -- mkdir /tmp/aborted_upgrade/templates
+runuser -u loxberry -- sh -c '{ cat "$1/lang/t2s-text_de.ini"; echo "; own text"; } > /tmp/aborted_upgrade/templates/t2s-text_de.ini
+    printf marker > /tmp/aborted_upgrade/PREUPGRADE_OK' _ "$LBPTEMPL/sonos4lox"
+mv "$config" /tmp/aborted_upgrade/config/sonos4lox/
+http_status() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1/$1"; }
+test "$(http_status XL/s4lox_config.json)" = 200
 install_plugin /ci/candidate.zip "$candidate_version"
+test "$(http_status XL/s4lox_config.json)" = 404
+test "$(http_status XL/sonos4lox_backup/config/s4lox_config.json)" = 404
+cmp /tmp/sonos-public-copy.json "$backup/s4lox_config.json"
+cmp /tmp/sonos-public-copy.json "$backup/uninstall/config/s4lox_config.json"
+printf '| Öffentliche Kopien der Konfiguration verschoben | OK |\n'
+grep -qx own "$LBPDATA/sonos4lox/tts/mp3/own.mp3"
+grep -qx own "$LBPHTML/sonos4lox/VoiceEngines/piper-voices/own.onnx"
+test ! -e "$aborted"
+grep -qx '; own text' "$LBPTEMPL/sonos4lox/lang/t2s-text_de.ini"
+jq -S "$settings_filter" "$config" | diff -u /tmp/sonos-settings-before.json -
+test "$(stat -c %a /tmp/aborted_upgrade)" = 700
+test ! -e /tmp/aborted_upgrade/PREUPGRADE_OK
+printf '| Dateien eines abgebrochenen Updates zurückgeholt | OK |\n'
+# While an upgrade runs, only the plugin user may read the config copy in /tmp.
+# The upgrade removes that folder at the end, so run its first script alone.
+preupgrade_home=$(runuser -u loxberry -- mktemp -d /tmp/sonos-preupgrade.XXXXXX)
+runuser -u loxberry -- mkdir -p "$preupgrade_home/config/plugins/sonos4lox" "$preupgrade_home/data/plugins/sonos4lox"
+runuser -u loxberry -- sh -c 'echo "{}" > "$1/config/plugins/sonos4lox/s4lox_config.json"' _ "$preupgrade_home"
+unzip -p /ci/candidate.zip '*preupgrade.sh' > /tmp/sonos-preupgrade.sh
+runuser -u loxberry -- sh /tmp/sonos-preupgrade.sh sonosci Sonos sonos4lox "$candidate_version" "$preupgrade_home" > /dev/null
+test -f /tmp/sonosci_upgrade/config/sonos4lox/s4lox_config.json
+test "$(stat -c '%U %a' /tmp/sonosci_upgrade)" = 'loxberry 700'
+rm -rf /tmp/sonosci_upgrade /tmp/aborted_upgrade "$preupgrade_home"
+printf '| Konfiguration während des Updates geschützt | OK |\n'
+# The nightly cron job saves the config, the button on the page restores it.
+config_action() { runuser -u loxberry -- perl "$LBPHTMLAUTH/sonos4lox/index.cgi" "action=$1" | tail -n 1; }
+cp "$config" /tmp/sonos-config-saved.json
+test "$(config_action saveconfig)" = true
+cmp "$config" "$backup/s4lox_config.json"
+test -z "$(find "$backup" ! -user loxberry -o -perm /077)"
+test "$(http_status XL/s4lox_config.json)" = 404
+runuser -u loxberry -- sh -c 'echo "{}" > "$1"' _ "$config"
+test "$(config_action restoreconfig)" = true
+cmp /tmp/sonos-config-saved.json "$config"
+# A config without players must not replace a backup with players.
+runuser -u loxberry -- sh -c 'echo "{\"player\":\"RINCON_1\"}" > "$1"' _ "$backup/s4lox_config.json"
+test "$(config_action saveconfig)" = false
+grep -q RINCON_1 "$backup/s4lox_config.json"
+rm "$backup/s4lox_config.json"
+printf '| Konfiguration geschützt gesichert und wiederhergestellt | OK |\n'
 # The version may be unchanged, so compare a file that every change updates.
 diff <(unzip -p /ci/candidate.zip '*/webfrontend/html/changelog.txt' | tr -d '\r') <(tr -d '\r' < "$LBPHTML/sonos4lox/changelog.txt")
 check_sudo
