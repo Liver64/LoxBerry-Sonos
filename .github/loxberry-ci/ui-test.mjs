@@ -26,12 +26,22 @@ const context = await browser.newContext({
     httpCredentials: { username: 'loxberry', password: process.env.UI_PASSWORD, origin },
 });
 // LoxBerry polls its notifications and icons without handling an interruption by
-// a page change, which some browsers report as an error. Ignore only that.
+// a page change, which some browsers report as an error. It can hit the request or
+// the reading of the answer. Ignore only that: an invalid answer is still reported.
 await context.addInitScript(() => {
     const originalFetch = window.fetch;
     window.fetch = (resource, options) => {
         const request = originalFetch.call(window, resource, options);
-        return String(resource).startsWith('/admin/system/ajax/') ? request.catch(() => new Promise(() => {})) : request;
+        if (!String(resource).startsWith('/admin/system/ajax/')) return request;
+        const never = new Promise(() => {});
+        return request.then((response) => {
+            const json = response.json.bind(response);
+            response.json = () => json().catch((error) => {
+                if (error.name === 'SyntaxError') throw error;
+                return never;
+            });
+            return response;
+        }, () => never);
     };
 });
 const page = await context.newPage();
@@ -254,11 +264,14 @@ async function useTheme(name) {
     await saveForm(() => page.locator('select[name="sonostheme"]').selectOption(name));
 }
 
+// The page sets the class of the theme with a timer, which can be later than the load event.
+const themeActive = (name) => page.waitForFunction((theme) => document.body.classList.contains(theme), `theme-${name}`);
+
 await check('Liquid Glass mit Effekt und Slider', async () => {
     await useTheme('liquid-glass');
 
     await page.goto(details);
-    assert.ok(await page.evaluate(() => document.body.classList.contains('theme-liquid-glass')), 'theme is not active');
+    await themeActive('liquid-glass');
     await page.locator('.lb-lg-real-glass > .lb-lg-glass-filter').first().waitFor({ state: 'attached' });
     const thumb = page.locator('.s4lox-glass-slider:has(#volume__glass) [role="slider"]');
     await thumb.waitFor();
