@@ -1248,7 +1248,8 @@ function PlaySonosPlaylist()
 			}
 			
 			# 1st click/execution
-			if (!file_exists($pltmp))  {
+			$firstClick = !file_exists($pltmp);
+			if ($firstClick)  {
 				#$check_stat = getZoneStatus($master);
 				#if ($check_stat != (string)"single")  {
 					#$sonos->BecomeCoordinatorOfStandaloneGroup();
@@ -1319,7 +1320,7 @@ function PlaySonosPlaylist()
 		if ($mediainfo['CurrentURI'] != "")  {
 			try {
 				$sonos->Play();
-				if(isset($_GET['rampto']) and !file_exists($pltmp))  {
+				if (isset($_GET['rampto']) && $firstClick && !isset($_GET['profile']) && !isset($_GET['Profile']))  {
 					RampTo();
 				} else {
 					$sonos->SetVolume($volume);
@@ -1379,7 +1380,8 @@ function PlayTuneInPlaylist()
 				$browse[$key]['sid'] = "254";
 			}
 			# 1st click/execution
-			if (!file_exists($tuneinradiotmp))  {
+			$firstClick = !file_exists($tuneinradiotmp);
+			if ($firstClick)  {
 				$check_stat = getZoneStatus($master);
 				if ($check_stat != (string)"single")  {
 					$sonos->BecomeCoordinatorOfStandaloneGroup();
@@ -1432,7 +1434,7 @@ function PlayTuneInPlaylist()
 		if ($mediainfo['CurrentURI'] != "")  {
 			try {
 				$sonos->Play();
-				if(isset($_GET['rampto']) and !file_exists($tuneinradiotmp))  {
+				if (isset($_GET['rampto']) && $firstClick && !isset($_GET['profile']) && !isset($_GET['Profile']))  {
 					RampTo();
 				} else {
 					$sonos->SetVolume($volume);
@@ -1497,7 +1499,8 @@ function PlayPlaylistFavorites()
 			}
 			#print_r($radios);
 			# 1st click/execution
-			if (!file_exists($queuepltmp))  {
+			$firstClick = !file_exists($queuepltmp);
+			if ($firstClick)  {
 				if (isset($_GET['member']) && isset($_GET['profile'])) {
 					$master = GROUPMASTER;
 				} elseif (isset($_GET['profile']))   {
@@ -1570,7 +1573,7 @@ function PlayPlaylistFavorites()
 		if ($mediainfo['CurrentURI'] != "")  {
 			try {
 				$sonos->Play();
-				if(isset($_GET['rampto']) and !file_exists($queuepltmp))  {
+				if (isset($_GET['rampto']) && $firstClick && !isset($_GET['profile']) && !isset($_GET['Profile']))  {
 					RampTo();
 				} else {
 					$sonos->SetVolume($volume);

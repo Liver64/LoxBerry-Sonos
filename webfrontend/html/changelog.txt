@@ -610,5 +610,13 @@
 			[BUGFIX] playqueue startet auch bei leisem Player und verwendet die eingestellte Anstiegsart (Sleep, Alarm oder Auto).
 			[BUGFIX] setbass, settreble, setloudness, setgroupvolume, setrelativegroupvolume und setgroupmute prüfen ihren Wert. Fehlt er oder ist er ungültig, bleibt die Einstellung unverändert und im Protokoll steht ein Hinweis; setgroupmute versteht auch true und false.
 			[BUGFIX] toggle und previous brechen bei leerer Warteschlange nicht mehr ab.
+			[BUGFIX] debuginfo funktioniert wieder und schreibt keine Schlüssel der T2S Anbieter und keine vollständigen lokalen IP-Adressen mehr in die Datei.
+			[BUGFIX] getaudioinputattributes bricht bei Playern mit Line-In nicht mehr ab.
+			[BUGFIX] randomplaylist setzt jetzt die Lautstärke aus volume, dem Audio Profil oder der Standard Lautstärke des Players.
+			[BUGFIX] spotify, amazon, apple, napster, track und nextpush verwenden mit profile die Lautstärke aus dem Audio Profil.
+			[BUGFIX] playsonosplaylist und playplfavorites berücksichtigen beim ersten Aufruf den Parameter rampto.
+			[BUGFIX] setmaxvolume, setautoplayvolume, setautolinkedzones und setuseautoplayvolume prüfen ihren Wert. Ist er ungültig, bleibt die Einstellung unverändert und im Protokoll steht ein Hinweis.
+			[BUGFIX] createstereopair und seperatestereopair senden bei fehlendem oder unbekanntem zweiten Player nichts mehr an Sonos.
+			[IMPROVEMENT] Die Befehle networkstatus und google entfernt, beide hatten keine Funktion mehr.
 			[IMPROVEMENT] Vor der Legende unter der Playerliste steht jetzt "Hinweis zu Clip:".
  

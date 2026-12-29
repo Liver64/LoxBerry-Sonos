@@ -401,6 +401,9 @@ class Player:
     def do_SetLEDState(self, args):
         self.led = one_of(args, 'DesiredLEDState', {'On', 'Off'})
 
+    def do_GetAutoplayRoomUUID(self, args):
+        return {'RoomUUID': self.uuid, 'Source': ''}
+
     def do_GetAutoplayLinkedZones(self, args):
         return {'IncludeLinkedZones': self.linked_zones}
 

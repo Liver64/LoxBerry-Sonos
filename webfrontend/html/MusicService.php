@@ -91,13 +91,13 @@ function s4lox_musicservice_prepare_sonos()
 
 function s4lox_musicservice_effective_volume()
 {
-    global $lookup, $master, $volume;
+    global $profile_details, $master, $volume;
 
     $effectiveVolume = s4lox_musicservice_limit_volume($volume, 25);
 
     if (isset($_GET['profile']) || isset($_GET['Profile'])) {
-        if (isset($lookup[0]['Player'][$master][0]['Volume'])) {
-            $effectiveVolume = s4lox_musicservice_limit_volume($lookup[0]['Player'][$master][0]['Volume'], $effectiveVolume);
+        if (isset($profile_details[0]['Player'][$master][0]['Volume'])) {
+            $effectiveVolume = s4lox_musicservice_limit_volume($profile_details[0]['Player'][$master][0]['Volume'], $effectiveVolume);
         } else {
             LOGWARN("MusicService.php: Profile volume for master zone '" . s4lox_musicservice_log_safe($master) . "' is missing. Keeping current effective volume " . $effectiveVolume . ".");
         }

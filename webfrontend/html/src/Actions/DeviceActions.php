@@ -11,7 +11,7 @@
  *
  * Migrated actions in V01.0:
  * - setmaxvolume, masterplayer, setledstate, createstereopair, seperatestereopair
- * - networkstatus, linein, battery
+ * - linein, battery
  * - getautolinkedzones, getautoplayvolume, getuseautoplayvolume
  * - debuginfo, update, services
  *
@@ -62,9 +62,6 @@ class S4L_DeviceActions
             case 'seperatestereopair':
                 $this->callLegacyFunction('SeperateStereoPair', 'Separate stereo pair');
                 return;
-            case 'networkstatus':
-                $this->callLegacyFunction('networkstatus', 'Network status');
-                return;
             case 'linein':
                 $this->callLegacyFunction('LineIn', 'Line-in');
                 return;
@@ -81,6 +78,7 @@ class S4L_DeviceActions
                 $this->callLegacyFunction('GetUseAutoplayVolume', 'Get use autoplay volume');
                 return;
             case 'debuginfo':
+                require_once dirname(dirname(__DIR__)) . '/Info.php';
                 $this->callLegacyFunction('debugInfo', 'Debug info');
                 return;
             case 'update':
@@ -117,7 +115,12 @@ class S4L_DeviceActions
             return;
         }
 
-        $maxVolume = (int)$this->request->get('volume');
+        $maxVolume = $this->request->get('volume');
+        if (!is_numeric($maxVolume)) {
+            S4L_Logger::warning('Wrong max volume entered. Only 0 to 100 is permitted.');
+            return;
+        }
+        $maxVolume = (int)$maxVolume;
         if ($maxVolume < 0) {
             $maxVolume = 0;
         }

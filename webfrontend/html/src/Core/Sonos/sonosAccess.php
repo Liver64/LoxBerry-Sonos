@@ -2326,35 +2326,14 @@ class SonosAccess
    
     public function GetAudioInputAttributes()
     {
-		$returnContent = $this->processSoapCall(
-				'/AudioIn/Control',
-				'urn:schemas-upnp-org:service:AudioIn:1',
-				'GetAudioInputAttributes',
-				[
-					new SoapParam('0', 'InstanceID')
-				]
-			);
-			$xmlParser = xml_parser_create("UTF-8");
-			xml_parser_set_option($xmlParser, XML_OPTION_TARGET_ENCODING, "ISO-8859-1");
-			xml_parse_into_struct($xmlParser, $returnContent, $vals, $index);
-			xml_parser_free($xmlParser);
-
-			$AudioInReturn = Array();
-
-			$key="CurrentName";
-			if ( isset($index[strtoupper($key)][0]) and isset($vals[ $index[strtoupper($key)][0] ]['value'])) {
-			$AudioInReturn[$key] = $vals[ $index[strtoupper($key)][0] ]['value'];
-			} else { 
-			$AudioInReturn[$key] = ""; 
-		}
-
-			$key="CurrentIcon";
-			if ( isset($index[strtoupper($key)][0]) and isset($vals[ $index[strtoupper($key)][0] ]['value'])) {
-			$AudioInReturn[$key] = $vals[ $index[strtoupper($key)][0] ]['value'];
-			} else { 
-			$AudioInReturn[$key] = ""; 
-		}
-      return $AudioInReturn; //Assoziatives Array
+        return $this->processSoapCall(
+            '/AudioIn/Control',
+            'urn:schemas-upnp-org:service:AudioIn:1',
+            'GetAudioInputAttributes',
+            [
+                new SoapParam('0', 'InstanceID')
+            ]
+        );
     }
 
 

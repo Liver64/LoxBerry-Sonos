@@ -27,6 +27,7 @@ LOG = Path(os.environ['LBPLOG'], 'sonos4lox', 'sonos.log')
 PLUGIN_DB = Path(os.environ['LBSDATA'], 'plugindatabase.json')
 APACHE_LOG = Path(os.environ.get('APACHE_LOG', '/var/log/apache2/error.log'))
 SHM = Path(os.environ.get('SONOS_SHM', '/run/shm'))
+DEBUG_FILE = DATA / 's4lox_debug_config.json'
 URL = os.environ.get('SONOS_URL', 'http://127.0.0.1/plugins/sonos4lox/index.php')
 
 house = House()
@@ -340,6 +341,9 @@ case('nextpush', 'mit volume', 'volume=30', state={'kueche': PLAYING},
      calls=['kueche SetPlayMode NORMAL', 'kueche SetMute 0', 'kueche Next', 'kueche Play', 'kueche SetVolume 30'])
 case('nextpush', 'mit profile', 'profile=abend', state={'kueche': PLAYING},
      calls=['kueche SetPlayMode NORMAL', 'kueche SetMute 0', 'kueche Next', 'kueche Play', 'kueche SetVolume 22'])
+case('nextpush', 'mit profile, leere Warteschlange', 'profile=abend', state={'kueche': EMPTY},
+     calls=EVENING + next_radio(0, 22) + ['kueche SetVolume 22'])
+case('nextpush', 'profile unbekannt', 'profile=morgen', state={'kueche': PLAYING}, rejected=True)
 case('nextpush', 'Fernsehton läuft', zone='wohnzimmer', state=TV,
      calls=['wohnzimmer SetMute 0', STATION[0].replace('kueche', 'wohnzimmer'), 'wohnzimmer SetVolume 20',
             'wohnzimmer Play', 'wohnzimmer SetVolume 20'])
@@ -447,7 +451,6 @@ for action in ('spotify', 'amazon', 'apple', 'napster'):
     case(action, 'ohne Angabe', rejected=True)
     case(action, 'leere Angabe', 'playlisturi=', rejected=True)
 case('napster', 'trackuri', 'trackuri=ci1', rejected=True)
-case('google', 'Dienst gibt es nicht mehr', 'trackuri=ci1', rejected=True)
 case('track', 'Datei auf einem Server', 'file=//nas/musik/song.mp3',
      calls=[CLEAR, KITCHEN_QUEUE, 'kueche AddURIToQueue x-file-cifs://NAS/musik/song.mp3'] + START)
 for query, title in (('', 'ohne Datei'), ('file=//nas/musik/song', 'ohne Endung'),
@@ -478,7 +481,6 @@ case('createstereopair', 'mit sich selbst', 'pair=kueche', rejected=True)
 case('createstereopair', 'Modell geht nicht', 'pair=wohnzimmer', rejected=True)
 case('seperatestereopair', 'kein Stereopaar', 'pair=bad', calls=[f'kueche SeparateStereoPair {PAIR}'], faults=True,
      rejected=True)
-case('networkstatus', 'Aufruf')
 case('linein', 'Player hat einen Eingang', calls=[f'kueche SetAVTransportURI x-rincon-stream:{UUID["kueche"]}',
                                                   'kueche Play'])
 case('linein', 'Player hat keinen Eingang', state={'kueche': {'fail': {'SetAVTransportURI': 714}}}, faults=True,
@@ -490,7 +492,11 @@ case('battery', 'Akku ist fast leer', state={'kueche': {'battery': 15}},
 case('getautolinkedzones', 'ein', state={'kueche': {'linked_zones': 1}}, output='1')
 case('getautoplayvolume', 'Lautstärke', state={'kueche': {'autoplay_volume': 37}}, output='37')
 case('getuseautoplayvolume', 'ein', state={'kueche': {'use_autoplay_volume': 1}}, output='1')
-case('debuginfo', 'Aufruf')
+# The file must neither contain the keys nor complete IP addresses.
+case('debuginfo', 'Datei ohne Schlüssel und Adressen', output='A full snapshot',
+     config={'TTS': {'apikey': 'geheim', 'apikeys': {'1001': 'geheim'}, 'secret-key': 'geheim'}},
+     written={DEBUG_FILE: r'(?s)\A(?!.*geheim)(?!.*127\.0\.0\.\d).*\[apikey\] => entered.*\[AUTOPLAY\] => On'
+                          r'.*\[SNAPSHOT CURRENT\] => Array.*\[ZONE INFOS\] => Array.*\[SONOS_LOG\] => \S'})
 case('update', 'Aufruf', output=r'\[build\] => 85\.0-1')
 case('services', 'Aufruf', output='Spotify')
 
@@ -601,9 +607,11 @@ case('playplfavorites', 'erste und nächste Playlist', calls=play_mix(MIXES[0], 
      then=[step(calls=play_mix(MIXES[1]))])
 case('playsonosplaylist', 'erste und nächste Playlist', calls=play_mix(LIST.format(0), True),
      then=[step(calls=play_mix(LIST.format(1))), step(calls=play_mix(LIST.format(2)))])
-for action, first in (('playplfavorites', MIXES[0]), ('playsonosplaylist', LIST.format(0))):
-    case(action, 'mit rampto', 'rampto=auto&volume=30',
-         calls=play_mix(first, True)[:-1] + ramp(30) + ['kueche Play'])
+for action, first, second in (('playplfavorites', MIXES[0], MIXES[1]),
+                              ('playsonosplaylist', LIST.format(0), LIST.format(1))):
+    case(action, 'mit rampto', 'rampto=auto&volume=30', calls=play_mix(first, True)[:-1] + ramp(30) + ['kueche Play'],
+         then=[step(calls=play_mix(second, volume=30))])
+    case(action, 'mit rampto und profile', 'rampto=auto&profile=abend', calls=EVENING + play_mix(first, True, 22))
 for action in ('playallfavorites', 'playtrackfavorites', 'playradiofavorites', 'playplfavorites'):
     case(action, 'keine Favoriten', state={'haushalt': {'favorites': ()}}, rejected=True)
 case('playsonosplaylist', 'keine Playlisten', state={'haushalt': {'playlists': ()}}, rejected=True)
@@ -615,6 +623,7 @@ def random_list(index, volume=15):
 
 case('randomplaylist', 'eine übrig', 'except=0,1', calls=random_list(2))
 case('randomplaylist', 'mit volume', 'except=0,1&volume=30', calls=random_list(2, 30))
+case('randomplaylist', 'mit profile', 'except=0,1&profile=abend', calls=EVENING + random_list(2, 22))
 case('randomplaylist', 'alle ausgeschlossen', 'except=0,1,2', rejected=True)
 case('randomplaylist', 'falsche Angabe', 'except=0,1,x', calls=random_list(2)[:2] + ['...'], warn='invalid random')
 PLUGIN_RADIO = [STATION[1], 'kueche SetGroupMute 0']
@@ -655,9 +664,9 @@ case('say', 'mit high', SAY + '&high', calls=[clip(priority='HIGH')])
 case('say', 'mit volume', SAY + '&volume=30', calls=[clip(30)])
 case('say', 'volume über der Grenze', SAY + '&volume=90', calls=[clip(50)])
 case('say', 'mit playgong', f'messageid={AIRPORT}&playgong',
-     calls=[clip(), '...', clip(source=f'{CLIPS}/mp3/{AIRPORT}.mp3')])
+     calls=[clip(), clip(source=f'{CLIPS}/mp3/{AIRPORT}.mp3')])
 case('say', 'mit eigenem playgong', SAY + f'&playgong={AIRPORT}',
-     calls=[clip(source=f'{CLIPS}/mp3/{AIRPORT}.mp3'), '...', clip()])
+     calls=[clip(source=f'{CLIPS}/mp3/{AIRPORT}.mp3'), clip()])
 for value in ('no', 'gibtesnicht'):
     case('say', f'playgong={value}', SAY + f'&playgong={value}', rejected=True)
 BATH_CLIP = {'zone': 'bad'}
@@ -704,7 +713,7 @@ case('sendgroupmessage', 'wie say', SAY + '&member=bad', calls=[clip(), clip(**B
 for action in ('sendmessage', 'sendgroupmessage'):
     case(action, 'mit profile', SAY + '&profile=abend', rejected=True)
 case('playbatch', 'zwei gesammelte Ansagen', config=NO_CLIP,
-     files={BATCH: f'{ANNOUNCEMENTS}/mp3/{GONG}.mp3\n{ANNOUNCEMENTS}/mp3/{AIRPORT}.mp3\n'},
+     files={BATCH: f'{ANNOUNCEMENTS}/mp3/{GONG}\r\n{ANNOUNCEMENTS}/mp3/{AIRPORT}\r\n'},
      calls=from_queue(SPOKEN_GONG, f'kueche AddURIToQueue {ANNOUNCEMENTS}/mp3/{AIRPORT}.mp3') + RESTORE)
 case('playbatch', 'nichts gesammelt', rejected=True)
 case('say', 'Ansage sammeln', SAY + '&batch', config=NO_CLIP, written={BATCH: GONG})
@@ -760,7 +769,8 @@ case('getcurrenttransportactions', 'Aufruf', output='Play')
 for zone, text in (('kueche', 'master'), ('bad', 'member'), ('wohnzimmer', 'single')):
     case('getzonestatus', text, zone=zone, state=GROUP, output=text)
 case('listalarms', 'Aufruf', output=r'\[Room\] => kueche[\s\S]*\[Room\] => bad')
-case('getledstate', 'aus', state={'kueche': {'led': 'Off'}}, output='Off')
+case('getledstate', 'ein', output='<PRE>1</PRE>')
+case('getledstate', 'aus', state={'kueche': {'led': 'Off'}}, output='<PRE></PRE>')
 
 SECTIONS = {'playbackActions': 'Wiedergabe', 'volumeActions': 'Lautstärke', 'soundActions': 'Klang',
             'groupActions': 'Gruppen', 'oneClickActions': 'Ein-Klick', 'followActions': 'Folgen',
@@ -836,7 +846,7 @@ def matches(received, expected):
         groups, start = [], 0
         for i in range(1, len(calls) + 1):
             if i == len(calls) or not (parallel[i] and parallel[start]):
-                groups += sorted(calls[start:i], key=str) if parallel[start] else calls[start:i]
+                groups += sorted(calls[start:i], key=lambda call: call.split()[0]) if parallel[start] else calls[start:i]
                 start = i
         return groups
 
@@ -855,7 +865,8 @@ def matches(received, expected):
 
 def clear_markers():
     """The plugin remembers its state between two requests in these files."""
-    files = [LOG.parent / 's4lox_off.tmp', BATCH, *SHM.glob('s4lox_*'), *DATA.glob('s4lox_alarm*_off.json')]
+    files = [LOG.parent / 's4lox_off.tmp', BATCH, DEBUG_FILE, *SHM.glob('s4lox_*'),
+             *DATA.glob('s4lox_alarm*_off.json')]
     for file in files:
         if file.is_file() or file.is_symlink():
             file.unlink()

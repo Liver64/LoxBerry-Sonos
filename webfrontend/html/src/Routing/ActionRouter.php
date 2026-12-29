@@ -60,7 +60,6 @@ class S4L_ActionRouter
     private static $extProviderActions = array(
         'spotify',
         'amazon',
-        'google',
         'apple',
         'napster',
         'track'
@@ -72,7 +71,6 @@ class S4L_ActionRouter
         'setledstate',
         'createstereopair',
         'seperatestereopair',
-        'networkstatus',
         'linein',
         'battery',
         'getautolinkedzones',

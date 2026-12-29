@@ -54,6 +54,10 @@ class S4L_AutoplaySettingsActions
         }
 
         $value = $this->normalizeBooleanString($this->request->get('status'));
+        if ($value !== 'true' && $value !== 'false') {
+            S4L_Logger::warning('Wrong status value for autoplay linked zones entered. Use status=true or status=false.');
+            return;
+        }
 
         try {
             $this->sonos->SetAutoplayLinkedZones($value);
@@ -73,7 +77,12 @@ class S4L_AutoplaySettingsActions
             return;
         }
 
-        $value = (int)$this->request->get('volume');
+        $value = $this->request->get('volume');
+        if (!is_numeric($value)) {
+            S4L_Logger::warning('Wrong autoplay volume entered. Only 0 to 100 is permitted.');
+            return;
+        }
+        $value = (int)$value;
         if ($value < 0) {
             $value = 0;
         }
@@ -100,6 +109,10 @@ class S4L_AutoplaySettingsActions
         }
 
         $value = $this->normalizeBooleanString($this->request->get('status'));
+        if ($value !== 'true' && $value !== 'false') {
+            S4L_Logger::warning('Wrong status value for use autoplay volume entered. Use status=true or status=false.');
+            return;
+        }
 
         try {
             $this->sonos->SetUseAutoplayVolume($value);

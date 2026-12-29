@@ -33,6 +33,7 @@ function nextradio()
         exit;
     }
 
+    $profileRequested = isset($_GET['profile']) || isset($_GET['Profile']);
     VolumeProfiles();
 
     if (isset($_GET['member']) && isset($_GET['profile']) && defined('GROUPMASTER')) {
