@@ -602,5 +602,6 @@
 			[BUGFIX] Die Einstellungsseite öffnet sich auch dann noch, wenn alle Player gelöscht oder die Einstellungen noch nie gespeichert wurden und LoxBerry danach neu gestartet wurde.
 			[BUGFIX] Radiosender und Räume mit Sonderzeichen im Namen (z.B. Rock'n'Roll) werden in den Einstellungen vollständig angezeigt und gespeichert.
 			[BUGFIX] Der Speicherpfad wird vor dem Speichern geprüft. Pfade mit Leerzeichen funktionieren jetzt, bei einem ungültigen Pfad erscheint ein Hinweis.
+			[BUGFIX] Eine alte Kopie der mitgelieferten Piper Stimmen aus einem abgebrochenen Update wird entfernt und führt nicht mehr bei jedem Plugin Update zu Warnungen im Protokoll.
 			[IMPROVEMENT] Vor der Legende unter der Playerliste steht jetzt "Hinweis zu Clip:".
  

@@ -121,7 +121,8 @@ cp "$config" /tmp/sonos-public-copy.json
 # file and the voice are in its folder, the config and a changed text in /tmp.
 aborted="$LBPDATA/sonos4lox_upgrade_aborted"
 runuser -u loxberry -- mkdir -p "$aborted/data_tts/mp3" "$aborted/piper-voices" /tmp/aborted_upgrade/config/sonos4lox
-runuser -u loxberry -- sh -c 'echo own > "$1/data_tts/mp3/own.mp3"; echo own > "$1/piper-voices/own.onnx"' _ "$aborted"
+runuser -u loxberry -- sh -c 'echo own > "$1/data_tts/mp3/own.mp3"; echo own > "$1/piper-voices/own.onnx"
+    echo old > "$1/piper-voices/de_DE-thorsten-low.onnx.json"' _ "$aborted"
 runuser -u loxberry -- mkdir /tmp/aborted_upgrade/templates
 runuser -u loxberry -- sh -c '{ cat "$1/lang/t2s-text_de.ini"; echo "; own text"; } > /tmp/aborted_upgrade/templates/t2s-text_de.ini
     printf marker > /tmp/aborted_upgrade/PREUPGRADE_OK' _ "$LBPTEMPL/sonos4lox"
