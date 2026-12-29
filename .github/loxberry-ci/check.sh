@@ -50,7 +50,27 @@ baseline_version=$(package_version /ci/baseline.zip)
 candidate_version=$(package_version /ci/candidate.zip)
 # During development the version stays at the last release.
 dpkg --compare-versions "$candidate_version" ge "$baseline_version"
+
+# An installation keeps the timer of the online check stopped for about a minute.
+# Copies of the old and the new timer go through the same pause during this test.
+timer_copy() {
+    unzip -p "$2" '*/systemd/sonos_check_on_state.timer' | tr -d '\r' \
+        | sed "s/^Unit=.*/Unit=$1.service/" > "/etc/systemd/system/$1.timer"
+    printf '[Service]\nType=oneshot\nExecStart=/bin/true\n' > "/etc/systemd/system/$1.service"
+}
+timer_copy ci-old /ci/baseline.zip
+timer_copy ci-new /ci/candidate.zip
+systemctl daemon-reload
+systemctl start ci-old.timer ci-new.timer
 install_plugin /ci/baseline.zip "$baseline_version"
+timer_state() {
+    systemctl show "$1" -p SubState,LastTriggerUSec,NextElapseUSecRealtime,NextElapseUSecMonotonic | tr '\n' ' '
+    echo
+}
+echo "Before the pause, old timer: $(timer_state ci-old.timer)"
+echo "Before the pause, new timer: $(timer_state ci-new.timer)"
+systemctl stop ci-old.timer ci-new.timer
+timers_stopped=$SECONDS
 test -s /etc/sudoers.d/Sonos
 check_sudo
 printf '| sudo nach Installation von v7.2.3 | OK |\n'
@@ -191,20 +211,7 @@ restart_timer() {
     systemctl daemon-reload
     systemctl enable --now "$timer"
 }
-timer_state() {
-    systemctl show "$timer" -p ActiveState,SubState,NextElapseUSecRealtime,NextElapseUSecMonotonic | tr '\n' ' '
-    echo
-}
-# For comparison in the log only: the same steps with the timer of v7.2.3.
-cp "/etc/systemd/system/$timer" "$fake/timer"
-unzip -p /ci/baseline.zip "*/systemd/$timer" > "/etc/systemd/system/$timer"
 restart_timer
-echo "Timer of v7.2.3: $(timer_state)"
-systemctl stop "$timer"
-cp "$fake/timer" "/etc/systemd/system/$timer"
-
-restart_timer
-echo "Timer of this version: $(timer_state)"
 for room in aus wohnzimmer; do
     runuser -u loxberry -- touch -d '5 minutes ago' "$status_dir/s4lox_on_$room.txt"
 done
@@ -226,4 +233,18 @@ timeout 15s bash -c 'until [ -n "$(find "$1" -mmin -1)" ]; do sleep 0.5; done' _
 printf '| Cronjob ersetzt einen stehengebliebenen Timer | OK |\n'
 rm -r "/etc/systemd/system/$timer.d"
 systemctl disable --now "$timer"
+systemctl daemon-reload
+
+# Only the new timer has to run again, the old one is shown for comparison.
+pause=$((timers_stopped + 65 - SECONDS))
+[ "$pause" -le 0 ] || sleep "$pause"
+systemctl daemon-reload
+systemctl start ci-old.timer ci-new.timer
+sleep 3
+echo "After the pause, old timer: $(timer_state ci-old.timer)"
+echo "After the pause, new timer: $(timer_state ci-new.timer)"
+test -n "$(systemctl show ci-new.timer -p NextElapseUSecRealtime | cut -d= -f2)"
+printf '| Timer der Online-Prüfung nach einer Minute Pause | OK |\n'
+systemctl stop ci-old.timer ci-new.timer
+rm /etc/systemd/system/ci-{old,new}.{timer,service}
 systemctl daemon-reload
