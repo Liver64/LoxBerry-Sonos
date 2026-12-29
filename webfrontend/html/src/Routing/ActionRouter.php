@@ -270,7 +270,25 @@ class S4L_ActionRouter
         'playlisturi',
         'albumuri',
         'playgong',
-        'url'
+        'url',
+        'mute',
+        'out',
+        'status',
+        'reset',
+        'clip',
+        'groupvolume',
+        'paused',
+        'playbatch',
+        'sonos',
+        'greet',
+        'calendar',
+        'region',
+        'to',
+        'traffic',
+        'model',
+        'deptime',
+        'speaker',
+        'encode'
     );
 
     private static $invalidActionHints = array(

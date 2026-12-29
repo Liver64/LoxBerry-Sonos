@@ -257,11 +257,7 @@ function RampTo()
     }
 
     $rampto = strtolower(trim((string)($_GET['rampto'] ?? '')));
-    $allowedRampTypes = [
-        'sleep' => 'SLEEP_TIMER_RAMP_TYPE',
-        'alarm' => 'ALARM_RAMP_TYPE',
-        'auto'  => 'AUTOPLAY_RAMP_TYPE',
-    ];
+    $allowedRampTypes = SonosAccess::RAMP_TYPES;
 
     if (isset($_GET['member'])) {
         LOGWARN("Queue.php: The rampto parameter does not work for members. Member volume has been set to a fixed volume.");

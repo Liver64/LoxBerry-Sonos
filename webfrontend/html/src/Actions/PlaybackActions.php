@@ -146,12 +146,16 @@ class S4L_PlaybackActions
     {
         $this->sonos = $this->coordinatorSonos();
 
-        if ($this->sonos->GetTransportInfo() == 1) {
-            $this->sonos->Pause();
-        } else {
-            $this->sonos->Play();
+        try {
+            if ($this->sonos->GetTransportInfo() == 1) {
+                $this->sonos->Pause();
+            } else {
+                $this->sonos->Play();
+            }
+            S4L_Logger::debug('Toggle has been executed.');
+        } catch (Exception $e) {
+            S4L_Logger::warning('Toggle skipped because Sonos rejected the current playback state: ' . $e->getMessage());
         }
-        S4L_Logger::debug('Toggle has been executed.');
     }
 
     private function next()
@@ -172,9 +176,9 @@ class S4L_PlaybackActions
     {
         $this->sonos = $this->coordinatorSonos();
         $positionInfo = $this->sonos->GetPositionInfo();
-        $currentTrack = $positionInfo['Track'];
 
-        if ($currentTrack <> '1') {
+        // The first track has no predecessor, an empty queue reports track 0.
+        if ((int)$positionInfo['Track'] > 1) {
             $this->sonos->Previous();
             S4L_Logger::debug('Previous has been executed.');
         }
@@ -203,7 +207,7 @@ class S4L_PlaybackActions
 
             $volume = $this->contextValue('volume', null);
             if ($this->sonos->GetVolume() <= $this->config['TTS']['volrampto']) {
-                $this->sonos->RampToVolume($this->config['TTS']['rampto'], $volume);
+                $this->sonos->RampToVolume($this->rampType(), $volume);
                 $this->sonos->Play();
             } else {
                 $this->sonos->Play();
@@ -213,6 +217,17 @@ class S4L_PlaybackActions
         }
 
         S4L_Logger::debug('Playqueue has been executed.');
+    }
+
+    /**
+     * The settings page saves auto, sleep or alarm. Without a valid setting use auto, its default.
+     */
+    private function rampType()
+    {
+        $types = SonosAccess::RAMP_TYPES;
+        $setting = isset($this->config['TTS']['rampto']) ? $this->config['TTS']['rampto'] : 'auto';
+
+        return isset($types[$setting]) ? $types[$setting] : $types['auto'];
     }
 
     private function clearqueue()

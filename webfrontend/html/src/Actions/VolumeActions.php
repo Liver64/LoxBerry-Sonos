@@ -217,13 +217,14 @@ class S4L_VolumeActions
     {
         $mute = $this->request->get('mute', null);
 
-        if (($mute == 1) || ($mute == 0)) {
-            $this->sonos->SetGroupMute($mute);
+        // Accept true and false as well, the values of the mute action.
+        if (in_array($mute, array('0', '1', 'false', 'true'), true)) {
+            $this->sonos->SetGroupMute($mute === '1' || $mute === 'true');
             S4L_Logger::info('Group mute has been set to ' . $mute . '.');
             return;
         }
 
-        S4L_Logger::warning('Unknown group mute value.');
+        S4L_Logger::warning('Wrong group mute value entered. Use 0 for off or 1 for on.');
     }
 
     private function getGroupVolume()
@@ -238,14 +239,26 @@ class S4L_VolumeActions
     private function setGroupVolume()
     {
         $groupVolume = $this->request->get('volume', null);
-        SetGroupVolume($groupVolume);
+
+        if (!is_numeric($groupVolume) || $groupVolume < 0 || $groupVolume > 100) {
+            S4L_Logger::warning('Wrong group volume entered. Only 0 to 100 is permitted.');
+            return;
+        }
+
+        SetGroupVolume((int)$groupVolume);
         S4L_Logger::info('Group volume has been set.');
     }
 
     private function setRelativeGroupVolume()
     {
         $groupVolume = $this->request->get('volume', null);
-        SetRelativeGroupVolume($groupVolume);
+
+        if (!is_numeric($groupVolume) || $groupVolume < -100 || $groupVolume > 100) {
+            S4L_Logger::warning('Wrong relative group volume entered. Only -100 to 100 is permitted.');
+            return;
+        }
+
+        SetRelativeGroupVolume((int)$groupVolume);
         S4L_Logger::info('Relative group volume has been set.');
     }
 

@@ -9,6 +9,15 @@ declare(strict_types = 1);
 
 class SonosAccess
 {
+    /**
+     * Ramp types of Sonos by the names used in the settings and in the URL parameter rampto.
+     */
+    const RAMP_TYPES = [
+        'sleep' => 'SLEEP_TIMER_RAMP_TYPE',
+        'alarm' => 'ALARM_RAMP_TYPE',
+        'auto'  => 'AUTOPLAY_RAMP_TYPE',
+    ];
+
     public $address;
 
     /**
@@ -1946,6 +1955,25 @@ class SonosAccess
             [
                 new SoapParam('0', 'InstanceID'),
                 new SoapParam($bass, 'DesiredBass')
+            ]
+        );
+    }
+
+
+	/**
+	 * Reset bass, treble and loudness of a zone to the Sonos defaults
+	 *
+	 * @return: None
+	 */
+
+    public function ResetBasicEQ()
+    {
+        $this->processSoapCall(
+            '/MediaRenderer/RenderingControl/Control',
+            'urn:schemas-upnp-org:service:RenderingControl:1',
+            'ResetBasicEQ',
+            [
+                new SoapParam('0', 'InstanceID')
             ]
         );
     }
