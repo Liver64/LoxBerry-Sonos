@@ -184,6 +184,8 @@ await check('Einstellungen in Desktop- und Handybreite', async () => {
     assert.notEqual(players, 360);
     assert.deepEqual(others, { s4l_t2s: 360, s4l_tv: 360, s4l_loxone: 360, s4l_options: 360 });
     await assertCardsFit();
+    const soundbar = await page.locator('.sb_single_table').first().evaluate((table) => [table.offsetWidth, table.parentElement.clientWidth]);
+    assert.ok(soundbar[0] >= soundbar[1] - 2, `The soundbar table is ${soundbar[0]}px wide, its frame ${soundbar[1]}px`);
     await shot('einstellungen-desktop');
     await page.setViewportSize({ width: 390, height: 844 });
     await openSettings();
