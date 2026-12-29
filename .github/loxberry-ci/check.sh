@@ -144,6 +144,7 @@ timeout 10s bash -c 'until curl -fsS http://127.0.0.1:1400/info >/dev/null 2>&1;
 status_dir="$LBPDATA/sonos4lox/PlayerStatus"
 mkdir -p "$status_dir"
 touch "$status_dir"/s4lox_on_{aus,wohnzimmer,gaestezimmer,bad}.txt
+chown -R loxberry:loxberry "$status_dir"
 jq '.sonoszonen = ({aus: "127.0.0.2", wohnzimmer: "127.0.0.1", gaestezimmer: "127.0.0.1", bad: "127.0.0.1"}
     | map_values([., "R1", "ARC", "", "", "", "off", "S19", "NOSUB", "2", "NOSUR", "1", "", "SB", "false", "", ""]))' \
     "$config" > "$fake/config.json"
@@ -173,10 +174,16 @@ timer=sonos_check_on_state.timer
 last_check="$LBPLOG/sonos4lox/.checkstate.lock"
 jq '.SYSTEM.checkonline = "true"' "$config" > "$fake/config.json"
 cp "$fake/config.json" "$config"
+fail_check() {
+    systemctl status "$timer" sonos_check_on_state.service --no-pager --full || true
+    journalctl -u sonos_check_on_state.service -u "$timer" -n 40 --no-pager || true
+    ls -l --time-style=full-iso "$status_dir" "$last_check" || true
+    exit 1
+}
 restart_timer() {
     systemctl daemon-reload
     systemctl enable --now "$timer"
-    systemctl start sonos_check_on_state.service
+    systemctl start sonos_check_on_state.service || fail_check
     systemctl stop "$timer" sonos_check_on_state.service
     systemctl daemon-reload
     systemctl enable --now "$timer"
@@ -199,9 +206,7 @@ for room in aus wohnzimmer; do
     runuser -u loxberry -- touch -d '5 minutes ago' "$status_dir/s4lox_on_$room.txt"
 done
 if ! timeout 90s bash -c 'while [ -e "$1/s4lox_on_aus.txt" ] || [ -z "$(find "$1/s4lox_on_wohnzimmer.txt" -mmin -2)" ]; do sleep 1; done' _ "$status_dir"; then
-    systemctl status "$timer" sonos_check_on_state.service --no-pager || true
-    ls -l --time-style=full-iso "$status_dir" "$last_check"
-    exit 1
+    fail_check
 fi
 printf '| Online-Prüfung läuft nach Neustart des Timers weiter | OK |\n'
 
@@ -214,7 +219,7 @@ systemctl is-active --quiet "$timer"
 runuser -u loxberry -- touch -d '10 minutes ago' "$last_check"
 cron_job=$(grep -l CheckState.php "$LBHOMEDIR"/system/cron/cron.01min/*)
 runuser -u loxberry -- timeout 5s bash "$cron_job" > /dev/null 2>&1 || true
-timeout 15s bash -c 'until [ -n "$(find "$1" -mmin -1)" ]; do sleep 0.5; done' _ "$last_check"
+timeout 15s bash -c 'until [ -n "$(find "$1" -mmin -1)" ]; do sleep 0.5; done' _ "$last_check" || fail_check
 printf '| Cronjob ersetzt einen stehengebliebenen Timer | OK |\n'
 rm -r "/etc/systemd/system/$timer.d"
 systemctl disable --now "$timer"
