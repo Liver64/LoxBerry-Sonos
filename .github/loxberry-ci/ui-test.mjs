@@ -295,7 +295,7 @@ await check('Tooltips der Audio Profile sichtbar', async () => {
 await check('Seite Testing bedienbar', async () => {
     await page.setViewportSize({ width: 1500, height: 1000 });
     await page.goto(testing);
-    assert.ok(await page.locator('link[href*="/LayoutUI/sonos.css"]').count(), 'sonos.css is not linked');
+    assert.ok(await page.locator('link[href*="/LayoutUI/layout/layout.css"]').count(), 'layout.css is not linked');
     const editor = page.locator('.testing-json-toggle-content');
     assert.ok(await editor.isHidden());
     await page.locator('label.lb-toggle[for="testing_json_toggle"]').click();

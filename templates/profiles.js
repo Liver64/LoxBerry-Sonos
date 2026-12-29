@@ -553,7 +553,7 @@ function create_new_profile() {
 	var iteration = 0;
 	var trHTML = '';
 
-	/* Keep MA/ME width aligned with index.cgi and sonos.css */
+	/* Keep MA/ME width aligned with index.cgi and layout.css */
 	var profile_check_col_width = 50;
 
 	$.ajax({
