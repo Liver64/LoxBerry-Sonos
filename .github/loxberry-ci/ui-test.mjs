@@ -292,6 +292,12 @@ await check('Liquid Glass mit Effekt und Slider', async () => {
 
     await page.goto(details);
     await themeActive('liquid-glass');
+    // Without a fade the selection never shows the white default, even if the theme comes late.
+    const rampto = await page.locator('#rampto-selector label').evaluateAll((labels) => labels.map((label) =>
+        ({ top: Math.round(label.getBoundingClientRect().top), fade: getComputedStyle(label).transitionProperty })));
+    assert.equal(rampto.length, 3);
+    assert.equal(new Set(rampto.map(({ top }) => top)).size, 1, 'Sleep / Alarm / Auto is not on one line');
+    assert.ok(rampto.every(({ fade }) => fade === 'none'), 'Sleep / Alarm / Auto fades from the default look');
     await page.locator('.lb-lg-real-glass > .lb-lg-glass-filter').first().waitFor({ state: 'attached' });
     const thumb = page.locator('.s4lox-glass-slider:has(#volume__glass) [role="slider"]');
     await thumb.waitFor();

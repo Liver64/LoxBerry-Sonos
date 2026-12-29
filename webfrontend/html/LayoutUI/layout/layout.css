@@ -9,6 +9,7 @@ body.theme-glass #tblzonen td:nth-child(5) img { background: rgba(255, 255, 255,
 #main_form font[color="blue"] { color: var(--lb-primary, blue); }
 :is(#main_form, #detail_form) table.s4l-settings { table-layout: fixed; }
 :is(#main_form, #detail_form) .tts-engine-group { flex-wrap: wrap; max-width: 100%; }
+#detail_form #rampto-selector { flex-wrap: nowrap; }
 
 /* ---------- players ---------- */
 #tblzonen { width: 100% !important; margin-top: 8px; border-collapse: collapse; color: var(--lb-text, inherit); font-family: var(--lb-font, inherit); }

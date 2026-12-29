@@ -595,4 +595,5 @@
 			[IMPROVEMENT] Nicht mehr benötigte Dateien entfernt: eine Testseite für das PHP-Log, die ohne Anmeldung erreichbar war, sowie doppelte oder ungenutzte Skripte und Stylesheets der Oberfläche.
 			[IMPROVEMENT] Der Online-Punkt eines Players ist orange, solange der Player außerhalb seiner eingestellten Aktivzeit gesperrt ist; Punkt und Zeitfelder aktualisieren sich ohne Neuladen der Seite.
 			[IMPROVEMENT] Im Theme Liquid Glass stehen Modell und IP-Adresse in der Playerliste nicht mehr direkt am Rand der Felder.
+			[BUGFIX] Die Auswahl Sleep / Alarm / Auto blitzt im Theme Liquid Glass beim Laden nicht mehr weiß auf und bleibt in allen Themes in einer Zeile.
  
