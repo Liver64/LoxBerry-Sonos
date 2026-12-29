@@ -12,7 +12,6 @@
  * Migrated actions in V01.0:
  * - spotify
  * - amazon
- * - google (guarded: only executed if AddGoogle() exists in MusicService.php)
  * - apple
  * - napster
  * - track
@@ -49,9 +48,6 @@ class S4L_ExtProviderActions
                 return;
             case 'amazon':
                 $this->runProvider('AddAmazon', 'Amazon');
-                return;
-            case 'google':
-                $this->runProvider('AddGoogle', 'Google');
                 return;
             case 'apple':
                 $this->runProvider('AddApple', 'Apple');

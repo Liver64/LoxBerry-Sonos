@@ -25,7 +25,6 @@ class S4L_OneClickActions
     private $sonoszone;
     private $sonos;
     private $volume;
-    private $profileSelected;
 
     public function __construct($context, S4L_Request $request)
     {
@@ -35,7 +34,6 @@ class S4L_OneClickActions
         $this->sonoszone = $this->contextValue('sonoszone', array());
         $this->sonos = $this->contextValue('sonos');
         $this->volume = $this->contextValue('volume', null);
-        $this->profileSelected = $this->contextValue('profile_selected', array());
     }
 
     public function handle($action)
@@ -69,6 +67,14 @@ class S4L_OneClickActions
 
     private function nextPush()
     {
+        global $profile_details;
+
+        $profileRequested = $this->request->has('profile') || $this->request->has('Profile');
+        if ($this->request->has('profile')) {
+            // Stops the request if the profile does not exist.
+            get_profile_details();
+        }
+
         $this->sonos = $this->coordinatorSonos();
         $posinfo = $this->sonos->GetPositionInfo();
 
@@ -93,9 +99,10 @@ class S4L_OneClickActions
             S4L_Logger::debug('Nextpush has been executed. Unknown player state, fallback to radio.');
         }
 
-        if ($this->request->has('profile') || $this->request->has('Profile')) {
-            if (isset($this->profileSelected[0]['Player'][$this->master][0]['Volume'])) {
-                $this->newSonos($this->master)->SetVolume($this->profileSelected[0]['Player'][$this->master][0]['Volume']);
+        if ($profileRequested) {
+            $profileVolume = $profile_details[0]['Player'][$this->master][0]['Volume'] ?? '';
+            if (is_numeric($profileVolume)) {
+                $this->newSonos($this->master)->SetVolume((int)$profileVolume);
                 return;
             }
         }

@@ -18,7 +18,7 @@ function CreateStereoPair() {
 	global $config, $sonos, $sonoszone;
 	
 	$lf = $_GET['zone']; // is automatically Master
-	$rf = $_GET['pair'];
+	$rf = trim((string)($_GET['pair'] ?? ''));
 	$check = CompletionCheckCreate($lf, $rf);
 	$rinconlf = $sonoszone[$lf][1];
 	$rinconrf = $sonoszone[$rf][1];
@@ -40,7 +40,7 @@ function CreateStereoPair() {
 	global $config, $sonos, $sonoszone;
 	
 	$lf = $_GET['zone']; // is automatically Master
-	$rf = $_GET['pair'];
+	$rf = trim((string)($_GET['pair'] ?? ''));
 	$check = CompletionCheckSeperate($lf, $rf);
 	$rinconlf = $sonoszone[$lf][1];
 	$rinconrf = $sonoszone[$rf][1];
@@ -70,6 +70,10 @@ function CreateStereoPair() {
 	// check if member for pairing has been entered
 	if (empty($rf)) {
 		LOGWARN("Grouping.php: Please specify the second zone for creating a stereo pair.");
+		exit;
+	}
+	if (!isset($sonoszone[$rf])) {
+		LOGWARN("Grouping.php: The second zone for creating a stereo pair is unknown or offline. Please correct the request.");
 		exit;
 	}
 	$lfbox = $sonoszone[$lf][2];
@@ -113,8 +117,10 @@ function CreateStereoPair() {
 		LOGWARN("Grouping.php: Please specify the second zone to separate the stereo pair.");
 		exit;
 	}
-	$lfbox = $sonoszone[$lf][2];
-	$rfbox = $sonoszone[$rf][2];
+	if (!isset($sonoszone[$rf])) {
+		LOGWARN("Grouping.php: The second zone to separate the stereo pair is unknown or offline. Please correct the request.");
+		exit;
+	}
 	// check if zones are not doubled in syntax
 	if ($lf == $rf) {
 		LOGWARN("Grouping.php: Zone ".$rf." cannot remove itself. Please correct the request.");

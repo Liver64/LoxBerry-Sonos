@@ -441,9 +441,11 @@ function DelPlaylist()
  */
 function random_playlist()
 {
-    global $sonos, $sonoszone, $master, $min_vol, $volume, $config;
+    global $sonos, $sonoszone, $master, $min_vol, $volume, $config, $profile_details;
 
-    if (isset($_GET['member']) && defined('GROUPMASTER')) {
+    $profileRequested = isset($_GET['profile']) || isset($_GET['Profile']);
+
+    if ((isset($_GET['member']) || $profileRequested) && defined('GROUPMASTER')) {
         $master = GROUPMASTER;
     } else {
         $master = trim((string)($_GET['zone'] ?? $master));
@@ -502,7 +504,9 @@ function random_playlist()
     $sonos->AddToQueue($plfile);
     $sonos->SetQueue('x-rincon-queue:' . trim($sonoszone[$master][1]) . '#0');
 
-    if (isset($_GET['volume'])) {
+    if ($profileRequested) {
+        $volume = s4lox_playlist_normalize_volume($profile_details[0]['Player'][$master][0]['Volume'] ?? '', $sonoszone[$master][4]);
+    } elseif (isset($_GET['volume'])) {
         $volume = s4lox_playlist_normalize_volume($_GET['volume'], $sonoszone[$master][4]);
     } elseif (isset($_GET['keepvolume'])) {
         if ((int)$tmp_volume >= (int)$min_vol) {
@@ -514,6 +518,7 @@ function random_playlist()
         $volume = s4lox_playlist_normalize_volume($sonoszone[$master][4], 25);
     }
 
+    $sonos->SetVolume($volume);
     LOGOK("Playlist.php: Random playlist '" . s4lox_playlist_log_value(urldecode($title)) . "' has been added to the queue.");
     $sonos->Play();
 }

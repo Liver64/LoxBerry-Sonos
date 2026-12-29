@@ -185,6 +185,22 @@ function titelinfo()  {
 
 
 /**
+/* Funktion : s4lox_info_log_tail --> liefert das Ende einer Protokolldatei
+/*
+/* @param: 	Datei
+/* @return: Text
+**/	
+
+function s4lox_info_log_tail($file)  {
+	
+	if (!is_readable($file))  {
+		return "";
+	}
+	return (string)file_get_contents($file, false, null, max(0, filesize($file) - 500000));
+}
+
+
+/**
 /* Funktion : debugInfo --> erstellt notwendige Informationen zum debugging
 /*
 /* @param: 	empty
@@ -193,254 +209,138 @@ function titelinfo()  {
 
 function debugInfo()     {
 	
-	global $config, $sonos, $actual, $sonoszone, $master, $lbversion, $plugindata, $level, $ms, $heute, $lbpdatadir, $debuggingfile, $lbplogdir;
+	global $config, $sonoszone, $master, $lbversion, $plugindata, $level, $ms, $heute, $lbpdatadir, $debuggingfile, $lbplogdir, $folfilePlOn, $lbhomedir;
 	
-	require_once(LBPHTMLDIR . '/src/Support/Xml/XmlToArray.php');
+	require_once __DIR__ . '/src/Support/Xml/XmlToArray.php';
 	
 	$debugconfig = $config;
-	#print_r($debugconfig);
 	
-	$sw = file_get_contents("http://".$sonoszone[$master][0] .":1400/xml/device_description.xml");
-	$swv = new SimpleXMLElement($sw);
+	$context = stream_context_create(array('http' => array('timeout' => 3)));
+	$sw = @file_get_contents("http://".$sonoszone[$master][0].":1400/xml/device_description.xml", false, $context);
+	$swv = $sw ? simplexml_load_string($sw) : false;
 	
 	$debugconfig['GENERAL']['Loxberry Version'] = $lbversion;
 	$debugconfig['GENERAL']['Loxberry IPv4'] = LBSystem::get_localip();
-	$debugconfig['GENERAL']['Plugin Version'] = $plugindata['PLUGINDB_VERSION'];
-	$debugconfig['GENERAL']['Sonos Version'] = (string)$swv->device->displayVersion[0];
-	#$debugconfig['GENERAL']['Sonos Player Generation'] = (string);
+	$debugconfig['GENERAL']['Plugin Version'] = $plugindata['PLUGINDB_VERSION'] ?? '';
+	$debugconfig['GENERAL']['Sonos Version'] = $swv ? (string)$swv->device->displayVersion : '';
 	$debugconfig['GENERAL']['Plugin Loglevel'] = $level;
 	$debugconfig['GENERAL']['Installed Plugins'] = array();
+	foreach (LBSystem::get_plugins() as $plugin)    {
+		$debugconfig['GENERAL']['Installed Plugins'][] = $plugin['PLUGINDB_TITLE'] ?? '';
+	}
 	
+	# Personal data and settings which are not required for the analysis
 	unset($debugconfig['LOCATION']);
-	unset($debugconfig['MP3']['volumeup']);
-	unset($debugconfig['MP3']['volumedown']);
-	unset($debugconfig['MP3']['cachesize']);
-	unset($debugconfig['MP3']['MP3store']);
-	unset($debugconfig['SYSTEM']['httpinterface']);
-	#unset($debugconfig['SYSTEM']['checkonline']);
-	unset($debugconfig['SYSTEM']['checkt2s']);
-	unset($debugconfig['SYSTEM']['smbinterface']);
-	#unset($debugconfig['SYSTEM']['hw_update']);
-	unset($debugconfig['SYSTEM']['hw_update_day']);
-	unset($debugconfig['SYSTEM']['hw_update_power']);
-	unset($debugconfig['SYSTEM']['hw_update_time']);
-	unset($debugconfig['SYSTEM']['path']);
-	unset($debugconfig['SYSTEM']['ttspath']);
-	unset($debugconfig['TTS']['phonemute']);
-	unset($debugconfig['TTS']['volrampto']);
-	unset($debugconfig['TTS']['audiocodec']);
-	unset($debugconfig['TTS']['sleeptimegong']);
-	unset($debugconfig['TTS']['lamePath']);
-	unset($debugconfig['TTS']['rampto']);
-	unset($debugconfig['TTS']['correction']);
-	unset($debugconfig['TTS']['regionms']);
-	unset($debugconfig['VARIOUS']['phonestop']);
-	unset($debugconfig['VARIOUS']['donate']);
-	unset($debugconfig['VARIOUS']['CALDav2']);
-	unset($debugconfig['VARIOUS']['CALDavMuell']);
-	unset($debugconfig['VARIOUS']['cron']);
-	
-	$folfilePlOn = "$lbpdatadir/PlayerStatus/s4lox_on_";				// Folder and file name for Player Status
-	$soundbars = identSB($sonoszone, $folfilePlOn);
-	
-	$pluginarray = LBSystem::get_plugins();
-	foreach ($pluginarray as $key)    {
-		array_push($debugconfig['GENERAL']['Installed Plugins'], $key['PLUGINDB_TITLE']);
-	}
-	foreach ($debugconfig['sonoszonen'] as $zonepl => $val)    {
-		$port = 1400;
-		$timeout = 1;
-		unset($debugconfig['sonoszonen'][$zonepl][0]); // IP
-		unset($debugconfig['sonoszonen'][$zonepl][1]); // RinconID
-		unset($debugconfig['sonoszonen'][$zonepl][2]); // Player Type
-		unset($debugconfig['sonoszonen'][$zonepl][3]); // Vol
-		unset($debugconfig['sonoszonen'][$zonepl][4]); // Vol
-		unset($debugconfig['sonoszonen'][$zonepl][5]); // Vol
-		unset($debugconfig['sonoszonen'][$zonepl][6]); // T2S
-		unset($debugconfig['sonoszonen'][$zonepl][7]); // Model No.
-		unset($debugconfig['sonoszonen'][$zonepl][8]); // SUB
-		unset($debugconfig['sonoszonen'][$zonepl][9]); // Household
-		unset($debugconfig['sonoszonen'][$zonepl][10]); // Mac
-		unset($debugconfig['sonoszonen'][$zonepl][11]); // Audio
-		unset($debugconfig['sonoszonen'][$zonepl][12]); // Voice
-		unset($debugconfig['sonoszonen'][$zonepl][13]); // Soundbar
-		#$data['IP-ADDRESS'] = $val[0];
-		$split_ip = explode(".", $val[0]);
-		#print_r($split_ip);
-		$split_ip[3] = "xxx";
-		$ipadr = $split_ip[0].".".$split_ip[1].".".$split_ip[2].".".$split_ip[3];
-		#$data['IP-ADDRESS'] = $ipadr;
-		$handle = @stream_socket_client("$val[0]:$port", $errno, $errstr, $timeout);
-		if($handle) {
-			$data['STATUS'] = "Online";
-		} else {
-			$data['STATUS'] = "Offline";
+	$remove = array(
+		'MP3'     => array('volumeup', 'volumedown', 'cachesize', 'MP3store'),
+		'SYSTEM'  => array('httpinterface', 'httpsinterface', 'checkt2s', 'smbinterface', 'hw_update_day', 'hw_update_power',
+						   'hw_update_time', 'path', 'ttspath'),
+		'TTS'     => array('phonemute', 'volrampto', 'audiocodec', 'sleeptimegong', 'lamePath', 'rampto', 'correction', 'regionms',
+						   'hostip', 'apikeys', 'secretkeys', 'API-key', 'secret-key', 'responsivevoice_key'),
+		'VARIOUS' => array('phonestop', 'donate', 'CALDav2', 'CALDavMuell', 'cron'),
+	);
+	foreach ($remove as $section => $keys)    {
+		foreach ($keys as $key)    {
+			unset($debugconfig[$section][$key]);
 		}
-		if ($debugconfig['sonoszonen'][$zonepl][6] == "On")  {
-			$data['T2S SELECTED'] = "Yes";
-		} else {
-			$data['T2S SELECTED'] = "No";
-		}
-		$data['MODEL NO'] = $val[7];
-		$data['PLAYER TYPE'] = $val[2];
-		if ($val[13] == "SB")  {
-			$data['SOUNDBAR'] = "Yes";
-		} else {
-			$data['SOUNDBAR'] = "No";
-		}
-		if ($val[8] == "SUB")  {
-			$data['SUB'] = "Yes";
-		} else {
-			$data['SUB'] = "No";
-		}
-		if ($val[10] === "SUR")  {
-			$data['SURROUND'] = "Yes";
-		} else {
-			$data['SURROUND'] = "No";
-		}
-		if (is_enabled($val[11]))  {
-			$data['AUDIO'] = "Yes";
-		} else {
-			$data['AUDIO'] = "No";
-		}
-		if (is_enabled($val[12]))  {
-			$data['VOICE'] = "Yes";
-		} else {
-			$data['VOICE'] = "No";
-		}
-		$data['ACTIVE FROM'] = $debugconfig['sonoszonen'][$zonepl][15];
-		$data['ACTIVE TO'] = $debugconfig['sonoszonen'][$zonepl][16];
-		
-		$debugconfig['sonoszonen'][$zonepl] = $data;
 	}
-	if (count($ms) > 0)    {
-		$debugconfig['LOXONE']['Miniserver'] = "available";
-	} else {
-		$debugconfig['LOXONE']['Miniserver'] = "Not available";
-	}
-	unset($debugconfig['LOXONE']['Loxone']);
-	if (is_enabled($debugconfig['VARIOUS']['announceradio']))    {
-		$debugconfig['VARIOUS']['announceradio'] = "enabled";
-	} else {
-		$debugconfig['VARIOUS']['announceradio'] = "disabled";
-	}
-	if (is_enabled($debugconfig['VARIOUS']['announceradio_always']))    {
-		$debugconfig['VARIOUS']['announceradio_always'] = "enabled";
-	} else {
-		$debugconfig['VARIOUS']['announceradio_always'] = "disabled";
-	}
-	if (is_enabled($debugconfig['VARIOUS']['volmax']))    {
-		$debugconfig['VARIOUS']['volmax'] = "enabled";
-	} else {
-		$debugconfig['VARIOUS']['volmax'] = "disabled";
-	}
-	if ($debugconfig['TTS']['apikey'] != "")    {
-		unset($debugconfig['TTS']['apikeys']);
-		$debugconfig['TTS']['apikey'] = "valid";
-	}
-	if ($debugconfig['TTS']['secretkey'] != "")    {
-		unset($debugconfig['TTS']['secretkeys']);
-		$debugconfig['TTS']['secretkey'] = "valid";
-	}
-	unset($debugconfig['LOXONE']['LoxPort']);
-	if (is_enabled($debugconfig['LOXONE']['LoxDaten']))    {
-		$debugconfig['LOXONE']['LoxDaten'] = "enabled";
-		if (is_enabled($debugconfig['LOXONE']['LoxDatenMQTT']))    {
-			$debugconfig['LOXONE']['LoxDatenProtocol'] = "MQTT";
-		} else {
-			$debugconfig['LOXONE']['LoxDatenProtocol'] = "UDP";
-			if (is_disabled($debugconfig['LOXONE']['LoxPort']))    {
-				$debugconfig['LOXONE']['LoxPort'] = "entered";
-			}
-		}
-	} else {
-		$debugconfig['LOXONE']['LoxDaten'] = "disabled";
-	}
-	unset($debugconfig['LOXONE']['LoxDatenMQTT']);
-	# Anynomise last digits of IP-Address
-	#foreach ($debugconfig['sonoszonen'] as $key => $value)   {
-		#$data['IPADR'] = substr($value[0], 0, 10).".xxx";
-	#}
-	if ($debugconfig['TTS']['t2s_engine'] == "9001")   {
-		$debugconfig['TTS']['t2s_engine'] = "MS Azure";
-		$debugconfig['TTS']['secretkey'] = "";
-	} elseif ($debugconfig['TTS']['t2s_engine'] == "8001")  {
-		$debugconfig['TTS']['t2s_engine'] = "Google Cloud";
-		$debugconfig['TTS']['secretkey'] = "";
-	} elseif ($debugconfig['TTS']['t2s_engine'] == "4001")  {
-		$debugconfig['TTS']['t2s_engine'] = "AWS Polly";
-	} elseif ($debugconfig['TTS']['t2s_engine'] == "5001")  {
-		$debugconfig['TTS']['t2s_engine'] = "Pico TTS";
-		$debugconfig['TTS']['apikey'] = "";
-		$debugconfig['TTS']['secretkey'] = "";
-	} elseif ($debugconfig['TTS']['t2s_engine'] == "7001")  {
-		$debugconfig['TTS']['t2s_engine'] = "Google";
-		$debugconfig['TTS']['apikey'] = "";
-		$debugconfig['TTS']['secretkey'] = "";
-	} elseif ($debugconfig['TTS']['t2s_engine'] == "6001")  {
-		$debugconfig['TTS']['t2s_engine'] = "Responsive Voice";
-		$debugconfig['TTS']['apikey'] = "";
-		$debugconfig['TTS']['secretkey'] = "";
-	} elseif ($debugconfig['TTS']['t2s_engine'] == "3001")  {
-		$debugconfig['TTS']['t2s_engine'] = "OSX";
-		$debugconfig['TTS']['apikey'] = "";
-		$debugconfig['TTS']['secretkey'] = "";
-	} elseif ($debugconfig['TTS']['t2s_engine'] == "1001")  {
-		$debugconfig['TTS']['t2s_engine'] = "Voice RSS";
-		$debugconfig['TTS']['secretkey'] = "";
-	} elseif ($debugconfig['TTS']['t2s_engine'] == "9011")  {
-		$debugconfig['TTS']['t2s_engine'] = "ElevenLabs";
-		$debugconfig['TTS']['secretkey'] = "";
-	} else {
-		$debugconfig['TTS']['t2s_engine'] = "No TTS Provider selected";
-	}
-	$i = 0;
-	foreach($soundbars as $key => $value)   {
-		$sonos = new SonosAccess($sonoszone[$key][0]);
-		$debugconfig['SOUNDBARS']['TV_MONITOR_STATUS'] = $config['VARIOUS']['tvmon'];
-		$debugconfig['SOUNDBARS']['START_TIME'] = $config['VARIOUS']['starttime'];
-		$debugconfig['SOUNDBARS']['END_TIME'] = $config['VARIOUS']['endtime'];
-		$Autoplay = $sonos->GetAutoplayRoomUUID();
-		if (empty($Autoplay['RoomUUID']))    {
-			$debugconfig['SOUNDBARS'][$key]['AUTOPLAY'] = "Off";
-		} else {
-			$debugconfig['SOUNDBARS'][$key]['AUTOPLAY'] = "On";
-		}
-		$Autoplaylinked = $sonos->GetAutoplayLinkedZones();
-		if ($Autoplaylinked[IncludeLinkedZones] == "0")    {
-			$debugconfig['SOUNDBARS'][$key]['AUTOPLAY_LINKED_ZONES'] = "Off";
-		} else {
-			$debugconfig['SOUNDBARS'][$key]['AUTOPLAY_LINKED_ZONES'] = "On";
-		}
-		#print_r($config['sonoszonen']);
-		$debugconfig['SOUNDBARS'][$key]['DETAILS']['NIGHT_FROM_TIME'] = $config['sonoszonen'][$key][14]['fromtime'];
-		$debugconfig['SOUNDBARS'][$key]['DETAILS']['SUB_LEVEL'] = $config['sonoszonen'][$key][14]['tvmonnightsublevel'];
-		$debugconfig['SOUNDBARS'][$key]['DETAILS']['SUBWOOFER'] = $config['sonoszonen'][$key][14]['tvmonnightsub'];
-		$debugconfig['SOUNDBARS'][$key]['DETAILS']['NIGHT_MODE'] = $config['sonoszonen'][$key][14]['tvmonnight'];
-		$debugconfig['SOUNDBARS'][$key]['DETAILS']['SPEECH_MODE'] = $config['sonoszonen'][$key][14]['tvmonspeech'];
-		$debugconfig['SOUNDBARS'][$key]['DETAILS']['SURROUND'] = $config['sonoszonen'][$key][14]['tvmonsurr'];
-		$debugconfig['SOUNDBARS'][$key]['DETAILS']['TV_VOLUME'] = $config['sonoszonen'][$key][14]['tvvol'];
-		$debugconfig['SOUNDBARS'][$key]['DETAILS']['ZONE_STATUS'] = $config['sonoszonen'][$key][14]['usesb'];
+	# Never write the keys itself
+	foreach (array('apikey', 'secretkey') as $key)    {
+		$debugconfig['TTS'][$key] = empty($config['TTS'][$key]) ? "" : "entered";
 	}
 	
-	$actual = saveZonesStatus();
-	$debugconfig['SNAPSHOT CURRENT'] = $actual;
+	$engines = array(
+		'1001' => 'Voice RSS',
+		'4001' => 'AWS Polly',
+		'6001' => 'Responsive Voice',
+		'8001' => 'Google Cloud',
+		'9001' => 'MS Azure',
+		'9011' => 'ElevenLabs',
+		'9012' => 'Piper',
+	);
+	$debugconfig['TTS']['t2s_engine'] = $engines[$config['TTS']['t2s_engine'] ?? ''] ?? "No TTS Provider selected";
 	
-	$xml = $sonos->GetZoneStates();
-	# https://github.com/vyuldashev/xml-to-array/tree/master
-	$array = XmlToArray::convert($xml);
-	$interim = $array['ZoneGroupState']['ZoneGroups']['ZoneGroup'];
-	$debugconfig['ZONE INFOS'] = $interim;
-	$actlog = file_get_contents($lbplogdir."/s4lox_debug_".$heute.".log");
-	$debugconfig['SONOS_LOG'] = $actlog;
-	$phplog = file_get_contents(LBHOMEDIR."/log/system_tmpfs/apache2/php.log");
-	$debugconfig['PHP_LOG'] = $phplog;
-	#print_r($debugconfig);
+	foreach (($config['sonoszonen'] ?? array()) as $zonepl => $val)    {
+		$debugconfig['sonoszonen'][$zonepl] = array(
+			'STATUS'       => is_file($folfilePlOn.$zonepl.".txt") ? "Online" : "Offline",
+			'T2S SELECTED' => is_enabled($val[6] ?? '') ? "Yes" : "No",
+			'MODEL NO'     => $val[7] ?? '',
+			'PLAYER TYPE'  => $val[2] ?? '',
+			'SOUNDBAR'     => ($val[13] ?? '') == "SB" ? "Yes" : "No",
+			'SUB'          => ($val[8] ?? '') == "SUB" ? "Yes" : "No",
+			'SURROUND'     => ($val[10] ?? '') == "SUR" ? "Yes" : "No",
+			'AUDIO'        => is_enabled($val[11] ?? '') ? "Yes" : "No",
+			'VOICE'        => is_enabled($val[12] ?? '') ? "Yes" : "No",
+			'ACTIVE FROM'  => $val[15] ?? '',
+			'ACTIVE TO'    => $val[16] ?? '',
+		);
+	}
 	
-	file_put_contents($debuggingfile, print_r($debugconfig, true));
+	foreach (array('announceradio', 'announceradio_always', 'volmax') as $key)    {
+		$debugconfig['VARIOUS'][$key] = is_enabled($config['VARIOUS'][$key] ?? '') ? "enabled" : "disabled";
+	}
+	
+	$debugconfig['LOXONE'] = array(
+		'Miniserver' => empty($ms) ? "Not available" : "available",
+		'LoxDaten'   => is_enabled($config['LOXONE']['LoxDaten'] ?? '') ? "enabled" : "disabled",
+	);
+	if ($debugconfig['LOXONE']['LoxDaten'] == "enabled")    {
+		$debugconfig['LOXONE']['LoxDatenProtocol'] = is_enabled($config['LOXONE']['LoxDatenMQTT'] ?? '') ? "MQTT" : "UDP";
+	}
+	
+	foreach (identSB($sonoszone, $folfilePlOn) as $key => $value)   {
+		$debugconfig['SOUNDBARS']['TV_MONITOR_STATUS'] = $config['VARIOUS']['tvmon'] ?? '';
+		$debugconfig['SOUNDBARS']['START_TIME'] = $config['VARIOUS']['starttime'] ?? '';
+		$debugconfig['SOUNDBARS']['END_TIME'] = $config['VARIOUS']['endtime'] ?? '';
+		try {
+			$soundbar = new SonosAccess($sonoszone[$key][0]);
+			$autoplay = $soundbar->GetAutoplayRoomUUID();
+			$room = is_array($autoplay) ? ($autoplay['RoomUUID'] ?? '') : $autoplay;
+			$debugconfig['SOUNDBARS'][$key]['AUTOPLAY'] = empty($room) ? "Off" : "On";
+			$debugconfig['SOUNDBARS'][$key]['AUTOPLAY_LINKED_ZONES'] = $soundbar->GetAutoplayLinkedZones() ? "On" : "Off";
+		} catch (Exception $e) {
+			LOGWARN("Info.php: TV Autoplay settings of player '".$key."' could not be read: ".$e->getMessage());
+		}
+		$tv = $config['sonoszonen'][$key][14] ?? array();
+		$tv = is_array($tv) ? $tv : array();
+		$debugconfig['SOUNDBARS'][$key]['DETAILS'] = array(
+			'NIGHT_FROM_TIME' => $tv['fromtime'] ?? '',
+			'SUB_LEVEL'       => $tv['tvmonnightsublevel'] ?? '',
+			'SUBWOOFER'       => $tv['tvmonnightsub'] ?? '',
+			'NIGHT_MODE'      => $tv['tvmonnight'] ?? '',
+			'SPEECH_MODE'     => $tv['tvmonspeech'] ?? '',
+			'SURROUND'        => $tv['tvmonsurr'] ?? '',
+			'TV_VOLUME'       => $tv['tvvol'] ?? '',
+			'ZONE_STATUS'     => $tv['usesb'] ?? '',
+		);
+	}
+	
+	$debugconfig['SNAPSHOT CURRENT'] = saveZonesStatus();
+	
+	try {
+		$player = new SonosAccess($sonoszone[$master][0]);
+		$xml = $player->GetZoneStates();
+		$states = (is_string($xml) && $xml !== '') ? XmlToArray::convert($xml) : array();
+		$debugconfig['ZONE INFOS'] = $states['ZoneGroupState']['ZoneGroups']['ZoneGroup'] ?? array();
+	} catch (Exception $e) {
+		LOGWARN("Info.php: Group information could not be read: ".$e->getMessage());
+	}
+	
+	# With parameter 'debug' the current request has its own log file
+	$logfile = isset($_GET['debug']) ? "s4lox_debug_".$heute.".log" : "sonos.log";
+	$debugconfig['SONOS_LOG'] = s4lox_info_log_tail($lbplogdir."/".$logfile);
+	$debugconfig['PHP_LOG'] = s4lox_info_log_tail($lbhomedir."/log/system_tmpfs/apache2/php.log");
+	
+	# Anonymize last digits of local IP addresses
+	$text = preg_replace('/(?<!\d)((?:10|127)\.\d+\.\d+|192\.168\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+)\.\d+(?!\d)/', '$1.xxx', print_r($debugconfig, true));
+	if (file_put_contents($debuggingfile, $text) === false)    {
+		LOGERR("Info.php: Debug file '".$debuggingfile."' could not be written.");
+		echo "Debug file could not be written. Please check the log.";
+		return;
+	}
 	echo "A full snapshot of your system/command has been executed...<br><br>";
-	echo "Please check debug file 's4lox_debug_config.json' in '$lbpdatadir' for further analysis! Your personal data has been anonymized.<br>";
-	echo "For support reasons you can use the file to post into Forum.";
+	echo "Please check debug file 's4lox_debug_config.json' in '$lbpdatadir' for further analysis! API keys have been removed and local IP addresses have been shortened.<br>";
+	echo "Please check the file for personal data like room names before you post it into the Forum.";
 	
 }
 

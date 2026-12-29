@@ -1095,7 +1095,6 @@ sub calculate_effective_timeout {
 
         "spotify"           => 25,
         "amazon"            => 25,
-        "google"            => 10,
         "apple"             => 25,
         "napster"           => 25,
         "track"             => 25,
@@ -1108,7 +1107,6 @@ sub calculate_effective_timeout {
         "setledstate"       => 5,
         "createstereopair"  => 20,
         "seperatestereopair" => 20,
-        "networkstatus"     => 30,
         "linein"            => 8,
         "battery"           => 10,
         "getautolinkedzones" => 8,
