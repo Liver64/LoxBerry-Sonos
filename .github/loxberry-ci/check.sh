@@ -48,7 +48,8 @@ printf '| sudo %s · Datei aus v7.2.2 | %s (wie erwartet) |\n' "$sudo_version" "
 
 baseline_version=$(package_version /ci/baseline.zip)
 candidate_version=$(package_version /ci/candidate.zip)
-dpkg --compare-versions "$candidate_version" gt "$baseline_version"
+# During development the version stays at the last release.
+dpkg --compare-versions "$candidate_version" ge "$baseline_version"
 install_plugin /ci/baseline.zip "$baseline_version"
 test -s /etc/sudoers.d/Sonos
 check_sudo
@@ -90,6 +91,8 @@ if [ "${3:-}" = unsupported ]; then
 fi
 
 install_plugin /ci/candidate.zip "$candidate_version"
+# The version may be unchanged, so compare a file that every change updates.
+diff <(unzip -p /ci/candidate.zip '*/webfrontend/html/changelog.txt' | tr -d '\r') <(tr -d '\r' < "$LBPHTML/sonos4lox/changelog.txt")
 check_sudo
 printf '| sudo nach Plugin-Update auf %s | OK |\n' "$candidate_version"
 php_version=$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')
