@@ -277,28 +277,6 @@
 		setValue(getValue(), false);
 	}
 
-	function initLbLiquidGlassSliders() {
-		var roots = document.querySelectorAll('[data-lb-liquid-slider-for]');
-
-		Array.prototype.forEach.call(roots, function (root) {
-			var id = root.getAttribute('data-lb-liquid-slider-for');
-
-			if (!id) {
-				return;
-			}
-
-			initLbLiquidGlassSlider({
-				id: id,
-				valueId: root.getAttribute('data-lb-liquid-slider-value') || '',
-				fallback: root.getAttribute('data-fallback') || '',
-				prefix: root.getAttribute('data-prefix') || '',
-				suffix: root.getAttribute('data-suffix') || '',
-				locale: root.getAttribute('data-locale') || 'de-DE'
-			});
-		});
-	}
-
 	window.initLbLiquidGlassSlider = initLbLiquidGlassSlider;
-	window.initLbLiquidGlassSliders = initLbLiquidGlassSliders;
 
 })(window, document);

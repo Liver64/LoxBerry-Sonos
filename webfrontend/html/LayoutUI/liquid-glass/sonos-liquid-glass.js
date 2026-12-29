@@ -121,7 +121,6 @@
         if (window.jQuery) window.jQuery(document).on('pageinit pagecreate pageshow', schedule);
         window.setTimeout(schedule, 200);
     }
-    window.s4loxEnhanceGlassSliders = enhanceSliders;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
 })(window, document);
