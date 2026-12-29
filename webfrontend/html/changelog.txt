@@ -590,4 +590,6 @@
 			[BUGFIX] Auf dem Handy sind bei eingeschaltetem Auto Update der Sonos Firmware wieder alle Felder zu sehen, auch der Schalter Power On.
 			[BUGFIX] Im Theme Liquid Glass wird die geöffnete Player-Auswahl der Soundbars nicht mehr vom Feld Nachteinstellung überdeckt.
 			[IMPROVEMENT] Im Theme Classic Mac zeigt die Spalte Online gefüllte und leere Quadrate wie die Spalte Clip statt grüner und roter Punkte.
+			[BUGFIX] Der Ereignisdienst stürzt nicht mehr ab, wenn der Miniserver nicht erreichbar ist; ausgefallene HTTP-Werte werden nachgesendet und der Zustand der Player ist gleich nach dem Start vollständig (PR #108).
+			[BUGFIX] Ansagen und Türklingel mit Audio Profil verwenden die Lautstärke aus dem Profil und verstellen die Lautstärke der Räume nicht mehr dauerhaft (PR #109).
  
