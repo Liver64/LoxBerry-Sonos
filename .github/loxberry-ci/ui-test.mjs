@@ -219,6 +219,26 @@ async function assertAllTooltipsOnTop(expected) {
     assert.deepEqual(checked.sort(), [...expected].sort());
 }
 
+await check('Online-Punkt bei Zeitbeschränkung orange', async () => {
+    await page.setViewportSize({ width: 1500, height: 1000 });
+    const outside = () => page.locator('#tblzonen tr:has(.player-zone-input)').evaluateAll((rows) =>
+        rows.map((row) => row.querySelectorAll('.player-time-outside').length));
+    const dots = () => page.locator('td.player-online-status [role="img"]').allTextContents();
+    const status = `**/index.cgi?action=player_online_status`;
+    // What the server draws: only the first player is outside its active hours.
+    await page.route(status, (route) => route.abort());
+    await openSettings();
+    assert.deepEqual(await outside(), [2, 0, 0]);
+    await page.unroute(status);
+    // What the regular query changes: free again, restricted, offline.
+    await page.route(status, (route) => route.fulfill({ json: { bad: true, schlafzimmer: 'restricted', wohnzimmer: false } }));
+    await openSettings();
+    assert.deepEqual(await dots(), ['🟢', '🟠', '🔴']);
+    assert.deepEqual(await outside(), [0, 2, 0]);
+    await page.unroute(status);
+    await shot('zeitbeschraenkung');
+});
+
 await check('Tooltips der Einstellungen sichtbar', async () => {
     for (const [name, width] of [['desktop', 1500], ['handy', 390]]) {
         await page.setViewportSize({ width, height: 900 });

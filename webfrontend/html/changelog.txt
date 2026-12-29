@@ -593,4 +593,6 @@
 			[BUGFIX] Der Ereignisdienst stürzt nicht mehr ab, wenn der Miniserver nicht erreichbar ist; ausgefallene HTTP-Werte werden nachgesendet und der Zustand der Player ist gleich nach dem Start vollständig (PR #108).
 			[BUGFIX] Ansagen und Türklingel mit Audio Profil verwenden die Lautstärke aus dem Profil und verstellen die Lautstärke der Räume nicht mehr dauerhaft (PR #109).
 			[IMPROVEMENT] Nicht mehr benötigte Dateien entfernt: eine Testseite für das PHP-Log, die ohne Anmeldung erreichbar war, sowie doppelte oder ungenutzte Skripte und Stylesheets der Oberfläche.
+			[IMPROVEMENT] Der Online-Punkt eines Players ist orange, solange der Player außerhalb seiner eingestellten Aktivzeit gesperrt ist; Punkt und Zeitfelder aktualisieren sich ohne Neuladen der Seite.
+			[IMPROVEMENT] Im Theme Liquid Glass stehen Modell und IP-Adresse in der Playerliste nicht mehr direkt am Rand der Felder.
  

@@ -98,6 +98,15 @@ sub s4l_player_is_online {
     return -e "$lbpdatadir/PlayerStatus/s4lox_on_${room}.txt";
 }
 
+# Same rule as sonoszonen_on(): outside these hours the plugin does not control the player.
+sub s4l_player_is_restricted {
+    my ($zone) = @_;
+    my ($from, $to) = ($zone->[15] // '', $zone->[16] // '');
+    return 0 if $from eq '' || $to eq '';
+    my $now = strftime("%H:%M", localtime());
+    return ($from le $now && $to ge $now) ? 0 : 1;
+}
+
 sub s4l_send_player_online_status {
     my $config;
     if (open(my $file, '<:raw', "$lbpconfigdir/$configfile")) {
@@ -115,7 +124,8 @@ sub s4l_send_player_online_status {
     }
 
     my %online = map {
-        $_ => (s4l_player_is_online($_) ? JSON::PP::true : JSON::PP::false)
+        $_ => (!s4l_player_is_online($_) ? JSON::PP::false
+            : s4l_player_is_restricted($zones->{$_}) ? 'restricted' : JSON::PP::true)
     } grep { ref($zones->{$_}) eq 'ARRAY' } keys %{$zones};
     print $cgi->header(-type => 'application/json', -cache_control => 'no-store');
     print JSON::encode_json(\%online);
@@ -1227,11 +1237,9 @@ sub form
     # ---------------------------------------------------------------------
     $rowssonosplayer = '';
     our $rowssoundbar = '';
-    our $currtime;
     my $error_volume      = $SL{'T2S.ERROR_VOLUME_PLAYER'};
     my $config = $cfg->{sonoszonen};
     my $audioclip_ok_count = 0;
-    $currtime = strftime("%H:%M", localtime());
     $countplayers   = 0;
     $countsoundbars = 0;
 	my @all_rooms = sort keys %$config;
@@ -1269,12 +1277,15 @@ sub form
 						  . "readonly='true' "
 						  . "value='$room'>"
 						  . "</td>\n";
-		my $online_label = $is_online ? $SL{'ZONES.SONOS_ONLINE'} : $SL{'ZONES.SONOS_OFFLINE'};
+		my $is_restricted = s4l_player_is_restricted($zone);
+		my $online_label = !$is_online ? $SL{'ZONES.SONOS_OFFLINE'}
+			: $is_restricted ? $SL{'ZONES.SONOS_RESTRICTED'} : $SL{'ZONES.SONOS_ONLINE'};
 		# Classic Mac shows filled and empty squares instead of green and red dots.
 		my ($symbol_yes, $symbol_no, $symbol_size) = ($theme_lc eq "classic-mac")
 			? ("&#9632;", "&#9634;", "27px")
 			: ("&#128994;", "&#128308;", "20px");
 		my $online_symbol = $is_online ? $symbol_yes : $symbol_no;
+		$online_symbol = "&#128992;" if $is_online && $is_restricted && $theme_lc ne "classic-mac";
 		$rowssonosplayer .= "<td class='player-online-status'>"
 						  . "<span role='img' aria-label='$online_label' title='$online_label' style='font-size: $symbol_size;'>$online_symbol</span>"
 						  . "</td>\n";
@@ -1331,16 +1342,7 @@ sub form
 		$countsoundbars++ if $sb_value eq "SB";
 		my $start_time = $zone->[15] // '';
 		my $end_time   = $zone->[16] // '';
-		my $has_time_range = ($start_time ne '' || $end_time ne '');
-		my $outside_time_range = 0;
-		if ($has_time_range) {
-			if ($currtime ge $start_time && $currtime lt $end_time) {
-				$outside_time_range = 0;
-			} else {
-				$outside_time_range = 1;
-			}
-		}
-		my $time_cell_class = $outside_time_range
+		my $time_cell_class = $is_restricted
 			? "player-time-cell player-time-outside"
 			: "player-time-cell";
 		# Keep native browser time picker, prevent jQuery Mobile enhancement
