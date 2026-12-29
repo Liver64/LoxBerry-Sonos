@@ -155,9 +155,10 @@ rm -rf /tmp/sonosci_upgrade /tmp/aborted_upgrade "$preupgrade_home"
 printf '| Konfiguration während des Updates geschützt | OK |\n'
 # The nightly cron job saves the config, the button on the page restores it.
 config_action() { runuser -u loxberry -- perl "$LBPHTMLAUTH/sonos4lox/index.cgi" "action=$1" | tail -n 1; }
-cp "$config" /tmp/sonos-config-saved.json
 test "$(config_action saveconfig)" = true
 cmp "$config" "$backup/s4lox_config.json"
+# Opening the config adds missing defaults, so take the copy after saving.
+cp "$config" /tmp/sonos-config-saved.json
 test -z "$(find "$backup" ! -user loxberry -o -perm /077)"
 test "$(http_status XL/s4lox_config.json)" = 404
 runuser -u loxberry -- sh -c 'echo "{}" > "$1"' _ "$config"
