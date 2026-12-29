@@ -701,14 +701,46 @@ function loxone_apply_placeholders(string $tpl, array $payload): string
     }, $tpl);
 }
 
-function loxone_publish_for_event(string $type, array $payload, ?array $loxTarget, array $map): void
+/**
+ * Send values to the Miniserver. While it does not answer, HTTP pauses for 30 seconds:
+ * every failed request blocks the listener, MQTT and UDP included. The latest value per
+ * input is kept and sent by the main loop (call without $values) after the pause.
+ */
+function loxone_http_flush(?array $loxTarget, array $values = []): void
 {
     static $lastSent = []; // input => last value (dedup)
-    static $pausedUntil = 0; // every failed request blocks the listener, MQTT and UDP included
+    static $pending = [];  // input => latest value not sent yet
+    static $pausedUntil = 0;
 
-    if (!$loxTarget || time() < $pausedUntil) return;
+    if (!$loxTarget) return;
+    $pending = array_replace($pending, $values);
+    if (!$pending || time() < $pausedUntil) return;
+
+    foreach ($pending as $input => $wireValue) {
+        // Dedup by the value that is actually sent to the Miniserver.
+        if (!isset($lastSent[$input]) || $lastSent[$input] !== $wireValue) {
+            if (!loxone_http_set_io($loxTarget, (string)$input, $wireValue, 3)) {
+                unset($lastSent[$input], $pending[$input]);
+                $pending[$input] = $wireValue; // to the end, so one input cannot block the others
+                $pausedUntil = time() + 30;
+                logln('warn', "Loxone HTTP set failed: input='$input' - Miniserver does not answer, HTTP paused for 30 seconds");
+                return;
+            }
+            $lastSent[$input] = $wireValue;
+            if ($wireValue === ' ') {
+                logln('dbg', "Loxone HTTP text clear sent: input='$input'");
+            }
+        }
+        unset($pending[$input]);
+    }
+}
+
+function loxone_publish_for_event(string $type, array $payload, ?array $loxTarget, array $map): void
+{
+    if (!$loxTarget) return;
     if (empty($map[$type]) || !is_array($map[$type])) return;
 
+    $values = [];
     foreach ($map[$type] as $rule) {
         $inTpl  = (string)($rule['input'] ?? '');
         $valTpl = (string)($rule['value'] ?? '');
@@ -723,25 +755,9 @@ function loxone_publish_for_event(string $type, array $payload, ?array $loxTarge
         // deliberately opt-in so album, cover, numeric and ordinary metadata
         // publishing keep their previous behavior unchanged.
         $isExplicitTextClear = ($value === '' && !empty($rule['blank_on_empty']));
-        $wireValue = $isExplicitTextClear ? ' ' : $value;
-
-        // Dedup by the value that is actually sent to the Miniserver.
-        $key = $input;
-        if (isset($lastSent[$key]) && $lastSent[$key] === $wireValue) {
-            continue;
-        }
-        $lastSent[$key] = $wireValue;
-
-        $ok = loxone_http_set_io($loxTarget, $input, $wireValue, 3);
-        if (!$ok) {
-            unset($lastSent[$key]);
-            $pausedUntil = time() + 30;
-            logln('warn', "Loxone HTTP set failed: input='$input' - Miniserver does not answer, HTTP paused for 30 seconds");
-            return;
-        } elseif ($isExplicitTextClear) {
-            logln('dbg', "Loxone HTTP text clear sent: input='$input'");
-        }
+        $values[$input] = $isExplicitTextClear ? ' ' : $value;
     }
+    loxone_http_flush($loxTarget, $values);
 }
 
 // AlbumArt-URL absolut machen (falls relativ/leer)
@@ -3497,6 +3513,9 @@ while (true) {
 			unset($clients[$id], $bufs[$id]);
         }
     }
+
+    // Values kept while the Miniserver did not answer
+    loxone_http_flush($loxTarget);
 
     // MQTT Housekeeping (KeepAlive/Reconnect)
     if ($mqttClient) {
