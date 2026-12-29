@@ -250,6 +250,17 @@ expect_equipment 'Subwoofer und Surround ohne Antwort beibehalten' 'SUB SUR SUB 
 echo unbonded > "$fake/mode"
 expect_equipment 'Entfernte Subwoofer und Surround erkannt' 'NOSUB NOSUR NOSUB NOSUR NOSUB NOSUR'
 
+# Empty sections have to stay objects, and the settings page has to cope with a
+# config in which an earlier version has already turned them into arrays.
+cp "$config" "$fake/players.json"
+jq '.LOXONE = {} | .sonoszonen = {}' "$fake/players.json" > "$config"
+php -q "$LBPHTML/sonos4lox/src/Core/Runtime/Updateplayer.php" > "$fake/update.log" 2>&1
+jq -e '.LOXONE == {} and .sonoszonen == {}' "$config" > /dev/null || { cat "$fake/update.log"; exit 1; }
+jq '.LOXONE = [] | .sonoszonen = []' "$fake/players.json" > "$config"
+test "$(config_action soundbars)" = '{}'
+cp "$fake/players.json" "$config"
+printf '| Leere Abschnitte der Konfiguration bleiben lesbar | OK |\n'
+
 # The installer stops and starts the timer of the online check. It must keep
 # checking afterwards: the first player does not answer and has to go offline.
 timer=sonos_check_on_state.timer

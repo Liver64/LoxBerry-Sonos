@@ -146,6 +146,12 @@ our %SL;
 # Sonos config file
 our $jsonobj       = LoxBerry::JSON->new();
 our $cfg           = $jsonobj->open(filename => $lbpconfigdir . "/" . $configfile, writeonclose => 0);
+# Updateplayer.php used to write empty sections as [] instead of {}.
+if (ref($cfg) eq 'HASH') {
+    foreach my $section (grep { $_ ne 'vlan_static_ips' } keys %{$cfg}) {
+        $cfg->{$section} = {} if ref($cfg->{$section}) eq 'ARRAY' && !@{$cfg->{$section}};
+    }
+}
 # LoxBerry General config file
 our $jsonobjg      = LoxBerry::JSON->new();
 our $generalcfg    = $jsonobjg->open(filename => $lbsconfigdir . "/" . $generaljson, writeonclose => 0);
