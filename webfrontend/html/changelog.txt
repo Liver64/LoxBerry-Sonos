@@ -597,4 +597,5 @@
 			[IMPROVEMENT] Im Theme Liquid Glass stehen Modell und IP-Adresse in der Playerliste nicht mehr direkt am Rand der Felder.
 			[BUGFIX] Die Auswahl Sleep / Alarm / Auto blitzt im Theme Liquid Glass beim Laden nicht mehr weiß auf und bleibt in allen Themes in einer Zeile.
 			[BUGFIX] Die Online-Prüfung der Player blieb nach einer Installation stehen, dadurch galten ausgeschaltete Player weiter als online. Der Timer läuft jetzt zu festen Zeiten, und der Minuten-Cronjob springt ein, wenn der Timer drei Minuten lang nicht gelaufen ist.
+			[IMPROVEMENT] Vor der Legende unter der Playerliste steht jetzt "Hinweis zu Clip:".
  

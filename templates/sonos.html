@@ -125,12 +125,14 @@
                         <TMPL_IF NAME="PLAYER_AVAILABLE">
 							<TMPL_IF NAME="THEMEMAC">
 								<div class='icoclip' style='text-align: left;'>
-									&nbsp;&nbsp;&nbsp;<TMPL_VAR ZONES.SONOS_AUDIOCLIP_MAC_OK>
+									&nbsp;&nbsp;&nbsp;<TMPL_VAR ZONES.SONOS_AUDIOCLIP_NOTE>
+									&nbsp;<TMPL_VAR ZONES.SONOS_AUDIOCLIP_MAC_OK>
 									&nbsp;&nbsp;<TMPL_VAR ZONES.SONOS_AUDIOCLIP_MAC_NOK>
 								</div>
 							<TMPL_ELSE>
 								<div class='icoclip' style='text-align: left;'>
-									&nbsp;&nbsp;&nbsp;<TMPL_VAR ZONES.SONOS_AUDIOCLIP_GREEN>
+									&nbsp;&nbsp;&nbsp;<TMPL_VAR ZONES.SONOS_AUDIOCLIP_NOTE>
+									&nbsp;<TMPL_VAR ZONES.SONOS_AUDIOCLIP_GREEN>
 									&nbsp;&nbsp;<TMPL_VAR ZONES.SONOS_AUDIOCLIP_RED>
 								</div>
 							</TMPL_IF>
