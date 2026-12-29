@@ -201,6 +201,18 @@ function lbParseBool(value) {
 
 
 /**
+ * Find elements by id or class name. Room names are part of ids and may contain
+ * characters which have a meaning in a selector, for example an apostrophe.
+ */
+function s4lById(id) {
+    return $(document.getElementById(id));
+}
+
+function s4lByClass(name) {
+    return $(document.getElementsByClassName(name));
+}
+
+/**
  * syncCustomFlipswitch($wrap)
  * -----------------------------------------------------------------------------
  * Synchronizes the visual and logical state of one custom flipswitch wrapper.
@@ -232,8 +244,8 @@ function syncCustomFlipswitch($wrap) {
         return;
     }
 
-    var $cb = $('#' + inputId);
-    var $hidden = $('#' + inputId + '_hidden');
+    var $cb = s4lById(inputId);
+    var $hidden = s4lById(inputId + "_hidden");
 
     if (!$cb.length || !$hidden.length) {
         return;
@@ -298,8 +310,8 @@ function initCustomFlipswitches(context) {
         var inputId = $wrap.attr('data-input');
         var rawValue = $wrap.attr('data-value');
 
-        var $checkbox = $('#' + inputId);
-        var $hidden   = $('#' + inputId + '_hidden');
+        var $checkbox = s4lById(inputId);
+        var $hidden   = s4lById(inputId + "_hidden");
 
         if (!$checkbox.length || !$hidden.length) {
             return;
@@ -386,8 +398,8 @@ function initCustomFlipswitches(context) {
  */
 function setCustomFlipswitchValue(id, value) {
     var $wrap = $('.lb-flipswitch[data-input="' + id + '"]');
-    var $cb = $('#' + id);
-    var $hidden = $('#' + id + '_hidden');
+    var $cb = s4lById(id);
+    var $hidden = s4lById(id + "_hidden");
 
     if (!$wrap.length || !$cb.length || !$hidden.length) {
         return;
@@ -420,7 +432,7 @@ function setCustomFlipswitchValue(id, value) {
  */
 function setCustomFlipswitchDisabled(id, disabled) {
     var $wrap = $('.lb-flipswitch[data-input="' + id + '"]');
-    var $cb = $('#' + id);
+    var $cb = s4lById(id);
 
     if (!$wrap.length || !$cb.length) {
         return;
@@ -453,7 +465,7 @@ function setCustomFlipswitchDisabled(id, disabled) {
  * @returns {void}
  */
 function setSoundbarSelectState(id, enabled, fallbackValue) {
-    var $select = $('#' + id);
+    var $select = s4lById(id);
 
     if (!$select.length) {
         return;
@@ -778,7 +790,7 @@ function populateVoice() {
 				});
 
 				$.each(selectedvoiceList, function(index, value) {
-					if (value.name == '<TMPL_VAR VOICE>') {
+					if (value.name == '<TMPL_VAR NAME=VOICE ESCAPE=JS>') {
 						$('#voice').append(
 							'<option selected="selected" value="' + value.name + '">' +
 							value.name + '</option>'
@@ -810,7 +822,7 @@ function populateVoice() {
 					return item.language === selectedlanguage;
 				});
 				$.each(selectedvoiceList, function(index, value) {
-					if (value.name == '<TMPL_VAR VOICE>') {
+					if (value.name == '<TMPL_VAR NAME=VOICE ESCAPE=JS>') {
 						$('#voice').append(
 							'<option selected="selected" value="' + value.name + '">' +
 							value.name + '</option>'
@@ -847,7 +859,7 @@ function populateVoice() {
 					return item.language === selectedlanguage;
 				});
 				$.each(selectedvoiceList, function(index, value) {
-					if (value.name == '<TMPL_VAR VOICE>') {
+					if (value.name == '<TMPL_VAR NAME=VOICE ESCAPE=JS>') {
 						$('#voice').append(
 							'<option selected="selected" value="' + value.name + '">' +
 							value.name + '</option>'
@@ -868,7 +880,7 @@ function populateVoice() {
 	$('#t2slang').s4lSelectmenu('refresh', true);
 
 	// generate language ISO Code (two chars) into info field
-	var isocode = '<TMPL_VAR CODE>'.substr(0, 2);
+	var isocode = '<TMPL_VAR NAME=CODE ESCAPE=JS>'.substr(0, 2);
 	$('#langiso').val(isocode);
 	$("#langiso").textinput("refresh");
 }
@@ -1036,7 +1048,7 @@ function populateGoogleCloudVoices() {
 				$('#t2slang').append('<option value="' + code + '">' + label + '</option>');
 			});
 
-			const savedLanguage = "<TMPL_VAR CODE>";
+			const savedLanguage = "<TMPL_VAR NAME=CODE ESCAPE=JS>";
 			let initialLang = (savedLanguage && langs.has(savedLanguage))
 				? savedLanguage
 				: (sortedLangs[0] ? sortedLangs[0][0] : "");
@@ -1064,7 +1076,7 @@ function populateGoogleCloudVoices() {
 					);
 				});
 
-				const savedVoice = "<TMPL_VAR VOICE>";
+				const savedVoice = "<TMPL_VAR NAME=VOICE ESCAPE=JS>";
 				if (savedVoice && list.some(function (i) { return i.value === savedVoice; })) {
 					$('#voice').val(savedVoice);
 				}
@@ -1128,7 +1140,7 @@ function prettyLang(code) {
  * populateLanguageBasedOnJSON(url)
  * - Generic JSON language list loader
  * - Fills #t2slang with languages
- * - Selects saved language (<TMPL_VAR CODE>) if present; otherwise falls back to first entry
+ * - Selects saved language if present; otherwise falls back to first entry
  * - After that it calls populateVoice() to fill the voice dropdown
  */
 function populateLanguageBasedOnJSON(url) {
@@ -1150,7 +1162,7 @@ function populateLanguageBasedOnJSON(url) {
 		});
 
 		// Saved CODE from template (e.g. "de-DE" or "de_DE")
-		var savedCode = '<TMPL_VAR CODE>';
+		var savedCode = '<TMPL_VAR NAME=CODE ESCAPE=JS>';
 		var chosenVal = "";
 
 		if (savedCode) {
@@ -1579,7 +1591,7 @@ function elevenlabsModelChanged() {
 
 function renderElevenlabsVoices() {
     const $voice = $('#voice');
-    const selected = $voice.val() || '<TMPL_VAR TTS.voice>';
+    const selected = $voice.val() || '<TMPL_VAR NAME=TTS.voice ESCAPE=JS>';
     const model = elevenlabsModelsKey === elevenlabsVoicesKey &&
         elevenlabsModels.find(item => item.model_id === $('#elevenlabsmodell').val());
     $voice.empty().append($('<option>', {value: '', text: '<TMPL_VAR T2S.SELECT_VOICE_DROPDOWN>', disabled: true}));
@@ -1711,7 +1723,7 @@ function populateAzureVoices() {
 				const voices = data.filter(function (v) { return v.Locale === selectedLang; });
 				voices.forEach(function (voice) {
 					// Preselect based on saved voice
-					if (voice.ShortName == '<TMPL_VAR VOICE>') {
+					if (voice.ShortName == '<TMPL_VAR NAME=VOICE ESCAPE=JS>') {
 						$('#voice').append(
 							'<option selected="selected" value="' + voice.ShortName + '">' +
 							voice.DisplayName + " (" + voice.Gender + ")" +
@@ -1737,7 +1749,7 @@ function populateAzureVoices() {
 			});
 
 			// --- Initial: preselected language from template (CODE) ---
-			var defaultLang = '<TMPL_VAR CODE>';
+			var defaultLang = '<TMPL_VAR NAME=CODE ESCAPE=JS>';
 			if (defaultLang && langMap[defaultLang]) {
 				$('#t2slang').val(defaultLang).s4lSelectmenu('refresh', true);
 				loadVoices(defaultLang);
@@ -1837,7 +1849,7 @@ function populateLanguageAndVoiceFields() {
 	$('select').not('[data-role="none"]').s4lSelectmenu();
 	$('select').not('[data-role="none"]').s4lSelectmenu('refresh', true);
 
-	var isocode = '<TMPL_VAR CODE>'.substr(0, 2);
+	var isocode = '<TMPL_VAR NAME=CODE ESCAPE=JS>'.substr(0, 2);
 	$('#langiso').val(isocode);
 	$("#langiso").textinput("refresh");
 }
@@ -2068,8 +2080,8 @@ function getsbconfig() {
 		setCustomFlipswitchValue(id, value);
 
 		var $wrap = $('.lb-flipswitch[data-input="' + id + '"]');
-		var $cb = $('#' + id);
-		var $hidden = $('#' + id + '_hidden');
+		var $cb = s4lById(id);
+		var $hidden = s4lById(id + "_hidden");
 
 		if (typeof syncCustomFlipswitch === "function") {
 			syncCustomFlipswitch($wrap);
@@ -2084,7 +2096,7 @@ function getsbconfig() {
 
 	function setLbSwitchDisabledLocal(id, disabled) {
 		var $wrap = $('.lb-flipswitch[data-input="' + id + '"]');
-		var $cb = $('#' + id);
+		var $cb = s4lById(id);
 
 		if (!$cb.length) {
 			return;
@@ -2101,7 +2113,7 @@ function getsbconfig() {
 	}
 
 	function setSoundbarSelectStateLocal(id, enabled, fallbackValue) {
-		var $select = $("#" + id);
+		var $select = s4lById(id);
 
 		if (!$select.length) {
 			return;
@@ -2180,13 +2192,13 @@ function getsbconfig() {
 								: "false"
 						);
 
-						$("#tvsublevel_" + index).val(
+						s4lById("tvsublevel_" + index).val(
 							(hasSavedConfig && typeof valu[14].tvsublevel !== "undefined")
 								? valu[14].tvsublevel
 								: "0"
 						);
 
-						$("#tvmonnightsublevel_" + index).val(
+						s4lById("tvmonnightsublevel_" + index).val(
 							(hasSavedConfig && typeof valu[14].tvmonnightsublevel !== "undefined")
 								? valu[14].tvmonnightsublevel
 								: "0"
@@ -2221,7 +2233,7 @@ function getsbconfig() {
 								: "false"
 						);
 
-						$("#tvsurrlevel_" + index).val(
+						s4lById("tvsurrlevel_" + index).val(
 							(hasSavedConfig && typeof valu[14].tvsurrlevel !== "undefined")
 								? valu[14].tvsurrlevel
 								: "0"
@@ -2240,25 +2252,25 @@ function getsbconfig() {
 					 * Main soundbar config
 					 * ------------------------------------------------------------------ */
 					if (hasSavedConfig) {
-						$("#sbzone_" + index).val(index).text("refresh");
+						s4lById("sbzone_" + index).val(index).text("refresh");
 
 						setLbSwitchValueLocal("usesb_" + index, valu[14].usesb);
 						setLbSwitchValueLocal("tvmonspeech_" + index, valu[14].tvmonspeech);
 						setLbSwitchValueLocal("tvmonnight_" + index, valu[14].tvmonnight);
 
-						$("#fromtime_" + index).val(
+						s4lById("fromtime_" + index).val(
 							typeof valu[14].fromtime !== "undefined" ? valu[14].fromtime : ""
 						);
 
-						$("#tvvol_" + index).val(
+						s4lById("tvvol_" + index).val(
 							typeof valu[14].tvvol !== "undefined" ? valu[14].tvvol : ""
 						).text("refresh");
 
-						$("#tvbass_" + index).val(
+						s4lById("tvbass_" + index).val(
 							typeof valu[14].tvbass !== "undefined" ? valu[14].tvbass : ""
 						).text("refresh");
 
-						$("#tvtreble_" + index).val(
+						s4lById("tvtreble_" + index).val(
 							typeof valu[14].tvtreble !== "undefined" ? valu[14].tvtreble : ""
 						).text("refresh");
 
@@ -2286,7 +2298,7 @@ function getsbconfig() {
 								saved = valu[14].tvgrpstop;
 							}
 
-							$("input[name='tvgrpstop_" + index + "']").each(function () {
+							$(document.getElementsByName("tvgrpstop_" + index)).each(function () {
 								var roomValue = $(this).val();
 								var shouldCheck = saved.includes(roomValue);
 
@@ -2303,7 +2315,7 @@ function getsbconfig() {
 					 * Validation
 					 * IMPORTANT: custom flipswitch state must be read from hidden input
 					 * ------------------------------------------------------------------ */
-					var usage = $("#usesb_" + index + "_hidden").val();
+					var usage = s4lById("usesb_" + index + "_hidden").val();
 
 					if (usage == "true") {
 						var tvmonvol = document.getElementById("tvvol_" + index).value;
@@ -2457,8 +2469,8 @@ function toggleSoundbar(room) {
 }
 
 function updateSoundbarColspan(room) {
-    var visibleCols = $("#soundbar_header_" + room).children("th:visible").length;
-    $("#soundbar_topcell_" + room).attr("colspan", visibleCols);
+    var visibleCols = s4lById("soundbar_header_" + room).children("th:visible").length;
+    s4lById("soundbar_topcell_" + room).attr("colspan", visibleCols);
 }
 
 /**
@@ -2466,8 +2478,8 @@ function updateSoundbarColspan(room) {
  * We only hide the inner wrapper, not the whole <td>, so the table layout stays stable.
  */
 function toggleSoundbarSurrLevel(room) {
-    var $surrSwitch = $("#tvmonsurr_" + room);
-    var $surrHidden = $("#tvmonsurr_" + room + "_hidden");
+    var $surrSwitch = s4lById("tvmonsurr_" + room);
+    var $surrHidden = s4lById("tvmonsurr_" + room + "_hidden");
 
     var isOn = false;
 
@@ -2481,7 +2493,7 @@ function toggleSoundbarSurrLevel(room) {
                       isOn &&
                       !$surrSwitch.prop("disabled");
 
-    $(".sb_tvsurrlevel_col_" + room).css("display", showSurrCol ? "table-cell" : "none");
+    s4lByClass("sb_tvsurrlevel_col_" + room).css("display", showSurrCol ? "table-cell" : "none");
 
     updateSoundbarColspan(room);
 }
@@ -2491,9 +2503,9 @@ function toggleSoundbarSurrLevel(room) {
  * We only hide the inner wrapper, not the whole <td>, so the table layout stays stable.
  */
 function toggleSoundbarSubLevels(room) {
-    var $tvSubSwitch    = $("#tvmonnightsub_" + room);
-    var $nightSubSwitch = $("#tvmonnightsubn_" + room);
-    var $fromTimeInput  = $("#fromtime_" + room);
+    var $tvSubSwitch    = s4lById("tvmonnightsub_" + room);
+    var $nightSubSwitch = s4lById("tvmonnightsubn_" + room);
+    var $fromTimeInput  = s4lById("fromtime_" + room);
 
     var fromTimeValue   = $.trim($fromTimeInput.val() || "");
     var hasValidTime    = /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(fromTimeValue);
@@ -2507,8 +2519,8 @@ function toggleSoundbarSubLevels(room) {
                           $nightSubSwitch.is(":checked") &&
                           !$nightSubSwitch.prop("disabled");
 
-    $(".sb_tvsublevel_col_" + room).css("display", showTvSubCol ? "table-cell" : "none");
-    $(".sb_nightsublevel_col_" + room).css("display", showNightSubCol ? "table-cell" : "none");
+    s4lByClass("sb_tvsublevel_col_" + room).css("display", showTvSubCol ? "table-cell" : "none");
+    s4lByClass("sb_nightsublevel_col_" + room).css("display", showNightSubCol ? "table-cell" : "none");
 
     updateSoundbarColspan(room);
 }
@@ -3769,7 +3781,7 @@ function validateTvMonitorSoundbarFields(e) {
     }
 
     function validateOneField(id, min, max) {
-        var $field = $('#' + id);
+        var $field = s4lById(id);
 
         if (!$field.length || $field.prop('disabled') || !$field.is(':visible')) {
             return true;
@@ -3801,10 +3813,10 @@ function validateTvMonitorSoundbarFields(e) {
         var room = this.id.replace("usesb_", "");
         var usesbOn = false;
 
-        if ($("#usesb_" + room + "_hidden").length) {
-            usesbOn = lbParseBool($("#usesb_" + room + "_hidden").val());
+        if (s4lById("usesb_" + room + "_hidden").length) {
+            usesbOn = lbParseBool(s4lById("usesb_" + room + "_hidden").val());
         } else {
-            usesbOn = $("#usesb_" + room).is(':checked');
+            usesbOn = s4lById("usesb_" + room).is(':checked');
         }
 
         if (!usesbOn) {
@@ -4033,7 +4045,7 @@ function toggleFollowDelayFields() {
 }
 
 function toggleNightFieldsByTime(room) {
-    var $input = $("#fromtime_" + room);
+    var $input = s4lById("fromtime_" + room);
     if (!$input.length) return;
 
     var value = $.trim($input.val());
@@ -4041,13 +4053,13 @@ function toggleNightFieldsByTime(room) {
 
     // Nur die "normalen" Night-Spalten schalten:
     // NIGHT + NIGHT SUB
-    $(".sb_night_col_" + room)
-        .not(".sb_nightsublevel_col_" + room)
+    s4lByClass("sb_night_col_" + room)
+        .not(s4lByClass("sb_nightsublevel_col_" + room))
         .css("display", isValid ? "table-cell" : "none");
 
     // Wenn keine gültige Uhrzeit gesetzt ist, Night-SubLevel immer ausblenden
     if (!isValid) {
-        $(".sb_nightsublevel_col_" + room).css("display", "none");
+        s4lByClass("sb_nightsublevel_col_" + room).css("display", "none");
     }
 
     // Night-SubLevel danach IMMER über den zugehörigen Flipswitch steuern
@@ -4217,7 +4229,7 @@ function load_radio_favorites_into_func_list() {
 		console.log(errorThrown);
 	})
 	.always(function () {
-		$('#func_list').val('<TMPL_VAR VARIOUS.selfunction>');
+		$('#func_list').val('<TMPL_VAR NAME=VARIOUS.selfunction ESCAPE=JS>');
 		console.log("Action get Radio Favorites executed");
 	});
 }

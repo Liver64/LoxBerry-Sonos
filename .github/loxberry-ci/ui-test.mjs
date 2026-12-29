@@ -150,6 +150,35 @@ await check('Einstellungen speichern und neu laden', async () => {
     }
 });
 
+// The settings have been saved once before, so these values survived it.
+await check('Sender mit Sonderzeichen bleiben erhalten', async () => {
+    const fields = await page.locator('#tblBasic2 input[type="text"]').evaluateAll((all) => all.map((field) => field.value));
+    assert.deepEqual(fields, ["Rock'n'Roll <1>", 'http://127.0.0.1/a?b=1&amp=2', 'http://127.0.0.1/"c".png']);
+});
+
+// The form has the path as one field, whatever the storage selection looks like.
+const saveStoragePath = (value) => saveForm(() => page.evaluate((path) => {
+    const form = document.getElementById('main_form');
+    form.querySelectorAll('[name="STORAGEPATH"]').forEach((field) => field.removeAttribute('name'));
+    form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: 'STORAGEPATH', value: path }));
+    HTMLFormElement.prototype.submit.call(form);
+}, value));
+
+await check('Speicherpfad wird geprüft', async () => {
+    const plugin = '/opt/loxberry/data/plugins/sonos4lox';
+    const found = async (file) => (await context.request.get(`${origin}/plugins/sonos4lox/${file}`)).status();
+    await saveStoragePath(`${plugin}; touch /opt/loxberry/webfrontend/html/plugins/sonos4lox/unerlaubt.txt`);
+    assert.ok(await page.locator('#main_form [role="alert"]').isVisible());
+    assert.equal(await found('unerlaubt.txt'), 404);
+    for (const folder of [`${plugin}/Meine Dateien`, plugin]) {
+        await openSettings();
+        await saveStoragePath(folder);
+        assert.equal(await found('interfacedownload/mp3/2_Airport_gong.mp3'), 200);
+        await openSettings();
+        assert.ok((await page.locator('#s4l_t2s').textContent()).includes(`${folder}/tts/`), folder);
+    }
+});
+
 await check('Einstellungen in Desktop- und Handybreite', async () => {
     const { s4l_players: players, ...others } = await labelWidths();
     assert.notEqual(players, 360);

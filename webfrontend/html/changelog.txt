@@ -600,5 +600,7 @@
 			[BUGFIX] Die Sicherung der Plugin Konfiguration lag in einem Ordner, der ohne Anmeldung abrufbar war und bei LoxBerry Updates geleert wurde. Sie liegt jetzt geschützt unter data/plugins/sonos4lox_backup und bleibt bei Updates und beim Deinstallieren erhalten, eine Konfiguration ohne Player überschreibt sie nicht; vorhandene Kopien werden verschoben.
 			[BUGFIX] Konfiguration, Player Bilder, T2S Texte, eigene MP3s und Piper Stimmen gehen nach einem abgebrochenen Plugin Update nicht mehr verloren, das nächste Update holt sie zurück (Konfiguration, Bilder und Texte nur, solange /tmp nicht geleert wurde). Die Kopie der Konfiguration während eines Updates ist nur noch für den Benutzer loxberry lesbar.
 			[BUGFIX] Die Einstellungsseite öffnet sich auch dann noch, wenn alle Player gelöscht oder die Einstellungen noch nie gespeichert wurden und LoxBerry danach neu gestartet wurde.
+			[BUGFIX] Radiosender und Räume mit Sonderzeichen im Namen (z.B. Rock'n'Roll) werden in den Einstellungen vollständig angezeigt und gespeichert.
+			[BUGFIX] Der Speicherpfad wird vor dem Speichern geprüft. Pfade mit Leerzeichen funktionieren jetzt, bei einem ungültigen Pfad erscheint ein Hinweis.
 			[IMPROVEMENT] Vor der Legende unter der Playerliste steht jetzt "Hinweis zu Clip:".
  

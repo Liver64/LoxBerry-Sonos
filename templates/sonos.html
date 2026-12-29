@@ -6,7 +6,10 @@
 	 
     <form method="post" data-ajax="false" accept-charset="utf-8" enctype="multipart/form-data" name="main_form" id="main_form" action="./index.cgi?form">
         <input type="hidden" name="saveformdata1" value="1">
-		<input type="hidden" name="regionOptions" id="regionOptions" value="<TMPL_VAR TTS.regionms>">
+		<input type="hidden" name="regionOptions" id="regionOptions" value="<TMPL_VAR NAME=TTS.regionms ESCAPE=HTML>">
+		<TMPL_IF NAME="SAVE_ERROR">
+			<div role="alert" style="margin:12px 0; padding:10px 14px; border:2px solid #c62828; border-radius:6px; background:#fdecea; color:#7f1d1d; text-shadow:none;"><TMPL_VAR SAVE_ERROR></div>
+		</TMPL_IF>
 		<TMPL_IF NAME="THEMEMAC">
 		<TMPL_ELSE>
 			<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/table/table.css"/>
@@ -239,7 +242,7 @@
                                 <div style="flex:0 0 auto;">
                                     <div class="lb-flipswitch"
 									 data-input="t2son"
-									 data-value="<TMPL_VAR TTS.t2son>">
+									 data-value="<TMPL_VAR NAME=TTS.t2son ESCAPE=HTML>">
 
 									<input type="hidden" name="t2son" id="t2son_hidden" value="false">
 
@@ -374,7 +377,7 @@
 									name="apikey"
 									type="text"
 									class="textfield"
-									value="<TMPL_VAR APIKEY>"
+									value="<TMPL_VAR NAME=APIKEY ESCAPE=HTML>"
 									placeholder="API-Key"
 									style="width:100%; box-sizing:border-box;"
 								>
@@ -386,7 +389,7 @@
 									name="seckey"
 									type="text"
 									class="textfield"
-									value="<TMPL_VAR SECKEY>"
+									value="<TMPL_VAR NAME=SECKEY ESCAPE=HTML>"
 									placeholder="Secret-Key (Polly)"
 									style="width:100%; box-sizing:border-box;"
 								>
@@ -512,7 +515,7 @@
 										<TMPL_VAR MP3_LIST>
 									</select>
 									<script>
-										$('#file_gong').val('<TMPL_VAR MP3.file_gong>');
+										$('#file_gong').val('<TMPL_VAR NAME=MP3.file_gong ESCAPE=JS>');
 									</script>
 						</div>
 					</td>
@@ -541,7 +544,7 @@
 								</select>
 
 								<script>
-									$('#mp3store').val('<TMPL_VAR MP3.MP3store>');
+									$('#mp3store').val('<TMPL_VAR NAME=MP3.MP3store ESCAPE=JS>');
 								</script>
 							</div>
 
@@ -558,7 +561,7 @@
 						<div style="display:flex; align-items:flex-start; gap:20px; width:100%;">
 
 							<div style="flex:0 0 520px; padding-top:2px;">
-								<input type="hidden" id="cachesize" name="cachesize" value="<TMPL_VAR MP3.cachesize>" />
+								<input type="hidden" id="cachesize" name="cachesize" value="<TMPL_VAR NAME=MP3.cachesize ESCAPE=HTML>" />
 
 								<script>
 								$(function () {
@@ -596,9 +599,9 @@
 								<div style="margin-top:14px; margin-left:15px; line-height:1.45;">
 									<font size="-1"><TMPL_VAR T2S.JINGLE_SOURCE></font><br>
 									<TMPL_IF NAME="THEMEGLASS">
-										<font size="-1"><b><TMPL_VAR DATADIR>/tts/</b></font>
+										<font size="-1"><b><TMPL_VAR NAME=DATADIR ESCAPE=HTML>/tts/</b></font>
 									<TMPL_ELSE>	
-										<font size="-1" color="blue"><TMPL_VAR DATADIR>/tts/</font>
+										<font size="-1" color="blue"><TMPL_VAR NAME=DATADIR ESCAPE=HTML>/tts/</font>
 									</TMPL_IF>	
 								</div>
 							</div>
@@ -630,7 +633,7 @@
 							<fieldset class="tvmon_fieldset" style="margin:0; padding:0; border:0;">
 								<div class="lb-flipswitch"
 									 data-input="tvmon"
-									 data-value="<TMPL_VAR VARIOUS.tvmon>">
+									 data-value="<TMPL_VAR NAME=VARIOUS.tvmon ESCAPE=HTML>">
 									<input type="hidden" name="tvmon" id="tvmon_hidden" value="false">
 									<label class="lb-toggle" for="tvmon">
 										<input type="checkbox"
@@ -654,7 +657,7 @@
 										type="time"
 										class="sb_time_input"
 										data-role="none"
-										value="<TMPL_VAR VARIOUS.starttime>">
+										value="<TMPL_VAR NAME=VARIOUS.starttime ESCAPE=HTML>">
 								</div>
 
 								<label id="lend"><TMPL_VAR ZONES.SONOS_LABEL_END></label>
@@ -666,7 +669,7 @@
 										type="time"
 										class="sb_time_input"
 										data-role="none"
-										value="<TMPL_VAR VARIOUS.endtime>">
+										value="<TMPL_VAR NAME=VARIOUS.endtime ESCAPE=HTML>">
 								</div>
 							</div>
 						</div>
@@ -710,7 +713,7 @@
 								<td style="padding:0; vertical-align:middle; white-space:nowrap;">
 									<div class="lb-flipswitch"
 										 data-input="sendlox"
-										 data-value="<TMPL_VAR LOXONE.LoxDaten>"
+										 data-value="<TMPL_VAR NAME=LOXONE.LoxDaten ESCAPE=HTML>"
 									 onmouseenter="showTooltip('#sendlox_tooltip', this.querySelector('.lb-toggle'))"
 									 onmouseleave="hideTooltip('#sendlox_tooltip')">
 										 
@@ -760,7 +763,7 @@
 													<input type="text"
 														   name="UDP"
 														   id="UDP"
-														   value="<TMPL_VAR LOXONE.UDP>"
+														   value="<TMPL_VAR NAME=LOXONE.UDP ESCAPE=HTML>"
 														   data-role="none"
 														   inputmode="numeric"
 														   maxlength="5"
@@ -987,7 +990,7 @@
 									name="googlekey"
 									type="text"
 									class="textfield"
-									value="<TMPL_VAR LOCATION.googlekey>"
+									value="<TMPL_VAR NAME=LOCATION.googlekey ESCAPE=HTML>"
 									style="width: 100%; box-sizing: border-box;">
 							</div>
 						</td>
@@ -1016,7 +1019,7 @@
 							<table border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; width: auto;">
 								<tr>
 									<td style="width: 95px; vertical-align: left;">
-										<input id="googletown" name="googletown" type="text" class="textfield" value="<TMPL_VAR LOCATION.googletown>">
+										<input id="googletown" name="googletown" type="text" class="textfield" value="<TMPL_VAR NAME=LOCATION.googletown ESCAPE=HTML>">
 									</td>
 
 									<td style="vertical-align: middle; padding: 12px; white-space: nowrap;">
@@ -1024,7 +1027,7 @@
 									</td>
 
 									<td style="width: 340px; vertical-align: middle;">
-										<input id="googlestreet" name="googlestreet" type="text" class="textfield" value="<TMPL_VAR LOCATION.googlestreet>">
+										<input id="googlestreet" name="googlestreet" type="text" class="textfield" value="<TMPL_VAR NAME=LOCATION.googlestreet ESCAPE=HTML>">
 									</td>
 								</tr>
 							</table>
@@ -1054,10 +1057,10 @@
                                 <label id="lwastecal"><TMPL_VAR CALENDAR.WASTE_LABEL></label>
                             </td>
                             <td style="width: 50%; height: 48px">
-                                <input id="wastecal" name="wastecal" type="text" class="textfield" value="<TMPL_VAR VARIOUS.CALDavMuell>">
+                                <input id="wastecal" name="wastecal" type="text" class="textfield" value="<TMPL_VAR NAME=VARIOUS.CALDavMuell ESCAPE=HTML>">
                             </td>
                             <td style="height: 48px; width: 201px;" class="auto-style4">
-                                <input name="val_t2s" id="val_t2s" class="textfield" value="<TMPL_VAR T2S_ENGINE>" type="hidden" style="width: 96px">
+                                <input name="val_t2s" id="val_t2s" class="textfield" value="<TMPL_VAR NAME=T2S_ENGINE ESCAPE=HTML>" type="hidden" style="width: 96px">
                                 <input name="lblang" id="lblang" class="textfield" value="<TMPL_VAR LBLANG>" type="hidden" style="width: 96px">
                             </td>
                         </tr>
@@ -1066,11 +1069,11 @@
                                     <label id="lcal"><TMPL_VAR CALENDAR.CALENDAR_LABEL></label>
                                 </td>
                                 <td style="width: 50%; height: 48px">
-                                    <input id="cal" name="cal" type="text" class="textfield" value="<TMPL_VAR VARIOUS.CALDav2>">
+                                    <input id="cal" name="cal" type="text" class="textfield" value="<TMPL_VAR NAME=VARIOUS.CALDav2 ESCAPE=HTML>">
                                 </td>
                                 <td style="height: 48px; width: 201px;" class="auto-style4">
-                                    <input name="val_voice" id="val_voice" type="hidden" class="textfield" value="<TMPL_VAR VOICE>" style="width: 93px">
-                                    <input name="val_code" id="val_code" type="hidden" class="textfield" value="<TMPL_VAR CODE>" style="width: 93px">
+                                    <input name="val_voice" id="val_voice" type="hidden" class="textfield" value="<TMPL_VAR NAME=VOICE ESCAPE=HTML>" style="width: 93px">
+                                    <input name="val_code" id="val_code" type="hidden" class="textfield" value="<TMPL_VAR NAME=CODE ESCAPE=HTML>" style="width: 93px">
                                 </td>
                             </tr>
                                 <tr class="caldet">
@@ -1127,7 +1130,7 @@
 														<option value="thu"><TMPL_VAR WEATHER.REGION12></option>
 													</select>
 													<script>
-														$('#region').val('<TMPL_VAR LOCATION.region>');
+														$('#region').val('<TMPL_VAR NAME=LOCATION.region ESCAPE=JS>');
 													</script>
 												</td>
 
@@ -1143,7 +1146,7 @@
 														name="town"
 														type="text"
 														class="textfield"
-														value="<TMPL_VAR LOCATION.town>"
+														value="<TMPL_VAR NAME=LOCATION.town ESCAPE=HTML>"
 														style="width: 320px;"
 													>
 												</td>
@@ -1695,7 +1698,7 @@
 									</div>
 									<script>
 										$(function () {
-											$('#func_list').val('<TMPL_VAR VARIOUS.selfunction>');
+											$('#func_list').val('<TMPL_VAR NAME=VARIOUS.selfunction ESCAPE=JS>');
 											$('#func_list').trigger('change');
 
 											/*
@@ -1739,7 +1742,7 @@
 
 								<td id="cron_slider_cell" style="width:auto; height:50px; vertical-align:middle; padding-left:0;">
 									<div style="width:100%;">
-										<input type="hidden" id="cron" name="cron" value="<TMPL_VAR VARIOUS.cron>" />
+										<input type="hidden" id="cron" name="cron" value="<TMPL_VAR NAME=VARIOUS.cron ESCAPE=HTML>" />
 
 										<script>
 											$(function () {
@@ -1785,7 +1788,7 @@
 
                     <td style="width: 20%">
                         <div style="flex:0 0 46%;">
-							<input type="hidden" id="volume" name="volume" value="<TMPL_VAR MP3.volumedown>" />
+							<input type="hidden" id="volume" name="volume" value="<TMPL_VAR NAME=MP3.volumedown ESCAPE=HTML>" />
 
 							<script>
 							$(function () {
@@ -1831,11 +1834,11 @@
 								<td style="width:64px; min-width:64px; vertical-align:middle; padding:0 12px 0 0;">
 									<div class="lb-flipswitch"
 										 data-input="announceradio"
-										 data-value="<TMPL_VAR VARIOUS.announceradio>">
+										 data-value="<TMPL_VAR NAME=VARIOUS.announceradio ESCAPE=HTML>">
 										<input type="hidden"
 											   name="announceradio"
 											   id="announceradio_hidden"
-											   value="<TMPL_VAR VARIOUS.announceradio>">
+											   value="<TMPL_VAR NAME=VARIOUS.announceradio ESCAPE=HTML>">
 
 										<label class="lb-toggle" for="announceradio">
 											<input type="checkbox"
@@ -1869,12 +1872,12 @@
 								<td style="width:64px; min-width:64px; vertical-align:middle; padding:0 12px 0 0;">
 									<div class="lb-flipswitch"
 										data-input="announceradio_always"
-										data-value="<TMPL_VAR VARIOUS.announceradio_always>">
+										data-value="<TMPL_VAR NAME=VARIOUS.announceradio_always ESCAPE=HTML>">
 
 										<input type="hidden"
 											   name="announceradio_always"
 											   id="announceradio_always_hidden"
-											   value="<TMPL_VAR VARIOUS.announceradio_always>">
+											   value="<TMPL_VAR NAME=VARIOUS.announceradio_always ESCAPE=HTML>">
 
 										<label class="lb-toggle" for="announceradio_always">
 											<input type="checkbox"
@@ -1902,7 +1905,7 @@
 
                     <td style="height: 50px; width: 800px;">
                         <div style="flex:0 0 46%;">
-							<input type="hidden" id="correction" name="correction" value="<TMPL_VAR TTS.correction>" />
+							<input type="hidden" id="correction" name="correction" value="<TMPL_VAR NAME=TTS.correction ESCAPE=HTML>" />
 							<script>
 							$(function () {
 								var $correction = $("#correction");
@@ -1961,7 +1964,7 @@
 									<script>
 										
 										$(function () {
-											var rampto = '<TMPL_VAR TTS.rampto>' || 'auto';
+											var rampto = '<TMPL_VAR NAME=TTS.rampto ESCAPE=JS>' || 'auto';
 
 											$("input[name='rampto']").prop("checked", false);
 											$("input[name='rampto'][value='" + rampto + "']").prop("checked", true);
@@ -1985,7 +1988,7 @@
 										</label>
 
 										<div style="flex:1; min-width:0;">
-											<input type="hidden" id="rmpvol" name="rmpvol" value="<TMPL_VAR TTS.volrampto>" />
+											<input type="hidden" id="rmpvol" name="rmpvol" value="<TMPL_VAR NAME=TTS.volrampto ESCAPE=HTML>" />
 										</div>
 									</div>
 
@@ -2056,7 +2059,7 @@
 									</div>
 
 									<script>
-										$('#follow_host').val('<TMPL_VAR VARIOUS.follow_host>');
+										$('#follow_host').val('<TMPL_VAR NAME=VARIOUS.follow_host ESCAPE=JS>');
 										$('#follow_host').trigger('change');
 									</script>
 								</td>
@@ -2071,7 +2074,7 @@
 								<!-- Delay slider -->
 								<td id="follow_delay_slider_cell" style="vertical-align: middle; padding-left: 8px;">
 									<div style="width:100%; min-width:320px;">
-										<input type="hidden" id="waitleave" name="waitleave" value="<TMPL_VAR VARIOUS.follow_wait>" />
+										<input type="hidden" id="waitleave" name="waitleave" value="<TMPL_VAR NAME=VARIOUS.follow_wait ESCAPE=HTML>" />
 
 										<script>
 										$(function () {
@@ -2126,12 +2129,12 @@
 							<!-- HW Update switch -->
 							<div class="lb-flipswitch"
 								 data-input="hw_update"
-								 data-value="<TMPL_VAR SYSTEM.hw_update>"
+								 data-value="<TMPL_VAR NAME=SYSTEM.hw_update ESCAPE=HTML>"
 								 style="margin:0;">
 								<input type="hidden"
 									   name="hw_update"
 									   id="hw_update_hidden"
-									   value="<TMPL_VAR SYSTEM.hw_update>">
+									   value="<TMPL_VAR NAME=SYSTEM.hw_update ESCAPE=HTML>">
 
 								<label class="lb-toggle" for="hw_update">
 									<input type="checkbox"
@@ -2192,12 +2195,12 @@
 								<label id="lupdatepower" style="margin:0 0 0 8px;">Power On:</label>
 								<div class="lb-flipswitch"
 									 data-input="hw_update_power"
-									 data-value="<TMPL_VAR SYSTEM.hw_update_power>"
+									 data-value="<TMPL_VAR NAME=SYSTEM.hw_update_power ESCAPE=HTML>"
 									 style="margin:0;">
 									<input type="hidden"
 										   name="hw_update_power"
 										   id="hw_update_power_hidden"
-										   value="<TMPL_VAR SYSTEM.hw_update_power>">
+										   value="<TMPL_VAR NAME=SYSTEM.hw_update_power ESCAPE=HTML>">
 
 									<label class="lb-toggle" for="hw_update_power">
 										<input type="checkbox"
@@ -2214,12 +2217,12 @@
 								<label id="lvolmax" style="margin:0;"><TMPL_VAR T2S_DETAILS.LABEL_MAX_VOLUME></label>
 								<div class="lb-flipswitch"
 									 data-input="volmax"
-									 data-value="<TMPL_VAR VARIOUS.volmax>"
+									 data-value="<TMPL_VAR NAME=VARIOUS.volmax ESCAPE=HTML>"
 									 style="margin:0;">
 									<input type="hidden"
 										   name="volmax"
 										   id="volmax_hidden"
-										   value="<TMPL_VAR VARIOUS.volmax>">
+										   value="<TMPL_VAR NAME=VARIOUS.volmax ESCAPE=HTML>">
 
 									<label class="lb-toggle" for="volmax">
 										<input type="checkbox"
@@ -2234,8 +2237,8 @@
 						</div>
 
 						<script>
-							$('#hw_update_day').val('<TMPL_VAR SYSTEM.hw_update_day>');
-							$('#hw_update_time').val('<TMPL_VAR SYSTEM.hw_update_time>');
+							$('#hw_update_day').val('<TMPL_VAR NAME=SYSTEM.hw_update_day ESCAPE=JS>');
+							$('#hw_update_time').val('<TMPL_VAR NAME=SYSTEM.hw_update_time ESCAPE=JS>');
 						</script>
 					</td>
 				</tr>
@@ -2247,7 +2250,7 @@
 
                     <td style="height: 50px; width: 800px;">
                         <div style="flex:0 0 46%;">
-							<input type="hidden" id="waiting" name="waiting" value="<TMPL_VAR MP3.waiting>" />
+							<input type="hidden" id="waiting" name="waiting" value="<TMPL_VAR NAME=MP3.waiting ESCAPE=HTML>" />
 
 							<script>
 							$(function () {

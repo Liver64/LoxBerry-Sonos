@@ -24,6 +24,7 @@ jq --arg path "$LBPDATA/sonos4lox" '
     | .SYSTEM.path = $path
     | .VARIOUS.tvmon = "true"
     | .TTS += {t2s_engine: "9012", messageLang: "de_DE", voice: "thorsten", t2son: "true"}
+    | .RADIO.radio = {"1": "Rock'"'n'"'Roll <1>,http://127.0.0.1/a?b=1&amp=2,http://127.0.0.1/\"c\".png"}
     | .MP3.file_gong = "2_Airport_gong.mp3"
     | .LOXONE.LoxDaten = "false"' "$config" > "$seeded"
 cat "$seeded" > "$config"
