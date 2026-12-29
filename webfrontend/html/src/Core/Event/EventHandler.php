@@ -701,13 +701,46 @@ function loxone_apply_placeholders(string $tpl, array $payload): string
     }, $tpl);
 }
 
-function loxone_publish_for_event(string $type, array $payload, ?array $loxTarget, array $map): void
+/**
+ * Send values to the Miniserver. While it does not answer, HTTP pauses for 30 seconds:
+ * every failed request blocks the listener, MQTT and UDP included. The latest value per
+ * input is kept and sent by the main loop (call without $values) after the pause.
+ */
+function loxone_http_flush(?array $loxTarget, array $values = []): void
 {
     static $lastSent = []; // input => last value (dedup)
+    static $pending = [];  // input => latest value not sent yet
+    static $pausedUntil = 0;
 
+    if (!$loxTarget) return;
+    $pending = array_replace($pending, $values);
+    if (!$pending || time() < $pausedUntil) return;
+
+    foreach ($pending as $input => $wireValue) {
+        // Dedup by the value that is actually sent to the Miniserver.
+        if (!isset($lastSent[$input]) || $lastSent[$input] !== $wireValue) {
+            if (!loxone_http_set_io($loxTarget, (string)$input, $wireValue, 3)) {
+                unset($lastSent[$input], $pending[$input]);
+                $pending[$input] = $wireValue; // to the end, so one input cannot block the others
+                $pausedUntil = time() + 30;
+                logln('warn', "Loxone HTTP set failed: input='$input' - Miniserver does not answer, HTTP paused for 30 seconds");
+                return;
+            }
+            $lastSent[$input] = $wireValue;
+            if ($wireValue === ' ') {
+                logln('dbg', "Loxone HTTP text clear sent: input='$input'");
+            }
+        }
+        unset($pending[$input]);
+    }
+}
+
+function loxone_publish_for_event(string $type, array $payload, ?array $loxTarget, array $map): void
+{
     if (!$loxTarget) return;
     if (empty($map[$type]) || !is_array($map[$type])) return;
 
+    $values = [];
     foreach ($map[$type] as $rule) {
         $inTpl  = (string)($rule['input'] ?? '');
         $valTpl = (string)($rule['value'] ?? '');
@@ -722,22 +755,9 @@ function loxone_publish_for_event(string $type, array $payload, ?array $loxTarge
         // deliberately opt-in so album, cover, numeric and ordinary metadata
         // publishing keep their previous behavior unchanged.
         $isExplicitTextClear = ($value === '' && !empty($rule['blank_on_empty']));
-        $wireValue = $isExplicitTextClear ? ' ' : $value;
-
-        // Dedup by the value that is actually sent to the Miniserver.
-        $key = $input;
-        if (isset($lastSent[$key]) && $lastSent[$key] === $wireValue) {
-            continue;
-        }
-        $lastSent[$key] = $wireValue;
-
-        $ok = loxone_http_set_io($loxTarget, $input, $wireValue, 3);
-        if (!$ok) {
-            logln('warn', "Loxone HTTP set failed: input='$input'");
-        } elseif ($isExplicitTextClear) {
-            logln('dbg', "Loxone HTTP text clear sent: input='$input'");
-        }
+        $values[$input] = $isExplicitTextClear ? ' ' : $value;
     }
+    loxone_http_flush($loxTarget, $values);
 }
 
 // AlbumArt-URL absolut machen (falls relativ/leer)
@@ -3317,6 +3337,20 @@ if (!$hasAnyEvents) {
     exit(1);
 }
 
+// --------------------------------- HTTP Listener ---------------------------------
+// Open the port before subscribing: a player sends its complete current state right after
+// SUBSCRIBE and only once. The connections wait in the backlog until the main loop starts.
+$server = @stream_socket_server(
+    "tcp://{$LISTEN_HOST}:{$LISTEN_PORT}",
+    $errno,
+    $errstr,
+    STREAM_SERVER_BIND | STREAM_SERVER_LISTEN,
+    stream_context_create(['socket' => ['backlog' => 128]])
+);
+if (!$server) { logln('error', "Cannot bind port $LISTEN_PORT: $errstr ($errno)"); exit(1); }
+stream_set_blocking($server, false);
+logln('ok', "HTTP listener bound on {$LISTEN_HOST}:{$LISTEN_PORT} (path {$CALLBACK_PATH})");
+
 $subs = []; // SID -> ['service','eventUrl','room','renewAt']
 foreach ($rooms as $room => $meta) {
     foreach (['AVTransport', 'RenderingControl', 'GroupRenderingControl', 'ZoneGroupTopology'] as $svc) {
@@ -3369,12 +3403,6 @@ pcntl_signal(SIGINT, function() use (&$subs){
     logln('info', 'last will and testament');
     exit(0);
 });
-
-// --------------------------------- HTTP Listener ---------------------------------
-$server = @stream_socket_server("tcp://{$LISTEN_HOST}:{$LISTEN_PORT}", $errno, $errstr);
-if (!$server) { logln('error', "Cannot bind port $LISTEN_PORT: $errstr ($errno)"); exit(1); }
-stream_set_blocking($server, false);
-logln('ok', "HTTP listener bound on {$LISTEN_HOST}:{$LISTEN_PORT} (path {$CALLBACK_PATH})");
 
 // --------------------------------- Main Loop ---------------------------------
 $clients = [];
@@ -3485,6 +3513,9 @@ while (true) {
 			unset($clients[$id], $bufs[$id]);
         }
     }
+
+    // Values kept while the Miniserver did not answer
+    loxone_http_flush($loxTarget);
 
     // MQTT Housekeeping (KeepAlive/Reconnect)
     if ($mqttClient) {
