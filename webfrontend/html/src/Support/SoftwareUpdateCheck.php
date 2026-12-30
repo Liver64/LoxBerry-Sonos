@@ -2,10 +2,12 @@
 /**
  * Sonos4Lox CronTaskFinalization V03
  * Scheduled software update check support class. Can be called directly from cron.
+ * The power signal is sent via MQTT, or via UDP if a UDP port is configured (LOXONE.UDP).
  */
 if (!defined('LBHOMEDIR')) {
     require_once 'REPLACELBHOMEDIR/libs/phplib/loxberry_system.php';
 }
+require_once 'REPLACELBHOMEDIR/libs/phplib/loxberry_log.php';
 require_once $lbphtmldir . '/src/Core/Sonos/sonosAccess.php';
 require_once $lbphtmldir . '/Helper.php';
 require_once $lbphtmldir . '/src/Core/CommunicationMS.php';
@@ -29,14 +31,14 @@ class S4L_SoftwareUpdateCheck
 
         $configFile = $lbpconfigdir . '/s4lox_config.json';
         if (!file_exists($configFile)) {
-            self::$logName = startlog('Firmware Update', 'update');
+            self::startLog();
             LOGERR('bin/SW_Update.php: The configuration file could not be loaded, the file may be disrupted. We have to abort...');
             return;
         }
 
         self::$config = json_decode(file_get_contents($configFile), true);
         if (!is_array(self::$config)) {
-            self::$logName = startlog('Firmware Update', 'update');
+            self::startLog();
             LOGERR('bin/SW_Update.php: The configuration file could not be loaded, the file may be disrupted. We have to abort...');
             return;
         }
@@ -45,7 +47,7 @@ class S4L_SoftwareUpdateCheck
             return;
         }
 
-        self::$logName = startlog('Firmware Update', 'update');
+        self::startLog();
         LOGOK('bin/SW_Update.php: Run Updatecheck for Players');
 
         $sonosZones = self::$config['sonoszonen'];
@@ -55,13 +57,29 @@ class S4L_SoftwareUpdateCheck
             self::$send = self::sendPowerState('1');
             LOGDEB('bin/SW_Update.php: We wait ~7 Minutes until all Players are Online...');
             sleep(400);
-            require_once $lbphtmldir . '/src/Core/Runtime/CheckState.php';
+            // Own process: the online check ends with exit() and would stop the update as well
+            exec('/usr/bin/php ' . escapeshellarg($lbphtmldir . '/src/Core/Runtime/CheckState.php') . ' >/dev/null 2>&1');
             $onlineZones = self::checkZonesOn($sonosZones, $lbpdatadir . '/PlayerStatus/s4lox_on_');
             sleep(20);
             file_put_contents(self::$updateFile, json_encode('1', JSON_PRETTY_PRINT));
         }
 
         self::checkAndStartUpdates($onlineZones);
+    }
+
+    private static function startLog(): void
+    {
+        global $lbplogdir, $lbpplugindir, $log;
+
+        self::$logName = 'Firmware Update';
+        $log = LBLog::newLog([
+            'name'     => self::$logName,
+            'package'  => $lbpplugindir,
+            'filename' => $lbplogdir . '/update.log',
+            'append'   => 1,
+            'addtime'  => 1,
+        ]);
+        LOGSTART(self::$logName);
     }
 
     private static function isScheduledNow(): bool
@@ -151,6 +169,8 @@ class S4L_SoftwareUpdateCheck
 
     private static function sendPowerState(string $value): string
     {
+        global $config;
+
         if (!is_enabled(self::$config['LOXONE']['LoxDaten'])) {
             LOGERR('bin/SW_Update.php: You have turned on Auto Update and marked Power-On before Update, but Communication to Loxone is switched off. Please turn on!!');
             if (function_exists('notify')) {
@@ -159,13 +179,17 @@ class S4L_SoftwareUpdateCheck
             return '';
         }
 
-        if (is_enabled(self::$config['LOXONE']['LoxDatenMQTT'])) {
-            sendMQTT($value, 'update');
-            LOGINF('bin/SW_Update.php: Power ' . ($value == '1' ? 'On' : 'Off') . ' has been send to MS via MQTT');
-        } else {
-            sendUDP($value, 'update');
-            LOGINF('bin/SW_Update.php:: Power ' . ($value == '1' ? 'On' : 'Off') . ' has been send to MS via UDP');
+        // sendUDP() reads the global configuration
+        $config = self::$config;
+
+        $state = $value == '1' ? 'On' : 'Off';
+        $way = empty($config['LOXONE']['UDP']) ? 'MQTT' : 'UDP';
+        $sent = $way === 'UDP' ? sendUDP($value, 'update') : sendMQTT($value, 'update');
+        if (!$sent) {
+            LOGERR('bin/SW_Update.php: Power ' . $state . ' could not be send to MS via ' . $way);
+            return '';
         }
+        LOGINF('bin/SW_Update.php: Power ' . $state . ' has been send to MS via ' . $way);
 
         return $value;
     }
