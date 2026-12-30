@@ -62,14 +62,17 @@ function udp_send_mem($msnr, $udpport, $prefix, $params)
 	// echo "mem_sendall: $mem_sendall\n";
 	
 	if( $mem_sendall <> 0 ) {
-		$mem['Params'] = Null;
+		$mem = array('Main' => $mem['Main']);
 		$mem['Main']['timestamp'] = time();
 		$mem_sendall = 0;
 	}
 	
+	// Remember the values per prefix: "Sonos4lox: x@1" and "s4lox: x@1" are different values for the Miniserver
+	$section = empty($prefix) ? 'Params' : 'Params ' . $prefix;
+	
 	$newparams = array();
 	foreach ($params as $param => $value) {
-		if( !isset($mem['Params'][$param]) || $mem['Params'][$param] !== $value ) {
+		if( !isset($mem[$section][$param]) || $mem[$section][$param] !== $value ) {
 			
 			// Param has changed
 			// echo "Param changed: $param = $value\n";
@@ -80,10 +83,10 @@ function udp_send_mem($msnr, $udpport, $prefix, $params)
 	if(!empty($newparams)) {
 		$udpres = ms_udp_send($msnr, $udpport, $prefix, $newparams);
 		if ($udpres != null) {
-			if(!isset($mem['Params'])) {
-				$mem['Params'] = array();
+			if(!isset($mem[$section])) {
+				$mem[$section] = array();
 			}
-			$mem['Params'] = array_merge($mem['Params'], $newparams);
+			$mem[$section] = array_merge($mem[$section], $newparams);
 			// array_push($mem['Params'], $newparams);
 			//echo "AFTER:\n";
 			//echo var_dump($mem);
