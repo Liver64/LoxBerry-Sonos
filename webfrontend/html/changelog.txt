@@ -619,4 +619,6 @@
 			[BUGFIX] createstereopair und seperatestereopair senden bei fehlendem oder unbekanntem zweiten Player nichts mehr an Sonos.
 			[IMPROVEMENT] Die Befehle networkstatus und google entfernt, beide hatten keine Funktion mehr.
 			[IMPROVEMENT] Vor der Legende unter der Playerliste steht jetzt "Hinweis zu Clip:".
+			[BUGFIX] Nach einer Durchsage werden Zufallswiedergabe und Wiederholen wiederhergestellt, auch wenn vorher nichts lief. Bestehende Gruppen der beteiligten Räume werden wieder richtig zusammengesetzt (PR #119).
+			[BUGFIX] Die UDP Vorlage für Loxone verwendet bei Gruppe, Quelle und Online-Status die Namen, die das Plugin sendet; in der MQTT Vorlage stimmt der Online-Status auch bei Räumen mit Unterstrich im Namen. Dafür die Vorlage neu herunterladen und importieren (PR #118).
  
