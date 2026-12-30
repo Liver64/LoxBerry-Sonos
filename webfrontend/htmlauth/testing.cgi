@@ -47,7 +47,7 @@ my $maintemplatefilename = "sonos.html";
 my $pluginlogfile        = "sonos.log";
 my $configfile           = "s4lox_config.json";
 my $generaljson          = "general.json";
-my $helplink             = "http://www.loxwiki.eu/display/LOXBERRY/Sonos4Loxone";
+my $helplink             = "https://wiki.loxberry.de/plugins/sonos4loxone/start";
 
 # Testing data files are intentionally stored outside the web frontend.
 # url_tests.json is now maintained directly from the Testing page and belongs

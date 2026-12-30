@@ -7,6 +7,7 @@
  * - Replaced obsolete bin/binlog.php include with src/Support/BinLog.php.
  * - Updated remaining bin/push_alarm.php log context to src/Support/AlarmPush.php.
  * - Removed obsolete LOXONE.LoxDatenMQTT handling. Alarm push now follows the current config.
+ * - Sends via MQTT, or via UDP if a UDP port is configured (LOXONE.UDP).
  * - Avoids Helper.php::checkZoneOnline() global-state warning in cron context.
  */
 
@@ -19,6 +20,7 @@ require_once $lbphtmldir . '/src/Core/Sonos/sonosAccess.php';
 require_once $lbphtmldir . '/Helper.php';
 require_once __DIR__ . '/LegacyLogging.php';
 require_once $lbphtmldir . '/src/Core/Communication/io-modul.php';
+require_once $lbphtmldir . '/src/Core/CommunicationMS.php';
 require_once __DIR__ . '/BinLog.php';
 
 class S4L_AlarmPush
@@ -71,7 +73,18 @@ class S4L_AlarmPush
             return;
         }
 
-        udp_send_mem($config['LOXONE']['Loxone'] ?? '', $config['LOXONE']['LoxPort'] ?? '', 'Sonos4lox', $payload);
+        // Without a UDP port the data goes to the MQTT gateway, like all other values
+        $udpPort = $config['LOXONE']['UDP'] ?? '';
+        if (!empty($udpPort)) {
+            udp_send_mem($config['LOXONE']['Loxone'] ?? '', $udpPort, 'Sonos4lox', $payload);
+            return;
+        }
+
+        foreach ($payload as $name => $value) {
+            if (!sendMQTT($value, $name)) {
+                return;
+            }
+        }
     }
 
     private static function filterOnlineZones(array $sonosZones, string $lbpdatadir): array

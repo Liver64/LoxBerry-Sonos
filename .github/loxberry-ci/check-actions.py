@@ -11,7 +11,10 @@ import json
 import os
 import re
 import shutil
+import socket
+import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -25,6 +28,7 @@ CONFIG = Path(os.environ['LBPCONFIG'], 'sonos4lox', 's4lox_config.json')
 DATA = Path(os.environ['LBPDATA'], 'sonos4lox')
 LOG = Path(os.environ['LBPLOG'], 'sonos4lox', 'sonos.log')
 PLUGIN_DB = Path(os.environ['LBSDATA'], 'plugindatabase.json')
+GENERAL_JSON = Path(os.environ['LBSCONFIG'], 'general.json')
 APACHE_LOG = Path(os.environ.get('APACHE_LOG', '/var/log/apache2/error.log'))
 SHM = Path(os.environ.get('SONOS_SHM', '/run/shm'))
 DEBUG_FILE = DATA / 's4lox_debug_config.json'
@@ -977,6 +981,92 @@ def prepare_config():
     return config
 
 
+def mqtt_receiver(server, received):
+    """Accept MQTT clients and collect what they publish."""
+    def serve(connection):
+        with connection, connection.makefile('rb') as stream:
+            while head := stream.read(1):
+                length = shift = 0
+                while True:
+                    byte = stream.read(1)[0]
+                    length |= (byte & 127) << shift
+                    shift += 7
+                    if byte < 128:
+                        break
+                body = stream.read(length)
+                if head[0] >> 4 == 1:
+                    connection.sendall(b'\x20\x02\x00\x00')
+                elif head[0] >> 4 == 3:
+                    end = 2 + int.from_bytes(body[:2], 'big')
+                    received[body[2:end].decode()] = body[end:].decode()
+
+    while True:
+        try:
+            connection = server.accept()[0]
+        except OSError:
+            return
+        threading.Thread(target=serve, args=(connection,), daemon=True).start()
+
+
+def check_alarm_push(base_config):
+    """The daily cron job sends the alarms via MQTT, or via UDP if a port is configured."""
+    house.reset({})
+    clear_markers()
+    expected = {}
+    for number, (room, start, enabled) in house.alarms.items():
+        hour, minute = start.split(':')[:2]
+        expected[f'min_{room}_ID_{number}'] = str(int(hour) * 60 + int(minute) - 10)
+        expected[f'stat_{room}_ID_{number}'] = str(enabled)
+
+    def push(port):
+        config = merge(json.loads(json.dumps(base_config)),
+                       {'LOXONE': {'LoxDaten': 'true', 'Loxone': '1', 'UDP': port}})
+        CONFIG.write_text(json.dumps(config, indent=2), encoding='utf-8')
+        done = subprocess.run(['runuser', '-u', 'loxberry', '--', 'php', str(HTML / 'src/Support/AlarmPush.php')],
+                              capture_output=True, text=True, timeout=60)
+        if done.returncode:
+            print(f'AlarmPush.php: {done.returncode} {done.stdout} {done.stderr}')
+
+    published = {}
+    with socket.create_server(('127.0.0.1', 1883)) as server:
+        threading.Thread(target=mqtt_receiver, args=(server, published), daemon=True).start()
+        push('')
+        time.sleep(1)
+        server.shutdown(socket.SHUT_RDWR)
+    wanted = {f'{prefix}/{name}': value for prefix in ('Sonos4lox', 's4lox') for name, value in expected.items()}
+    alarms = {topic: value for topic, value in published.items() if '_ID_' in topic}
+    if alarms != wanted:
+        print(f'MQTT erhielt {alarms}, erwartet {wanted}')
+    passed = [result('Befehle: Wecker täglich per MQTT', alarms == wanted)]
+
+    saved = GENERAL_JSON.read_bytes()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receiver:
+        receiver.bind(('127.0.0.1', 0))
+        receiver.settimeout(1)
+        port = receiver.getsockname()[1]
+        try:
+            general = json.loads(saved)
+            general['Miniserver']['1']['Ipaddress'] = '127.0.0.1'
+            GENERAL_JSON.write_text(json.dumps(general), encoding='utf-8')
+            push(str(port))
+        finally:
+            GENERAL_JSON.write_bytes(saved)
+        values = {}
+        try:
+            while True:
+                prefix, _, line = receiver.recv(1024).decode().partition(': ')
+                if prefix == 'Sonos4lox':
+                    values.update(pair.split('@') for pair in line.split())
+        except socket.timeout:
+            pass
+    for file in SHM.glob(f'msudp_mem_1_{port}.json'):
+        file.unlink()
+    if values != expected:
+        print(f'UDP erhielt {values}, erwartet {expected}')
+    passed.append(result('Befehle: Wecker täglich per UDP', values == expected))
+    return all(passed)
+
+
 def main():
     started = time.monotonic()
     commands = {title: router_list(name) for name, title in SECTIONS.items()}
@@ -1024,6 +1114,7 @@ def main():
             for test in failed:
                 result(f'{title}: {test["action"]}, {test["title"]}', False)
             passed.append(result(f'Befehle {title}: {len(tests) - len(failed)} von {len(tests)} Fällen', not failed))
+        passed.append(check_alarm_push(base_config))
     finally:
         clear_markers()
         if new_shm:
