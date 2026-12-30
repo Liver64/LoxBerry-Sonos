@@ -1024,7 +1024,7 @@ def check_alarm_push(base_config):
         CONFIG.write_text(json.dumps(config, indent=2), encoding='utf-8')
         done = subprocess.run(['runuser', '-u', 'loxberry', '--', 'php', str(HTML / 'src/Support/AlarmPush.php')],
                               capture_output=True, text=True, timeout=60)
-        if done.returncode:
+        if done.returncode or done.stderr:
             print(f'AlarmPush.php: {done.returncode} {done.stdout} {done.stderr}')
 
     published = {}
@@ -1046,7 +1046,8 @@ def check_alarm_push(base_config):
         port = receiver.getsockname()[1]
         try:
             general = json.loads(saved)
-            general['Miniserver']['1']['Ipaddress'] = '127.0.0.1'
+            # LoxBerry ignores a Miniserver without a name and a login.
+            general['Miniserver']['1'].update(Name='CI', Ipaddress='127.0.0.1', Admin='ci', Pass='ci')
             GENERAL_JSON.write_text(json.dumps(general), encoding='utf-8')
             push(str(port))
         finally:
