@@ -219,7 +219,9 @@ function build_mqtt_template_commands(VirtualInUdp $vi, string $prefix, array $r
 
     foreach ($rooms as $room) {
         $roomName = (string)$room;
-        add_cmd_mqtt($vi, 'Health ' . $roomName . ' Online', $healthBase . '/' . $roomName . '##_Online', true);
+        // The room is part of the JSON key here, the gateway escapes its underscores as well
+        $onlineKey = str_replace('_', '##_', $roomName . '_Online');
+        add_cmd_mqtt($vi, 'Health ' . $roomName . ' Online', $healthBase . '/' . $onlineKey, true);
     }
 
     // ============================================================
@@ -288,9 +290,9 @@ function build_direct_udp_template_commands(VirtualInUdp $vi, array $rooms): voi
 
     foreach ($rooms as $room) {
         $roomName = (string)$room;
-        $roomKey  = normalize_room_key($roomName);
+        $roomKey  = normalize_udp_key($roomName);
 
-        add_cmd_udp($vi, 'Health ' . $roomName . ' Online', $roomKey . '_Online', true);
+        add_cmd_udp($vi, 'Health ' . $roomName . ' Online', normalize_udp_key($roomName . '_Online'), true);
 
         // ---------- EQ ----------
         add_cmd_udp($vi, 'EQ bass '     . $roomName, $roomKey . '_bass', true);
@@ -303,10 +305,10 @@ function build_direct_udp_template_commands(VirtualInUdp $vi, array $rooms): voi
         add_cmd_udp($vi, 'State_code ' . $roomName, $roomKey . '_state_code', true);
 
         // ---------- GROUP ----------
-        add_cmd_udp($vi, 'Group_code ' . $roomName, $roomKey . '_role_code', true);
+        add_cmd_udp($vi, 'Group_code ' . $roomName, $roomKey . '_group_role', true);
 
         // ---------- TRACK / SOURCE ----------
-        add_cmd_udp($vi, 'Source_code ' . $roomName, $roomKey . '_source', true);
+        add_cmd_udp($vi, 'Source_code ' . $roomName, $roomKey . '_current_source', true);
 
         // ---------- VOLUME ----------
         add_cmd_udp($vi, 'Volume ' . $roomName, $roomKey . '_volume', true);
@@ -329,27 +331,19 @@ function build_direct_udp_template_commands(VirtualInUdp $vi, array $rooms): voi
 }
 
 /**
- * Normalize room names for direct UDP flat keys.
+ * Normalize names for direct UDP flat keys.
+ * Must give the same result as udp_plain_name() in EventHandler.php, which sends the values.
  *
  * Example:
- *   "Küche" -> "kueche"
- *   "Living Room" -> "living_room"
+ *   "kueche" -> "kueche"
+ *   "living room" -> "living_room"
  */
-function normalize_room_key(string $room): string
+function normalize_udp_key(string $name): string
 {
-    $map = [
-        'ä' => 'ae', 'Ä' => 'Ae',
-        'ö' => 'oe', 'Ö' => 'Oe',
-        'ü' => 'ue', 'Ü' => 'Ue',
-        'ß' => 'ss',
-    ];
+    $name = strtolower(trim($name));
+    $name = preg_replace('/[^a-z0-9_]+/i', '_', $name);
 
-    $room = strtr($room, $map);
-    $room = strtolower($room);
-    $room = preg_replace('/[^a-z0-9]+/', '_', $room);
-    $room = trim((string)$room, '_');
-
-    return $room;
+    return trim((string)$name, '_');
 }
 
 /**

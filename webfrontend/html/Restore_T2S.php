@@ -94,6 +94,7 @@ function restoreSingleZone() {
                     LOGERR("Restore_T2S.php: Single zone '$master' could not resume playback: ".$e->getMessage());
                 }
             } else {
+                RestoreShuffle($master);
                 LOGOK("Restore_T2S.php: Single zone '$master' has been restored (was not playing before T2S).");
             }
             break;
@@ -151,6 +152,7 @@ function restoreSingleZone() {
                     LOGERR("Restore_T2S.php: Master zone '$master' could not resume playback: ".$e->getMessage());
                 }
             } else {
+                RestoreShuffle($master);
                 LOGOK("Restore_T2S.php: Master zone '$master' has been restored (was not playing before T2S).");
             }
             break;
@@ -200,8 +202,10 @@ function restoreGroupZone() {
 
     $zonesToRestore = array();
 
-    // a) Ursprüngliche Gruppierung aus Snapshot (Master)
-    if (isset($actual[$master]['Grouping']) && is_array($actual[$master]['Grouping'])) {
+    // a) Ursprüngliche Gruppierung aus Snapshot, nur wenn der Master sie anführte.
+    //    War er selbst Mitglied, spielt der Rest der Gruppe ungestört weiter.
+    if (($actual[$master]['ZoneStatus'] ?? '') === 'master' &&
+        isset($actual[$master]['Grouping']) && is_array($actual[$master]['Grouping'])) {
         foreach ($actual[$master]['Grouping'] as $z) {
             if (!empty($z) && isset($sonoszone[$z])) {
                 $zonesToRestore[$z] = true;
@@ -250,7 +254,11 @@ function restoreGroupZone() {
     //    (wie in deiner PROD-Version: BecomeCoordinatorOfStandaloneGroup)
     // ------------------------------------------------------------
 
-    foreach (array_keys($zonesToRestore) as $player) {
+    // Master zuletzt: verlässt er die Gruppe zuerst, übernimmt ein Mitglied seine Queue
+    $ungroupOrder   = array_diff(array_keys($zonesToRestore), array($master));
+    $ungroupOrder[] = $master;
+
+    foreach ($ungroupOrder as $player) {
         if (!isset($sonoszone[$player])) {
             continue;
         }
@@ -316,6 +324,7 @@ function restoreGroupZone() {
 					LOGERR("Restore_T2S.php: Single zone '$player' could not resume playback: ".$e->getMessage());
 				}
 			} else {
+				RestoreShuffle($player);
 				LOGOK("Restore_T2S.php: Single zone '$player' has been restored (was not playing before T2S).");
 			}
 			break;
@@ -409,6 +418,7 @@ function restoreGroupZone() {
                         LOGERR("Restore_T2S.php: Master zone '$player' could not resume playback: ".$e->getMessage());
                     }
                 } else {
+                    RestoreShuffle($player);
                     LOGOK("Restore_T2S.php: Master zone '$player' has been added back to group (was not playing before T2S).");
                 }
                 break;
@@ -564,7 +574,7 @@ function restore_details($zone) {
 
 /**
  * Helper: RestoreShuffle()
- * Restores previous playmode if there was a queue and a non-default mode.
+ * Restores a non-default playmode, because T2S always switches to NORMAL.
  */
 function RestoreShuffle($player) {
 
@@ -574,22 +584,16 @@ function RestoreShuffle($player) {
         return;
     }
 
-    $sonos = new SonosAccess($sonoszone[$player][0]);
-    $mode  = isset($actual[$player]['TransportSettings']) ? $actual[$player]['TransportSettings'] : 0;
-
-    try {
-        $pl = $sonos->GetCurrentPlaylist();
-        if (!is_array($pl)) {
-            $pl = array();
-        }
-    } catch (Exception $e) {
-        LOGWARN("Restore_T2S.php: RestoreShuffle('$player') failed to get playlist: ".$e->getMessage());
+    $mode = isset($actual[$player]['TransportSettings']) ? (int)$actual[$player]['TransportSettings'] : 0;
+    if ($mode === 0) {
         return;
     }
 
-    if (count($pl) > 1 && $mode != 0) {
+    try {
         $modereal = playmode_detection($player, $mode);
         LOGOK("Restore_T2S.php: Previous playmode '$modereal' for '$player' has been restored.");
+    } catch (Exception $e) {
+        LOGWARN("Restore_T2S.php: Previous playmode for '$player' could not be restored: ".$e->getMessage());
     }
 }
 

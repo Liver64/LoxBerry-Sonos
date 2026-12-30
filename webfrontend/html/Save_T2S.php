@@ -105,6 +105,7 @@ function getZonesFromProfileForSnapshot()
  *   - Sonst:
  *       - explizite Member aus $_GET['member'] (CSV) hinzufügen
  *       - bestehende Gruppierung des Masters (getGroup($master)) hinzufügen
+ *       - führt eine andere beteiligte Zone selbst eine Gruppe, deren Mitglieder hinzufügen
  *
  * @return array  Array von Zonennamen (Keys aus $sonoszone)
  */
@@ -182,6 +183,26 @@ function getZonesToSaveForT2S()
                 if (!empty($z) && isset($sonoszone[$z])) {
                     $zonesToSave[$z] = true;
                 }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 4) Gruppen sichern, die eine andere beteiligte Zone anführt
+    //    (T2S löst sie auf, restoreGroupZone() setzt sie nur mit den
+    //    gesicherten Daten der Mitglieder wieder zusammen)
+    // ------------------------------------------------------------------
+    foreach (array_keys($zonesToSave) as $zoneName) {
+        if ($zoneName === $master) {
+            continue;
+        }
+        $group = getGroup($zoneName);
+        if (count($group) < 2 || $group[0] !== strtolower($zoneName)) {
+            continue;
+        }
+        foreach ($group as $z) {
+            if (isset($sonoszone[$z])) {
+                $zonesToSave[$z] = true;
             }
         }
     }
