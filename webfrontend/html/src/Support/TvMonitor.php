@@ -352,11 +352,20 @@ class S4L_TvMonitor
     	$sonos->SetAVTransportURI("x-sonos-htastream:".$soundbars[$key][1].":spdif");
 
     	try {
-    		$dialog = Getdialoglevel();
+    		$dialog = array();
     		$dialog['Volume'] = $sonos->GetVolume();
     		$dialog['Treble'] = $sonos->GetTreble();
     		$dialog['Bass'] = $sonos->GetBass();
-    		#print_r($dialog);
+
+    		// A value the soundbar does not report must not prevent saving the others: without
+    		// the status file, the source would not be restored when the TV is turned off.
+    		foreach (array('NightMode', 'SurroundEnable', 'DialogLevel', 'SubGain', 'SubEnable', 'SurroundLevel') as $name) {
+    			try {
+    				$dialog[$name] = $sonos->GetDialogLevel($name);
+    			} catch (Exception $e) {
+    				LOGWARN("src/Support/TvMonitor.php: ".$name." of '".$key."' could not be obtained and will not be restored");
+    			}
+    		}
 
     		// Save Original settings
     		file_put_contents("/run/shm/".$lbpplugindir."/".$status_file."_".$key.".json", json_encode($dialog, JSON_PRETTY_PRINT));
@@ -967,7 +976,8 @@ class S4L_TvMonitor
 
     /**
      * Both times are compared by their distance to the start of the monitor window,
-     * the window may cross midnight.
+     * the window may cross midnight. A window of 24 hours (start = end) starts at midnight,
+     * as in currentWindowStartTimestamp().
      */
     private static function isAtOrAfterNightStart($now, $fromTime, $windowStart, $windowEnd)
     {
@@ -975,7 +985,10 @@ class S4L_TvMonitor
             return false;
         }
 
-        $start = self::isWithinTimeWindow($fromTime, $windowStart, $windowEnd) ? self::timeToMinutes($windowStart) : 0;
+        $start = self::timeToMinutes($windowStart);
+        if ($start === self::timeToMinutes($windowEnd) || !self::isWithinTimeWindow($fromTime, $windowStart, $windowEnd)) {
+            $start = 0;
+        }
         $distance = function ($value) use ($start) {
             return (self::timeToMinutes($value) - $start + 1440) % 1440;
         };
