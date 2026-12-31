@@ -376,6 +376,10 @@ class Player:
         return {'UpdateItem': '<UpdateItem Type="Software" Version="85.0-1" UpdateURL="http://ci/firmware/v17.1" '
                               'DownloadSize="0" Swgen="2"/>'}
 
+    def do_BeginSoftwareUpdate(self, args):
+        if not args['UpdateURL'].startswith('http://ci/firmware/'):
+            raise Fault(402)
+
     def do_GetZoneGroupState(self, args):
         return {'ZoneGroupState': self.house.topology()}
 
@@ -625,7 +629,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == '/info':
-            self.reply(200, '{"device":{"model":"S18","swGen":2,"capabilities":["AUDIO_CLIP"]},'
+            self.reply(200, '{"device":{"model":"S18","swGen":2,"softwareVersion":"84.0-1",'
+                            '"capabilities":["AUDIO_CLIP"]},'
                             '"householdId":"ci","groupId":"ci"}', 'application/json')
         elif self.path == '/xml/device_description.xml':
             self.reply(200, '<root><device><modelName>Sonos One</modelName></device></root>')

@@ -168,7 +168,7 @@ my $lbip                  = LoxBerry::System::get_localip();
 my $host                  = LoxBerry::System::lbhostname();
 my $lbport                = lbwebserverport();
 # --- Help link ---
-my $helplink              = "http://www.loxwiki.eu/display/LOXBERRY/Sonos4Loxone";
+my $helplink              = "https://wiki.loxberry.de/plugins/sonos4loxone/start";
 # --- Runtime / globals used across subs / template association ---
 our $template;
 our %SL;

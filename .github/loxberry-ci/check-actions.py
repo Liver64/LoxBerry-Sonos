@@ -11,7 +11,10 @@ import json
 import os
 import re
 import shutil
+import socket
+import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -25,6 +28,7 @@ CONFIG = Path(os.environ['LBPCONFIG'], 'sonos4lox', 's4lox_config.json')
 DATA = Path(os.environ['LBPDATA'], 'sonos4lox')
 LOG = Path(os.environ['LBPLOG'], 'sonos4lox', 'sonos.log')
 PLUGIN_DB = Path(os.environ['LBSDATA'], 'plugindatabase.json')
+GENERAL_JSON = Path(os.environ['LBSCONFIG'], 'general.json')
 APACHE_LOG = Path(os.environ.get('APACHE_LOG', '/var/log/apache2/error.log'))
 SHM = Path(os.environ.get('SONOS_SHM', '/run/shm'))
 DEBUG_FILE = DATA / 's4lox_debug_config.json'
@@ -977,6 +981,145 @@ def prepare_config():
     return config
 
 
+def mqtt_receiver(server, received):
+    """Accept MQTT clients and collect what they publish."""
+    def serve(connection):
+        with connection, connection.makefile('rb') as stream:
+            while head := stream.read(1):
+                length = shift = 0
+                while True:
+                    byte = stream.read(1)[0]
+                    length |= (byte & 127) << shift
+                    shift += 7
+                    if byte < 128:
+                        break
+                body = stream.read(length)
+                if head[0] >> 4 == 1:
+                    connection.sendall(b'\x20\x02\x00\x00')
+                elif head[0] >> 4 == 3:
+                    end = 2 + int.from_bytes(body[:2], 'big')
+                    received.append((body[2:end].decode(), body[end:].decode()))
+
+    while True:
+        try:
+            connection = server.accept()[0]
+        except OSError:
+            return
+        threading.Thread(target=serve, args=(connection,), daemon=True).start()
+
+
+def run_php(*arguments):
+    done = subprocess.run(['runuser', '-u', 'loxberry', '--', 'php', *arguments],
+                          capture_output=True, text=True, timeout=60)
+    # LoxBerry itself complains about the missing login of the MQTT broker.
+    errors = [line for line in done.stderr.splitlines() if line and 'libs/phplib/' not in line]
+    if done.returncode or errors:
+        print(f'php {arguments}: {done.returncode} {done.stdout} {errors}')
+    return done.stdout
+
+
+def sent_to_miniserver(script, base_config, changes, prepare=lambda: None):
+    """Run a script of the cron jobs with MQTT and with UDP, return what arrived in both ways and the commands
+    the players got in each run."""
+    calls = []
+
+    def run(port):
+        house.reset({})
+        clear_markers()
+        prepare()
+        config = merge(json.loads(json.dumps(base_config)), changes)
+        merge(config, {'LOXONE': {'LoxDaten': 'true', 'Loxone': '1', 'UDP': port}})
+        CONFIG.write_text(json.dumps(config, indent=2), encoding='utf-8')
+        run_php(str(script))
+        calls.append(list(house.calls))
+
+    published = []
+    with socket.create_server(('127.0.0.1', 1883)) as server:
+        threading.Thread(target=mqtt_receiver, args=(server, published), daemon=True).start()
+        run('')
+        time.sleep(1)
+        server.shutdown(socket.SHUT_RDWR)
+
+    received = []
+    saved = GENERAL_JSON.read_bytes()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receiver:
+        receiver.bind(('127.0.0.1', 0))
+        receiver.settimeout(1)
+        port = receiver.getsockname()[1]
+        try:
+            general = json.loads(saved)
+            # LoxBerry ignores a Miniserver without a name and a login.
+            general['Miniserver']['1'].update(Name='CI', Ipaddress='127.0.0.1', Admin='ci', Pass='ci')
+            GENERAL_JSON.write_text(json.dumps(general), encoding='utf-8')
+            run(str(port))
+        finally:
+            GENERAL_JSON.write_bytes(saved)
+        try:
+            while True:
+                prefix, _, line = receiver.recv(1024).decode().partition(': ')
+                if prefix == 'Sonos4lox':
+                    received += [tuple(pair.split('@')) for pair in line.split()]
+        except socket.timeout:
+            pass
+    for file in SHM.glob(f'msudp_mem_1_{port}.json'):
+        file.unlink()
+    return published, received, calls
+
+
+def compare(label, actual, expected):
+    if actual != expected:
+        print(f'{label}: {actual}, erwartet {expected}')
+    return result(f'Befehle: {label}', actual == expected)
+
+
+def with_prefixes(values):
+    return [(f'{prefix}/{name}', value) for name, value in values for prefix in ('Sonos4lox', 's4lox')]
+
+
+def check_alarm_push(base_config):
+    """The daily cron job sends the alarms."""
+    house.reset({})
+    expected = []
+    for number, (room, start, enabled) in house.alarms.items():
+        hour, minute = start.split(':')[:2]
+        expected.append((f'min_{room}_ID_{number}', str(int(hour) * 60 + int(minute) - 10)))
+        expected.append((f'stat_{room}_ID_{number}', str(enabled)))
+    published, received, _ = sent_to_miniserver(HTML / 'src/Support/AlarmPush.php', base_config, {})
+    published = [(topic, value) for topic, value in published if '_ID_' in topic]
+    passed = [compare('Wecker täglich per MQTT', sorted(published), sorted(with_prefixes(expected))),
+              compare('Wecker täglich per UDP', sorted(received), sorted(expected))]
+    return all(passed)
+
+
+def check_firmware_update(base_config):
+    """Power on, find the players that are online now, update them and power off."""
+    script = HTML / 'src/Support/SoftwareUpdateCheck.php'
+    # The original waits up to 20 minutes, the copy only some milliseconds.
+    copy = script.with_name('SoftwareUpdateCheckCi.php')
+    library = Path(os.environ['LBSDATA']).parents[1] / 'libs/phplib/loxberry_system.php'
+    hour = run_php('-r', f'require "{library}"; echo date("H");').strip()
+    changes = {'SYSTEM': {'hw_update': 'true', 'hw_update_day': '10', 'hw_update_time': hour, 'hw_update_power': 'true'}}
+    source = script.read_text(encoding='utf-8')
+    copy.write_text(re.sub(r'\bsleep\(', 'usleep(', source), encoding='utf-8')
+    give_to_loxberry(copy)
+    # This player only has power since the signal, the online check has to find it.
+    marker = DATA / 'PlayerStatus' / 's4lox_on_bad.txt'
+    try:
+        published, received, calls = sent_to_miniserver(copy, base_config, changes,
+                                                        lambda: marker.unlink(missing_ok=True))
+    finally:
+        copy.unlink()
+    published = [(topic, value) for topic, value in published if topic.endswith('/update')]
+    signals = [('update', '1'), ('update', '0')]
+    updated = [[call.split()[0] for call in run if ' BeginSoftwareUpdate http://ci/firmware/v17.1' in call]
+               for run in calls]
+    online = [name for name in ZONES if name != 'aus']
+    passed = [compare('Power On vor dem Firmware Update per MQTT', published, with_prefixes(signals)),
+              compare('Power On vor dem Firmware Update per UDP', received, signals),
+              compare('Firmware Update aller eingeschalteten Player', updated, [online, online])]
+    return all(passed)
+
+
 def main():
     started = time.monotonic()
     commands = {title: router_list(name) for name, title in SECTIONS.items()}
@@ -1024,6 +1167,8 @@ def main():
             for test in failed:
                 result(f'{title}: {test["action"]}, {test["title"]}', False)
             passed.append(result(f'Befehle {title}: {len(tests) - len(failed)} von {len(tests)} Fällen', not failed))
+        passed.append(check_alarm_push(base_config))
+        passed.append(check_firmware_update(base_config))
     finally:
         clear_markers()
         if new_shm:
