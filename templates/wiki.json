@@ -1,0 +1,3040 @@
+{
+	"chapters": [
+		{
+			"id": "start",
+			"title": {
+				"de": "Erste Schritte",
+				"en": "Getting started"
+			},
+			"intro": {
+				"de": "Das Plugin wird über einfache Web-Adressen gesteuert. Jeder Aufruf nennt einen Raum und einen Befehl, dazu kommen bei Bedarf weitere Parameter. So kann Loxone, ein Browser oder jedes andere System, das eine Adresse aufrufen kann, deine Sonos Player bedienen.",
+				"en": "The plugin is controlled by simple web addresses. Every call names a room and a command, plus further parameters if needed. Loxone, a browser or any other system that can open an address can control your Sonos players this way."
+			},
+			"topics": [
+				{
+					"id": "aufbau",
+					"title": {
+						"de": "Aufbau eines Befehls",
+						"en": "Structure of a command"
+					},
+					"text": {
+						"de": "<pre>http://<span class=\"s4w-host\">LOXBERRY</span>/plugins/sonos4lox/index.php?zone=<b>RAUM</b>&amp;action=<b>BEFEHL</b>&amp;parameter=<b>WERT</b></pre>\n<ul>\n<li><b>zone</b> ist der Name des Players, genau so wie er auf der Seite <a href=\"./index.cgi\">Einstellungen</a> steht (kleingeschrieben, zum Beispiel <code>kueche</code>). Der Player muss eingeschaltet und innerhalb seiner aktiven Zeit sein, sonst wird der Aufruf beendet.</li>\n<li><b>action</b> ist der Befehl aus diesem Wiki. Groß- und Kleinschreibung spielt dabei keine Rolle.</li>\n<li>Weitere Parameter werden mit <code>&amp;</code> angehängt, die Reihenfolge ist egal. Einige Parameter sind reine Schalter und brauchen keinen Wert, zum Beispiel <code>&amp;keepvolume</code>.</li>\n<li>Leerzeichen schreibst du als <code>%20</code>, Umlaute am besten ebenfalls kodiert (<code>ä</code> = <code>%C3%A4</code>). Der Browser macht das von selbst.</li>\n</ul>\n<p>In den Beispielen heißen die Räume <code>kueche</code>, <code>bad</code> und <code>wohnzimmer</code>. Ersetze sie durch deine eigenen Namen.</p>",
+						"en": "<pre>http://<span class=\"s4w-host\">LOXBERRY</span>/plugins/sonos4lox/index.php?zone=<b>ROOM</b>&amp;action=<b>COMMAND</b>&amp;parameter=<b>VALUE</b></pre>\n<ul>\n<li><b>zone</b> is the name of the player exactly as shown on the page <a href=\"./index.cgi\">Settings</a> (lower case, for example <code>kueche</code>). The player has to be switched on and within its active hours, otherwise the call ends there.</li>\n<li><b>action</b> is the command from this wiki. Upper and lower case do not matter.</li>\n<li>Further parameters are added with <code>&amp;</code> in any order. Some parameters are plain switches and need no value, for example <code>&amp;keepvolume</code>.</li>\n<li>Write a space as <code>%20</code> and encode special characters as well (<code>ä</code> = <code>%C3%A4</code>). A browser does this by itself.</li>\n</ul>\n<p>The rooms in the examples are called <code>kueche</code> (kitchen), <code>bad</code> (bathroom) and <code>wohnzimmer</code> (living room). Replace them with your own names.</p>"
+					}
+				},
+				{
+					"id": "loxone",
+					"title": {
+						"de": "Befehle in Loxone einbinden",
+						"en": "Using the commands in Loxone"
+					},
+					"text": {
+						"de": "<ol>\n<li>In der Loxone Config einen <b>Virtuellen Ausgang</b> anlegen und als Adresse <code>http://<span class=\"s4w-host\">LOXBERRY</span></code> eintragen.</li>\n<li>Darunter für jede Funktion einen <b>Virtuellen Ausgang Befehl</b> anlegen. Bei „Befehl bei EIN“ kommt der Teil ab <code>/plugins/…</code> hinein. Die Schaltfläche „Kopieren“ bei jedem Beispiel liefert genau diesen Teil.</li>\n<li>„Als Digitalausgang verwenden“ anhaken und den Befehl zum Beispiel mit einem Taster verbinden.</li>\n<li>Für veränderliche Werte den Haken bei „Als Digitalausgang verwenden“ weglassen und <code>&lt;v&gt;</code> als Platzhalter einsetzen, zum Beispiel <code>…&amp;action=volume&amp;volume=&lt;v&gt;</code>.</li>\n</ol>",
+						"en": "<ol>\n<li>Create a <b>virtual output</b> in Loxone Config and enter <code>http://<span class=\"s4w-host\">LOXBERRY</span></code> as its address.</li>\n<li>Below it, create one <b>virtual output command</b> per function. “Command for ON” takes the part starting with <code>/plugins/…</code>. The button “Copy” at each example gives you exactly this part.</li>\n<li>Tick “Use as digital output” and connect the command, for example with a push button.</li>\n<li>For changing values, leave “Use as digital output” unticked and use <code>&lt;v&gt;</code> as placeholder, for example <code>…&amp;action=volume&amp;volume=&lt;v&gt;</code>.</li>\n</ol>"
+					}
+				},
+				{
+					"id": "testen",
+					"title": {
+						"de": "Befehle ausprobieren",
+						"en": "Trying out commands"
+					},
+					"text": {
+						"de": "<p>Jede Adresse lässt sich direkt im Browser aufrufen. Viele Befehle geben nichts aus, die Seite bleibt dann leer. Was passiert ist, steht unter <a href=\"./index.cgi?do=logfiles\">Logfiles</a>.</p>\n<p>Steht der Loglevel des Plugins auf <b>Debug</b>, erscheint in der Navigation zusätzlich die Seite „Testing“ mit vorbereiteten Aufrufen.</p>",
+						"en": "<p>Every address can be opened directly in the browser. Many commands print nothing, so the page stays empty. What happened is written to the <a href=\"./index.cgi?do=logfiles\">Logfiles</a>.</p>\n<p>If the log level of the plugin is <b>Debug</b>, the navigation also shows the page “Testing” with prepared calls.</p>"
+					}
+				}
+			]
+		},
+		{
+			"id": "parameter",
+			"title": {
+				"de": "Allgemeine Parameter",
+				"en": "General parameters"
+			},
+			"intro": {
+				"de": "Diese Parameter funktionieren bei vielen Befehlen. Welche bei einem Befehl sinnvoll sind, steht dort unter „Weitere Parameter“. Ein unbekannter oder falsch geschriebener Parameter wird ignoriert, im Protokoll steht dann ein Hinweis.",
+				"en": "These parameters work with many commands. Each command lists the useful ones under “More parameters”. An unknown or misspelled parameter is ignored and noted in the log."
+			},
+			"params": [
+				{
+					"name": "volume",
+					"values": "0–100",
+					"de": "Lautstärke in Prozent, höchstens bis zur maximalen Lautstärke des Players. Ohne Angabe gilt die Standard-Lautstärke aus den Einstellungen: für Durchsagen der T2S-Wert, sonst der Sonos-Wert. Nicht zusammen mit <code>profile</code>.",
+					"en": "Volume in percent, limited to the maximum volume of the player. Without it the default volume from the settings is used: the T2S value for announcements, otherwise the Sonos value. Not together with <code>profile</code>."
+				},
+				{
+					"name": "keepvolume",
+					"values": {
+						"de": "Schalter, ohne Wert",
+						"en": "switch, no value"
+					},
+					"de": "Behält die momentane Lautstärke bei. Ist sie leiser als die eingestellte Mindestlautstärke, gilt die Standard-Lautstärke.",
+					"en": "Keeps the current volume. If it is lower than the configured minimum volume, the default volume is used."
+				},
+				{
+					"name": "groupvolume",
+					"values": {
+						"de": "Prozent",
+						"en": "percent"
+					},
+					"de": "Nur mit <code>member</code>: macht die Mitglieder um so viel Prozent lauter als ihr momentaner Wert, negative Werte machen leiser.",
+					"en": "Only with <code>member</code>: makes the members louder by this percentage of their current value, negative values make them quieter."
+				},
+				{
+					"name": "member",
+					"values": {
+						"de": "raum1,raum2 | all",
+						"en": "room1,room2 | all"
+					},
+					"de": "Nimmt diese Räume vor der Ausführung in die Gruppe auf, mit Komma und ohne Leerzeichen. <code>all</code> nimmt alle erreichbaren Player.",
+					"en": "Adds these rooms to the group before the command runs, separated by commas without spaces. <code>all</code> takes every available player."
+				},
+				{
+					"name": "profile",
+					"values": "Name",
+					"de": "Lädt ein <a href=\"./index.cgi?do=volume\">Audio Profil</a> mit Lautstärke, Höhen, Bass, Loudness, Surround und Subwoofer. Legt das Profil selbst eine Gruppe fest, darf <code>member</code> nicht dabei sein.",
+					"en": "Loads a <a href=\"./index.cgi?do=volume\">Sound Profile</a> with volume, treble, bass, loudness, surround and subwoofer. If the profile defines a group itself, <code>member</code> must not be used."
+				},
+				{
+					"name": "rampto",
+					"values": "sleep | alarm | auto",
+					"de": "Steigert die Lautstärke langsam bis zum Zielwert: <code>alarm</code> steigt langsam, <code>sleep</code> in rund 17 Sekunden, <code>auto</code> sehr schnell. Das Ziel kommt aus <code>volume</code>, ohne diese Angabe gilt sofort die Standard-Lautstärke. Gilt nur für den Player aus <code>zone</code>.",
+					"en": "Raises the volume slowly up to the target: <code>alarm</code> rises slowly, <code>sleep</code> within about 17 seconds, <code>auto</code> very fast. The target is <code>volume</code>, without it the default volume applies at once. Only for the player in <code>zone</code>."
+				},
+				{
+					"name": "zero",
+					"values": {
+						"de": "Schalter, ohne Wert",
+						"en": "switch, no value"
+					},
+					"de": "Zusammen mit <code>rampto</code>: beginnt bei Lautstärke 0.",
+					"en": "Together with <code>rampto</code>: starts at volume 0."
+				},
+				{
+					"name": "load",
+					"values": {
+						"de": "Schalter, ohne Wert",
+						"en": "switch, no value"
+					},
+					"de": "Lädt Sender oder Playlist nur und startet die Wiedergabe nicht.",
+					"en": "Only loads the station or playlist without starting it."
+				},
+				{
+					"name": "playmode",
+					"values": "NORMAL | REPEAT_ALL | REPEAT_ONE | SHUFFLE_NOREPEAT | SHUFFLE | SHUFFLE_REPEAT_ONE",
+					"de": "Stellt den Wiedergabemodus ein, siehe <a href=\"#cmd-playmode\">playmode</a>.",
+					"en": "Sets the play mode, see <a href=\"#cmd-playmode\">playmode</a>."
+				},
+				{
+					"name": "timer",
+					"values": "1–120",
+					"de": "Stellt zusätzlich den Sleeptimer auf so viele Minuten.",
+					"en": "Also sets the sleep timer to this number of minutes."
+				},
+				{
+					"name": "wait",
+					"values": "1–900",
+					"de": "Wartet so viele Sekunden, bevor der Befehl ausgeführt wird.",
+					"en": "Waits this number of seconds before the command runs."
+				},
+				{
+					"name": "debug",
+					"values": {
+						"de": "Schalter, ohne Wert",
+						"en": "switch, no value"
+					},
+					"de": "Schreibt nur für diesen Aufruf ein eigenes, ausführliches Protokoll. Der Loglevel des Plugins bleibt unverändert.",
+					"en": "Writes a separate detailed log for this call only. The log level of the plugin stays unchanged."
+				}
+			],
+			"topics": [
+				{
+					"id": "kombi",
+					"title": {
+						"de": "Was sich nicht verträgt",
+						"en": "What does not go together"
+					},
+					"text": {
+						"de": "<ul>\n<li><code>volume</code> und <code>profile</code> zusammen: Der Aufruf wird abgebrochen.</li>\n<li><code>member</code> und ein Audio Profil, das selbst eine Gruppe enthält.</li>\n<li>Während einer Durchsage warten Aufrufe, die Musik starten oder eine weitere Durchsage abspielen, bis die laufende beendet ist.</li>\n</ul>",
+						"en": "<ul>\n<li><code>volume</code> and <code>profile</code> together: the call is aborted.</li>\n<li><code>member</code> and a Sound Profile which contains a group itself.</li>\n<li>While an announcement is playing, calls which start music or another announcement wait until it has finished.</li>\n</ul>"
+					}
+				}
+			]
+		},
+		{
+			"id": "wiedergabe",
+			"title": {
+				"de": "Wiedergabe",
+				"en": "Playback"
+			},
+			"intro": {
+				"de": "Gehört der Player zu einer Gruppe, steuern diese Befehle immer die ganze Gruppe, egal welches Mitglied du bei <code>zone</code> angibst.",
+				"en": "If the player belongs to a group, these commands always control the whole group, no matter which member you name in <code>zone</code>."
+			},
+			"commands": [
+				{
+					"id": "play",
+					"short": {
+						"de": "Wiedergabe starten oder fortsetzen",
+						"en": "Start or resume playback"
+					},
+					"detail": {
+						"de": "Spielt weiter, was zuletzt geladen war: Titel, Playlist oder Radiosender. Bei leerer Warteschlange passiert nichts, im Protokoll steht ein Hinweis.",
+						"en": "Continues with what was loaded last: track, playlist or radio station. Nothing happens if the queue is empty, the log shows a note."
+					},
+					"more": [
+						"volume",
+						"playmode",
+						"timer",
+						"wait"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=play"
+						},
+						{
+							"url": "zone=kueche&action=play&playmode=SHUFFLE&timer=30",
+							"de": "Zufallswiedergabe, nach 30 Minuten aus",
+							"en": "Shuffle, off after 30 minutes"
+						}
+					]
+				},
+				{
+					"id": "pause",
+					"short": {
+						"de": "Wiedergabe anhalten",
+						"en": "Pause playback"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=pause"
+						}
+					]
+				},
+				{
+					"id": "stop",
+					"short": {
+						"de": "Wiedergabe beenden",
+						"en": "Stop playback"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=stop"
+						}
+					]
+				},
+				{
+					"id": "toggle",
+					"short": {
+						"de": "Zwischen Play und Pause wechseln",
+						"en": "Switch between play and pause"
+					},
+					"detail": {
+						"de": "Ideal für einen einzelnen Taster.",
+						"en": "Ideal for a single push button."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=toggle"
+						}
+					]
+				},
+				{
+					"id": "next",
+					"short": {
+						"de": "Nächster Titel",
+						"en": "Next track"
+					},
+					"detail": {
+						"de": "Beim letzten Titel passiert nichts. Wenn es wieder von vorn beginnen soll, nimm <a href=\"#cmd-nextpush\">nextpush</a>.",
+						"en": "Nothing happens at the last track. Use <a href=\"#cmd-nextpush\">nextpush</a> to start again from the beginning."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=next"
+						}
+					]
+				},
+				{
+					"id": "previous",
+					"short": {
+						"de": "Vorheriger Titel",
+						"en": "Previous track"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=previous"
+						}
+					]
+				},
+				{
+					"id": "rewind",
+					"short": {
+						"de": "Zum Anfang des Titels springen",
+						"en": "Jump to the start of the track"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=rewind"
+						}
+					]
+				},
+				{
+					"id": "playqueue",
+					"short": {
+						"de": "Warteschlange abspielen",
+						"en": "Play the queue"
+					},
+					"detail": {
+						"de": "Wechselt von Radio, TV oder Line-In zurück zur Warteschlange. Ist der Player leise, steigt die Lautstärke mit der in den Optionen eingestellten Anstiegsart (Rampto).",
+						"en": "Switches from radio, TV or line-in back to the queue. If the player is quiet, the volume rises with the ramp type selected in the options (Rampto)."
+					},
+					"more": [
+						"volume"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=playqueue"
+						}
+					]
+				},
+				{
+					"id": "clearqueue",
+					"short": {
+						"de": "Warteschlange leeren",
+						"en": "Clear the queue"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=clearqueue"
+						}
+					]
+				},
+				{
+					"id": "playmode",
+					"short": {
+						"de": "Zufallswiedergabe und Wiederholung einstellen",
+						"en": "Set shuffle and repeat"
+					},
+					"detail": {
+						"de": "Der Modus gilt für die Warteschlange und lässt sich auch an andere Befehle anhängen.",
+						"en": "The mode applies to the queue. It can also be added to other commands."
+					},
+					"options": [
+						{
+							"name": "playmode",
+							"values": "NORMAL",
+							"de": "der Reihe nach, ohne Wiederholung",
+							"en": "in order, no repeat"
+						},
+						{
+							"name": "",
+							"values": "REPEAT_ALL",
+							"de": "alles wiederholen",
+							"en": "repeat all"
+						},
+						{
+							"name": "",
+							"values": "REPEAT_ONE",
+							"de": "einen Titel wiederholen",
+							"en": "repeat one track"
+						},
+						{
+							"name": "",
+							"values": "SHUFFLE_NOREPEAT",
+							"de": "Zufall, ohne Wiederholung",
+							"en": "shuffle, no repeat"
+						},
+						{
+							"name": "",
+							"values": "SHUFFLE",
+							"de": "Zufall, alles wiederholen",
+							"en": "shuffle, repeat all"
+						},
+						{
+							"name": "",
+							"values": "SHUFFLE_REPEAT_ONE",
+							"de": "Zufall, einen Titel wiederholen",
+							"en": "shuffle, repeat one track"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=playmode&playmode=SHUFFLE"
+						}
+					]
+				},
+				{
+					"id": "crossfade",
+					"short": {
+						"de": "Titel ineinander überblenden",
+						"en": "Crossfade between tracks"
+					},
+					"options": [
+						{
+							"name": "crossfade",
+							"values": "1 | 0",
+							"de": "ein | aus",
+							"en": "on | off"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=crossfade&crossfade=1"
+						}
+					]
+				},
+				{
+					"id": "linein",
+					"short": {
+						"de": "Auf den Line-In Eingang umschalten",
+						"en": "Switch to the line-in input"
+					},
+					"detail": {
+						"de": "Nur für Player mit Line-In Anschluss.",
+						"en": "Only for players with a line-in connector."
+					},
+					"more": [
+						"volume"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=linein"
+						}
+					]
+				},
+				{
+					"id": "sleeptimer",
+					"short": {
+						"de": "Nach einer Zeit ausschalten",
+						"en": "Switch off after a while"
+					},
+					"options": [
+						{
+							"name": "timer",
+							"values": "1–120",
+							"de": "Minuten bis zum Ende der Wiedergabe",
+							"en": "minutes until playback ends"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=schlafzimmer&action=sleeptimer&timer=45"
+						}
+					]
+				},
+				{
+					"id": "stopall",
+					"short": {
+						"de": "Alle Player anhalten",
+						"en": "Stop all players"
+					},
+					"detail": {
+						"de": "Player mit Fernsehton laufen weiter.",
+						"en": "Players with TV sound keep playing."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=stopall"
+						}
+					]
+				},
+				{
+					"id": "softstop",
+					"short": {
+						"de": "Player leise ausblenden und stoppen",
+						"en": "Fade out and stop the player"
+					},
+					"detail": {
+						"de": "Regelt die Lautstärke langsam herunter, stoppt und stellt danach die vorherige Lautstärke wieder ein. Ein Player mit Fernsehton wird übersprungen.",
+						"en": "Lowers the volume slowly, stops and then restores the previous volume. A player with TV sound is skipped."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=softstop"
+						}
+					]
+				},
+				{
+					"id": "softstopall",
+					"short": {
+						"de": "Alle Player leise ausblenden und stoppen",
+						"en": "Fade out and stop all players"
+					},
+					"detail": {
+						"de": "Wie <a href=\"#cmd-softstop\">softstop</a>, aber für alle Player.",
+						"en": "Like <a href=\"#cmd-softstop\">softstop</a>, but for all players."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=softstopall"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "oneclick",
+			"title": {
+				"de": "One-Click Funktionen",
+				"en": "One-click functions"
+			},
+			"intro": {
+				"de": "Für Räume mit nur einem Taster: Jeder Aufruf schaltet einen Schritt weiter.",
+				"en": "For rooms with just one push button: every call moves on by one step."
+			},
+			"commands": [
+				{
+					"id": "nextradio",
+					"short": {
+						"de": "Nächster Radio-Favorit",
+						"en": "Next radio favourite"
+					},
+					"detail": {
+						"de": "Spielt der Reihe nach die Radiosender, die in den Einstellungen des Plugins eingetragen sind, und beginnt nach dem letzten von vorn. In den Optionen kannst du einschalten, dass der Sender vorher angesagt wird.",
+						"en": "Plays the radio stations from the plugin settings one after another and starts again after the last one. The options can announce the station first."
+					},
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member"
+					],
+					"examples": [
+						{
+							"url": "zone=bad&action=nextradio"
+						},
+						{
+							"url": "zone=bad&action=nextradio&volume=20&member=kueche",
+							"de": "in Bad und Küche",
+							"en": "in bathroom and kitchen"
+						}
+					]
+				},
+				{
+					"id": "nextpush",
+					"short": {
+						"de": "Ein Taster für alles",
+						"en": "One button for everything"
+					},
+					"detail": {
+						"de": "Erkennt selbst, was gerade läuft: Bei einer Playlist kommt der nächste Titel, nach dem letzten wieder der erste. Bei Radio, Fernsehton oder leerer Warteschlange startet <a href=\"#cmd-nextradio\">nextradio</a>.",
+						"en": "Detects what is playing: with a playlist it plays the next track and starts again after the last one. With radio, TV sound or an empty queue it starts <a href=\"#cmd-nextradio\">nextradio</a>."
+					},
+					"more": [
+						"volume",
+						"profile"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=nextpush"
+						}
+					]
+				},
+				{
+					"id": "zapzone",
+					"short": {
+						"de": "Durch die laufenden Räume schalten",
+						"en": "Zap through the playing rooms"
+					},
+					"detail": {
+						"de": "Der Raum schließt sich nacheinander jedem Player an, der gerade Musik spielt. Danach verlässt er die Gruppe und startet die „Folgefunktion für ZAPZONE“ aus den <a href=\"./index.cgi?do=details\">Optionen</a>: Nextradio, Track-, Playlist-, Radio- oder TuneIn-Favoriten oder ein fester Sender. Wird rund 60 Sekunden nicht gedrückt, beginnt es wieder bei den laufenden Räumen. Fernsehton zählt nicht.",
+						"en": "The room joins every player that is currently playing music, one after another. Then it leaves the group and starts the follow-up function for ZAPZONE from the <a href=\"./index.cgi?do=details\">options</a>: Nextradio, track, playlist, radio or TuneIn favourites or a fixed station. After about 60 seconds without a press it starts again with the playing rooms. TV sound does not count."
+					},
+					"more": [
+						"volume"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=zapzone"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "favoriten",
+			"title": {
+				"de": "Radio, Playlists und Favoriten",
+				"en": "Radio, playlists and favourites"
+			},
+			"intro": {
+				"de": "Favoriten und Playlists legst du in der Sonos App an, die Plugin-Radiosender auf der Seite <a href=\"./index.cgi\">Einstellungen</a>.",
+				"en": "Create favourites and playlists in the Sonos app and the plugin radio stations on the page <a href=\"./index.cgi\">Settings</a>."
+			},
+			"commands": [
+				{
+					"id": "pluginradio",
+					"short": {
+						"de": "Einen bestimmten Radiosender abspielen",
+						"en": "Play a certain radio station"
+					},
+					"detail": {
+						"de": "Sucht den Sender in der Radioliste des Plugins. Ein Teil des Namens genügt, wenn er eindeutig ist.",
+						"en": "Searches the radio list of the plugin. A part of the name is enough if it is unique."
+					},
+					"options": [
+						{
+							"name": "radio",
+							"values": "Name",
+							"de": "Name oder Namensteil des Senders",
+							"en": "name or part of the name"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"rampto",
+						"load"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=pluginradio&radio=Bayern%203&volume=20"
+						},
+						{
+							"url": "zone=schlafzimmer&action=pluginradio&radio=Jazz&volume=25&rampto=alarm",
+							"de": "sanft lauter werdend",
+							"en": "volume rises gently"
+						}
+					]
+				},
+				{
+					"id": "sonosplaylist",
+					"short": {
+						"de": "Eine Sonos Playlist abspielen",
+						"en": "Play a Sonos playlist"
+					},
+					"detail": {
+						"de": "Der Name muss vollständig stimmen, Groß- und Kleinschreibung ist egal. Jeder weitere Aufruf mit derselben Playlist springt zum nächsten Titel.",
+						"en": "The name has to be complete, upper and lower case do not matter. Every further call with the same playlist skips to the next track."
+					},
+					"options": [
+						{
+							"name": "playlist",
+							"values": "Name",
+							"de": "Name der Sonos Playlist",
+							"en": "name of the Sonos playlist"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"rampto",
+						"load",
+						"playmode"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=sonosplaylist&playlist=Abendessen"
+						},
+						{
+							"url": "zone=kueche&action=sonosplaylist&playlist=Party&playmode=SHUFFLE&member=all",
+							"de": "Zufallswiedergabe in allen Räumen",
+							"en": "shuffle in all rooms"
+						}
+					]
+				},
+				{
+					"id": "playfavorite",
+					"short": {
+						"de": "Einen Sonos Favoriten abspielen",
+						"en": "Play a Sonos favourite"
+					},
+					"detail": {
+						"de": "Findet Titel, Alben, Playlists und Radiosender aus „Meine Sonos Favoriten“. Der Titel muss vollständig stimmen. Bei einer Playlist springt jeder weitere Aufruf zum nächsten Titel.",
+						"en": "Finds tracks, albums, playlists and radio stations in “My Sonos favourites”. The title has to be complete. With a playlist every further call skips to the next track."
+					},
+					"options": [
+						{
+							"name": "favorite",
+							"values": {
+								"de": "Titel",
+								"en": "title"
+							},
+							"de": "Titel des Favoriten",
+							"en": "title of the favourite"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"rampto",
+						"playmode"
+					],
+					"examples": [
+						{
+							"url": "zone=bad&action=playfavorite&favorite=Chill%20Mix&volume=15"
+						}
+					]
+				},
+				{
+					"id": "playallfavorites",
+					"short": {
+						"de": "Alle Favoriten nacheinander",
+						"en": "All favourites one after another"
+					},
+					"detail": {
+						"de": "Spielt zuerst die Titel, danach bei jedem Aufruf die Radiosender aus den Sonos Favoriten.",
+						"en": "Plays the tracks first, then with every call the radio stations from the Sonos favourites."
+					},
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=playallfavorites"
+						}
+					]
+				},
+				{
+					"id": "playtrackfavorites",
+					"short": {
+						"de": "Alle Titel-Favoriten abspielen",
+						"en": "Play all track favourites"
+					},
+					"detail": {
+						"de": "Lädt alle einzelnen Titel aus den Sonos Favoriten in die Warteschlange.",
+						"en": "Loads all single tracks from the Sonos favourites into the queue."
+					},
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=playtrackfavorites"
+						}
+					]
+				},
+				{
+					"id": "playradiofavorites",
+					"short": {
+						"de": "Nächster Radiosender aus den Sonos Favoriten",
+						"en": "Next station from the Sonos favourites"
+					},
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=playradiofavorites"
+						}
+					]
+				},
+				{
+					"id": "playplfavorites",
+					"short": {
+						"de": "Nächste Playlist aus den Sonos Favoriten",
+						"en": "Next playlist from the Sonos favourites"
+					},
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"rampto"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=playplfavorites"
+						}
+					]
+				},
+				{
+					"id": "playsonosplaylist",
+					"short": {
+						"de": "Nächste Sonos Playlist",
+						"en": "Next Sonos playlist"
+					},
+					"detail": {
+						"de": "Jeder Aufruf startet die nächste deiner Sonos Playlists.",
+						"en": "Every call starts the next of your Sonos playlists."
+					},
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"rampto"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=playsonosplaylist"
+						}
+					]
+				},
+				{
+					"id": "randomplaylist",
+					"short": {
+						"de": "Zufällige Sonos Playlist",
+						"en": "Random Sonos playlist"
+					},
+					"options": [
+						{
+							"name": "except",
+							"values": "0,3",
+							"de": "Nummern der Playlists, die nicht gespielt werden sollen. Die Nummern zeigt <a href=\"#cmd-getsonosplaylists\">getsonosplaylists</a>, die Zählung beginnt bei 0.",
+							"en": "numbers of playlists which should not be played. <a href=\"#cmd-getsonosplaylists\">getsonosplaylists</a> shows the numbers, counting starts at 0."
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=randomplaylist"
+						},
+						{
+							"url": "zone=kueche&action=randomplaylist&except=0,3",
+							"de": "ohne die erste und die vierte Playlist",
+							"en": "without the first and the fourth playlist"
+						}
+					]
+				},
+				{
+					"id": "getsonosplaylists",
+					"short": {
+						"de": "Sonos Playlists anzeigen",
+						"en": "Show the Sonos playlists"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getsonosplaylists"
+						}
+					]
+				},
+				{
+					"id": "getfavorites",
+					"short": {
+						"de": "Sonos Favoriten anzeigen",
+						"en": "Show the Sonos favourites"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getfavorites"
+						}
+					]
+				},
+				{
+					"id": "getcurrentplaylist",
+					"short": {
+						"de": "Aktuelle Warteschlange anzeigen",
+						"en": "Show the current queue"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getcurrentplaylist"
+						}
+					]
+				},
+				{
+					"id": "getimportedplaylists",
+					"short": {
+						"de": "Importierte Playlists anzeigen",
+						"en": "Show imported playlists"
+					},
+					"detail": {
+						"de": "Zeigt die Playlists, die von Freigaben deiner Musikbibliothek eingelesen wurden.",
+						"en": "Shows the playlists read from the shares of your music library."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getimportedplaylists"
+						}
+					]
+				},
+				{
+					"id": "browse",
+					"short": {
+						"de": "Inhalte der Favoriten ausführlich anzeigen",
+						"en": "Show the favourites in detail"
+					},
+					"detail": {
+						"de": "Nützlich für die Fehlersuche, wenn ein Favorit nicht gefunden wird.",
+						"en": "Helpful if a favourite is not found."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=browse"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "dienste",
+			"title": {
+				"de": "Musikdienste und eigene Dateien",
+				"en": "Music services and own files"
+			},
+			"intro": {
+				"de": "Spielt Titel, Playlists und Alben direkt über ihre Kennung (ID). Der Dienst muss in der Sonos App eingerichtet sein. Die ID steht in dem Link, den die App des Dienstes unter „Teilen“ erzeugt. Gib immer nur eine der Angaben an.",
+				"en": "Plays tracks, playlists and albums directly by their ID. The service has to be set up in the Sonos app. The ID is part of the link which the app of the service creates with “Share”. Always give only one of the parameters."
+			},
+			"commands": [
+				{
+					"id": "spotify",
+					"short": {
+						"de": "Musik von Spotify abspielen",
+						"en": "Play music from Spotify"
+					},
+					"detail": {
+						"de": "Beispiel: Aus <code>https://open.spotify.com/track/11dFghVXANMlKmJXsNCbNl?si=…</code> brauchst du nur den Teil zwischen <code>track/</code> und <code>?</code>.",
+						"en": "Example: from <code>https://open.spotify.com/track/11dFghVXANMlKmJXsNCbNl?si=…</code> you only need the part between <code>track/</code> and <code>?</code>."
+					},
+					"options": [
+						{
+							"name": "trackuri",
+							"values": "ID",
+							"de": "einzelner Titel",
+							"en": "single track"
+						},
+						{
+							"name": "playlisturi",
+							"values": "ID",
+							"de": "Playlist",
+							"en": "playlist"
+						},
+						{
+							"name": "albumuri",
+							"values": "ID",
+							"de": "Album",
+							"en": "album"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"playmode"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=spotify&trackuri=11dFghVXANMlKmJXsNCbNl",
+							"de": "Titel",
+							"en": "track"
+						},
+						{
+							"url": "zone=kueche&action=spotify&playlisturi=37i9dQZF1DXcBWIGoYBM5M&volume=20",
+							"de": "Playlist",
+							"en": "playlist"
+						},
+						{
+							"url": "zone=kueche&action=spotify&albumuri=4aawyAB9vmqN3uQ7FjRGTy",
+							"de": "Album",
+							"en": "album"
+						}
+					]
+				},
+				{
+					"id": "amazon",
+					"short": {
+						"de": "Musik von Amazon Music abspielen",
+						"en": "Play music from Amazon Music"
+					},
+					"options": [
+						{
+							"name": "trackuri",
+							"values": "ID",
+							"de": "einzelner Titel",
+							"en": "single track"
+						},
+						{
+							"name": "playlisturi",
+							"values": "ID",
+							"de": "Playlist",
+							"en": "playlist"
+						},
+						{
+							"name": "albumuri",
+							"values": "ID",
+							"de": "Album",
+							"en": "album"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"playmode"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=amazon&trackuri=TITEL_ID",
+							"de": "Titel",
+							"en": "track"
+						},
+						{
+							"url": "zone=kueche&action=amazon&playlisturi=PLAYLIST_ID",
+							"de": "Playlist",
+							"en": "playlist"
+						},
+						{
+							"url": "zone=kueche&action=amazon&albumuri=ALBUM_ID",
+							"de": "Album",
+							"en": "album"
+						}
+					]
+				},
+				{
+					"id": "apple",
+					"short": {
+						"de": "Musik von Apple Music abspielen",
+						"en": "Play music from Apple Music"
+					},
+					"detail": {
+						"de": "Bei Playlists die ID ohne das führende <code>pl.</code> angeben.",
+						"en": "Give the ID of a playlist without the leading <code>pl.</code>."
+					},
+					"options": [
+						{
+							"name": "trackuri",
+							"values": "ID",
+							"de": "einzelner Titel",
+							"en": "single track"
+						},
+						{
+							"name": "playlisturi",
+							"values": "ID",
+							"de": "Playlist",
+							"en": "playlist"
+						},
+						{
+							"name": "albumuri",
+							"values": "ID",
+							"de": "Album",
+							"en": "album"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"playmode"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=apple&trackuri=TITEL_ID",
+							"de": "Titel",
+							"en": "track"
+						},
+						{
+							"url": "zone=kueche&action=apple&playlisturi=PLAYLIST_ID",
+							"de": "Playlist",
+							"en": "playlist"
+						},
+						{
+							"url": "zone=kueche&action=apple&albumuri=ALBUM_ID",
+							"de": "Album",
+							"en": "album"
+						}
+					]
+				},
+				{
+					"id": "napster",
+					"short": {
+						"de": "Musik von Napster abspielen",
+						"en": "Play music from Napster"
+					},
+					"detail": {
+						"de": "Einzelne Titel sind bei Napster nicht möglich.",
+						"en": "Single tracks are not possible with Napster."
+					},
+					"options": [
+						{
+							"name": "playlisturi",
+							"values": "ID",
+							"de": "Playlist",
+							"en": "playlist"
+						},
+						{
+							"name": "albumuri",
+							"values": "ID",
+							"de": "Album",
+							"en": "album"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"playmode"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=napster&playlisturi=PLAYLIST_ID",
+							"de": "Playlist",
+							"en": "playlist"
+						},
+						{
+							"url": "zone=kueche&action=napster&albumuri=ALBUM_ID",
+							"de": "Album",
+							"en": "album"
+						}
+					]
+				},
+				{
+					"id": "track",
+					"short": {
+						"de": "Eine eigene Musikdatei abspielen",
+						"en": "Play an own music file"
+					},
+					"detail": {
+						"de": "Die Datei muss auf einer Netzwerkfreigabe liegen, die in der Sonos Musikbibliothek eingerichtet ist. Erlaubt sind MP3, WMA, AAC, OGG, FLAC, ALAC, AIFF und WAV.",
+						"en": "The file has to be on a network share which is part of the Sonos music library. MP3, WMA, AAC, OGG, FLAC, ALAC, AIFF and WAV are allowed."
+					},
+					"options": [
+						{
+							"name": "file",
+							"values": {
+								"de": "//SERVER/Freigabe/datei.mp3",
+								"en": "//SERVER/share/file.mp3"
+							},
+							"de": "vollständiger Pfad mit Dateiendung",
+							"en": "complete path with file extension"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=track&file=//NAS/musik/song.mp3"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "lautstaerke",
+			"title": {
+				"de": "Lautstärke",
+				"en": "Volume"
+			},
+			"commands": [
+				{
+					"id": "volume",
+					"short": {
+						"de": "Lautstärke einstellen",
+						"en": "Set the volume"
+					},
+					"detail": {
+						"de": "Ohne Wert gilt die Standard-Lautstärke des Players. Mehr als die maximale Lautstärke aus den Einstellungen ist nicht möglich.",
+						"en": "Without a value the default volume of the player is used. It never exceeds the maximum volume from the settings."
+					},
+					"options": [
+						{
+							"name": "volume",
+							"values": "0–100",
+							"de": "Lautstärke in Prozent",
+							"en": "volume in percent"
+						}
+					],
+					"more": [
+						"keepvolume",
+						"profile",
+						"rampto"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=volume&volume=25"
+						},
+						{
+							"url": "zone=kueche&action=volume&volume=<v>",
+							"de": "mit dem Wert aus Loxone",
+							"en": "with the value from Loxone"
+						},
+						{
+							"url": "zone=kueche&action=volume&profile=abend",
+							"de": "Audio Profil laden",
+							"en": "load a Sound Profile"
+						}
+					]
+				},
+				{
+					"id": "volumeup",
+					"short": {
+						"de": "Einen Schritt lauter",
+						"en": "One step louder"
+					},
+					"detail": {
+						"de": "Die Schrittweite stellst du in den Optionen ein (Lautstärke Änderung +/- per Klick).",
+						"en": "Set the size of the step in the options (volume change +/- per click)."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=volumeup"
+						}
+					]
+				},
+				{
+					"id": "volumedown",
+					"short": {
+						"de": "Einen Schritt leiser",
+						"en": "One step quieter"
+					},
+					"detail": {
+						"de": "Die Schrittweite ist dieselbe wie bei <a href=\"#cmd-volumeup\">volumeup</a>.",
+						"en": "The step is the same as for <a href=\"#cmd-volumeup\">volumeup</a>."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=volumedown"
+						}
+					]
+				},
+				{
+					"id": "mute",
+					"short": {
+						"de": "Stumm schalten",
+						"en": "Mute"
+					},
+					"options": [
+						{
+							"name": "mute",
+							"values": "true | false",
+							"de": "stumm | nicht stumm. <code>1</code> und <code>0</code> gelten hier nicht.",
+							"en": "muted | not muted. <code>1</code> and <code>0</code> are not valid here."
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=mute&mute=true"
+						}
+					]
+				},
+				{
+					"id": "togglemute",
+					"short": {
+						"de": "Stumm schalten umkehren",
+						"en": "Toggle mute"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=togglemute"
+						}
+					]
+				},
+				{
+					"id": "getvolume",
+					"short": {
+						"de": "Lautstärke ausgeben",
+						"en": "Print the volume"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getvolume"
+						}
+					]
+				},
+				{
+					"id": "getmute",
+					"short": {
+						"de": "Stummschaltung ausgeben",
+						"en": "Print the mute state"
+					},
+					"detail": {
+						"de": "Gibt <code>1</code> aus, wenn der Player stumm ist, sonst nichts.",
+						"en": "Prints <code>1</code> if the player is muted, otherwise nothing."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getmute"
+						}
+					]
+				},
+				{
+					"id": "grvolup",
+					"short": {
+						"de": "Gruppe einen Schritt lauter",
+						"en": "Group one step louder"
+					},
+					"detail": {
+						"de": "Ändert die Lautstärke der ganzen Gruppe, das Verhältnis der Räume zueinander bleibt erhalten.",
+						"en": "Changes the volume of the whole group and keeps the balance between the rooms."
+					},
+					"options": [
+						{
+							"name": "out",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "gibt die Werte vorher und nachher aus",
+							"en": "prints the values before and after"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=grvolup"
+						}
+					]
+				},
+				{
+					"id": "grvoldown",
+					"short": {
+						"de": "Gruppe einen Schritt leiser",
+						"en": "Group one step quieter"
+					},
+					"options": [
+						{
+							"name": "out",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "gibt die Werte vorher und nachher aus",
+							"en": "prints the values before and after"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=grvoldown"
+						}
+					]
+				},
+				{
+					"id": "setgroupvolume",
+					"short": {
+						"de": "Lautstärke der Gruppe einstellen",
+						"en": "Set the volume of the group"
+					},
+					"options": [
+						{
+							"name": "volume",
+							"values": "0–100",
+							"de": "Lautstärke der Gruppe in Prozent",
+							"en": "volume of the group in percent"
+						},
+						{
+							"name": "out",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "gibt die Werte vorher und nachher aus",
+							"en": "prints the values before and after"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=setgroupvolume&volume=30"
+						}
+					]
+				},
+				{
+					"id": "setrelativegroupvolume",
+					"short": {
+						"de": "Lautstärke der Gruppe um einen Wert ändern",
+						"en": "Change the volume of the group by a value"
+					},
+					"options": [
+						{
+							"name": "volume",
+							"values": {
+								"de": "-100 bis 100",
+								"en": "-100 to 100"
+							},
+							"de": "Änderung, negative Werte machen leiser",
+							"en": "change, negative values make it quieter"
+						},
+						{
+							"name": "out",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "gibt die Werte vorher und nachher aus",
+							"en": "prints the values before and after"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=setrelativegroupvolume&volume=-5"
+						}
+					]
+				},
+				{
+					"id": "getgroupvolume",
+					"short": {
+						"de": "Lautstärke der Gruppe ausgeben",
+						"en": "Print the volume of the group"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getgroupvolume"
+						}
+					]
+				},
+				{
+					"id": "setgroupmute",
+					"short": {
+						"de": "Gruppe stumm schalten",
+						"en": "Mute the group"
+					},
+					"options": [
+						{
+							"name": "mute",
+							"values": "1 | 0 | true | false",
+							"de": "stumm | nicht stumm",
+							"en": "muted | not muted"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=setgroupmute&mute=1"
+						}
+					]
+				},
+				{
+					"id": "getgroupmute",
+					"short": {
+						"de": "Stummschaltung der Gruppe abfragen",
+						"en": "Query the mute state of the group"
+					},
+					"detail": {
+						"de": "Fragt den Wert nur beim Player ab, eine Ausgabe gibt es nicht.",
+						"en": "Only queries the value from the player, there is no output."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getgroupmute"
+						}
+					]
+				},
+				{
+					"id": "snapshotgroupvolume",
+					"short": {
+						"de": "Lautstärkeverhältnis der Gruppe merken",
+						"en": "Remember the volume balance of the group"
+					},
+					"detail": {
+						"de": "Sonos nutzt diesen Stand für die nächste Änderung der Gruppenlautstärke. Die anderen Gruppenbefehle machen das von selbst.",
+						"en": "Sonos uses this state for the next change of the group volume. The other group commands do this by themselves."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=snapshotgroupvolume"
+						}
+					]
+				},
+				{
+					"id": "volumeout",
+					"short": {
+						"de": "Lautstärke aller Player und Gruppen ausgeben",
+						"en": "Print the volume of all players and groups"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=volumeout"
+						}
+					]
+				},
+				{
+					"id": "setmaxvolume",
+					"short": {
+						"de": "Lautstärke vorübergehend begrenzen",
+						"en": "Limit the volume temporarily"
+					},
+					"detail": {
+						"de": "Zum Beispiel für die Nachtruhe: Auch in der Sonos App oder am Player lässt sich die Lautstärke nicht höher stellen. Die „Nutzung Lautstärkebegrenzung“ muss in den <a href=\"./index.cgi?do=details\">Optionen</a> eingeschaltet sein.",
+						"en": "For quiet hours, for example: the volume cannot be raised further in the Sonos app or at the player either. The volume limit has to be switched on in the <a href=\"./index.cgi?do=details\">options</a>."
+					},
+					"options": [
+						{
+							"name": "volume",
+							"values": "0–100",
+							"de": "höchste erlaubte Lautstärke",
+							"en": "highest allowed volume"
+						},
+						{
+							"name": "member",
+							"values": {
+								"de": "raum1,raum2 | all",
+								"en": "room1,room2 | all"
+							},
+							"de": "weitere Räume mit derselben Grenze",
+							"en": "further rooms with the same limit"
+						},
+						{
+							"name": "reset",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "hebt die Grenze wieder auf",
+							"en": "removes the limit"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=setmaxvolume&volume=30&member=kueche,bad",
+							"de": "Grenze setzen",
+							"en": "set the limit"
+						},
+						{
+							"url": "zone=wohnzimmer&action=setmaxvolume&reset",
+							"de": "Grenze aufheben",
+							"en": "remove the limit"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "klang",
+			"title": {
+				"de": "Klang und Soundbar",
+				"en": "Sound and soundbar"
+			},
+			"commands": [
+				{
+					"id": "setbass",
+					"short": {
+						"de": "Bass einstellen",
+						"en": "Set the bass"
+					},
+					"options": [
+						{
+							"name": "bass",
+							"values": {
+								"de": "-10 bis 10",
+								"en": "-10 to 10"
+							},
+							"de": "Bass, 0 ist neutral",
+							"en": "bass, 0 is neutral"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=setbass&bass=3"
+						}
+					]
+				},
+				{
+					"id": "settreble",
+					"short": {
+						"de": "Höhen einstellen",
+						"en": "Set the treble"
+					},
+					"options": [
+						{
+							"name": "treble",
+							"values": {
+								"de": "-10 bis 10",
+								"en": "-10 to 10"
+							},
+							"de": "Höhen, 0 ist neutral",
+							"en": "treble, 0 is neutral"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=settreble&treble=-2"
+						}
+					]
+				},
+				{
+					"id": "setloudness",
+					"short": {
+						"de": "Loudness ein- oder ausschalten",
+						"en": "Switch loudness on or off"
+					},
+					"options": [
+						{
+							"name": "loudness",
+							"values": "1 | 0",
+							"de": "ein | aus",
+							"en": "on | off"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=setloudness&loudness=1"
+						}
+					]
+				},
+				{
+					"id": "resetbasic",
+					"short": {
+						"de": "Bass, Höhen und Loudness zurücksetzen",
+						"en": "Reset bass, treble and loudness"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=resetbasic"
+						}
+					]
+				},
+				{
+					"id": "getbass",
+					"short": {
+						"de": "Bass ausgeben",
+						"en": "Print the bass"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getbass"
+						}
+					]
+				},
+				{
+					"id": "gettreble",
+					"short": {
+						"de": "Höhen ausgeben",
+						"en": "Print the treble"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=gettreble"
+						}
+					]
+				},
+				{
+					"id": "getloudness",
+					"short": {
+						"de": "Loudness ausgeben",
+						"en": "Print loudness"
+					},
+					"detail": {
+						"de": "Gibt <code>1</code> aus, wenn Loudness eingeschaltet ist, sonst nichts.",
+						"en": "Prints <code>1</code> if loudness is on, otherwise nothing."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getloudness"
+						}
+					]
+				},
+				{
+					"id": "speech",
+					"short": {
+						"de": "Sprachverbesserung ein- oder ausschalten",
+						"en": "Switch speech enhancement on or off"
+					},
+					"detail": {
+						"de": "Nur für Soundbars und nur, solange Fernsehton läuft. Jeder andere Wert als <code>on</code> schaltet aus.",
+						"en": "Only for soundbars and only while TV sound is playing. Every value other than <code>on</code> switches it off."
+					},
+					"options": [
+						{
+							"name": "mode",
+							"values": "on | off",
+							"de": "ein | aus",
+							"en": "on | off"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=speech&mode=on"
+						}
+					]
+				},
+				{
+					"id": "nightmode",
+					"short": {
+						"de": "Nachtmodus ein- oder ausschalten",
+						"en": "Switch night mode on or off"
+					},
+					"detail": {
+						"de": "Nur für Soundbars und nur, solange Fernsehton läuft. Jeder andere Wert als <code>on</code> schaltet aus.",
+						"en": "Only for soundbars and only while TV sound is playing. Every value other than <code>on</code> switches it off."
+					},
+					"options": [
+						{
+							"name": "mode",
+							"values": "on | off",
+							"de": "ein | aus",
+							"en": "on | off"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=nightmode&mode=on"
+						}
+					]
+				},
+				{
+					"id": "surround",
+					"short": {
+						"de": "Surround-Lautsprecher ein- oder ausschalten",
+						"en": "Switch surround speakers on or off"
+					},
+					"detail": {
+						"de": "Nur für Soundbars und nur, solange Fernsehton läuft. Jeder andere Wert als <code>on</code> schaltet aus.",
+						"en": "Only for soundbars and only while TV sound is playing. Every value other than <code>on</code> switches it off."
+					},
+					"options": [
+						{
+							"name": "mode",
+							"values": "on | off",
+							"de": "ein | aus",
+							"en": "on | off"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=surround&mode=on"
+						}
+					]
+				},
+				{
+					"id": "subbass",
+					"short": {
+						"de": "Subwoofer ein- oder ausschalten",
+						"en": "Switch subwoofer on or off"
+					},
+					"detail": {
+						"de": "Nur für Soundbars und nur, solange Fernsehton läuft. Jeder andere Wert als <code>on</code> schaltet aus.",
+						"en": "Only for soundbars and only while TV sound is playing. Every value other than <code>on</code> switches it off."
+					},
+					"options": [
+						{
+							"name": "mode",
+							"values": "on | off",
+							"de": "ein | aus",
+							"en": "on | off"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=subbass&mode=on"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "autoplay",
+			"title": {
+				"de": "TV-Autoplay der Soundbar",
+				"en": "TV autoplay of the soundbar"
+			},
+			"intro": {
+				"de": "Legt fest, was die Soundbar macht, wenn der Fernseher eingeschaltet wird.",
+				"en": "Defines what the soundbar does when the TV is switched on."
+			},
+			"commands": [
+				{
+					"id": "setuseautoplayvolume",
+					"short": {
+						"de": "Eigene Lautstärke bei TV-Autoplay verwenden",
+						"en": "Use a separate volume for TV autoplay"
+					},
+					"options": [
+						{
+							"name": "status",
+							"values": "true | false",
+							"de": "ein | aus, auch <code>1/0</code>, <code>on/off</code> und <code>yes/no</code>",
+							"en": "on | off, also <code>1/0</code>, <code>on/off</code> and <code>yes/no</code>"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=setuseautoplayvolume&status=true"
+						}
+					]
+				},
+				{
+					"id": "setautoplayvolume",
+					"short": {
+						"de": "Lautstärke bei TV-Autoplay einstellen",
+						"en": "Set the volume for TV autoplay"
+					},
+					"options": [
+						{
+							"name": "volume",
+							"values": "0–100",
+							"de": "Lautstärke in Prozent",
+							"en": "volume in percent"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=setautoplayvolume&volume=15"
+						}
+					]
+				},
+				{
+					"id": "setautolinkedzones",
+					"short": {
+						"de": "Gruppe bei TV-Autoplay beibehalten",
+						"en": "Keep the group for TV autoplay"
+					},
+					"options": [
+						{
+							"name": "status",
+							"values": "true | false",
+							"de": "ein: Räume in der Gruppe spielen den Fernsehton mit | aus",
+							"en": "on: rooms in the group also play the TV sound | off"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=setautolinkedzones&status=false"
+						}
+					]
+				},
+				{
+					"id": "getuseautoplayvolume",
+					"short": {
+						"de": "Anzeigen, ob die eigene Lautstärke verwendet wird",
+						"en": "Show whether the separate volume is used"
+					},
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=getuseautoplayvolume"
+						}
+					]
+				},
+				{
+					"id": "getautoplayvolume",
+					"short": {
+						"de": "TV-Autoplay Lautstärke anzeigen",
+						"en": "Show the TV autoplay volume"
+					},
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=getautoplayvolume"
+						}
+					]
+				},
+				{
+					"id": "getautolinkedzones",
+					"short": {
+						"de": "Anzeigen, ob die Gruppe beibehalten wird",
+						"en": "Show whether the group is kept"
+					},
+					"examples": [
+						{
+							"url": "zone=wohnzimmer&action=getautolinkedzones"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "gruppen",
+			"title": {
+				"de": "Gruppen und Stereopaare",
+				"en": "Groups and stereo pairs"
+			},
+			"intro": {
+				"de": "Der Player aus <code>zone</code> führt die Gruppe (Master), die anderen spielen mit. Für eine vorübergehende Gruppe genügt oft der Parameter <a href=\"#p-member\">member</a> beim jeweiligen Befehl.",
+				"en": "The player in <code>zone</code> leads the group (master), the others play along. For a temporary group the parameter <a href=\"#p-member\">member</a> of the respective command is often enough."
+			},
+			"commands": [
+				{
+					"id": "addmember",
+					"short": {
+						"de": "Räume zur Gruppe hinzufügen",
+						"en": "Add rooms to the group"
+					},
+					"detail": {
+						"de": "Player, die aus oder außerhalb ihrer aktiven Zeit sind, werden übersprungen.",
+						"en": "Players which are off or outside their active hours are skipped."
+					},
+					"options": [
+						{
+							"name": "member",
+							"values": {
+								"de": "raum1,raum2 | all",
+								"en": "room1,room2 | all"
+							},
+							"de": "Räume, mit Komma getrennt",
+							"en": "rooms, separated by commas"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=addmember&member=bad,wohnzimmer"
+						},
+						{
+							"url": "zone=kueche&action=addmember&member=all",
+							"de": "alle Räume",
+							"en": "all rooms"
+						}
+					]
+				},
+				{
+					"id": "removemember",
+					"short": {
+						"de": "Räume aus der Gruppe entfernen",
+						"en": "Remove rooms from the group"
+					},
+					"options": [
+						{
+							"name": "member",
+							"values": {
+								"de": "raum1,raum2",
+								"en": "room1,room2"
+							},
+							"de": "Räume, mit Komma getrennt",
+							"en": "rooms, separated by commas"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=removemember&member=bad"
+						}
+					]
+				},
+				{
+					"id": "group",
+					"short": {
+						"de": "Alle Player gruppieren",
+						"en": "Group all players"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=group"
+						}
+					]
+				},
+				{
+					"id": "ungroup",
+					"short": {
+						"de": "Alle Gruppen auflösen",
+						"en": "Dissolve all groups"
+					},
+					"detail": {
+						"de": "Gilt immer für alle Räume. Für einen einzelnen Raum nimm <a href=\"#cmd-becomegroupcoordinator\">becomegroupcoordinator</a>.",
+						"en": "Always applies to all rooms. Use <a href=\"#cmd-becomegroupcoordinator\">becomegroupcoordinator</a> for a single room."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=ungroup"
+						}
+					]
+				},
+				{
+					"id": "becomegroupcoordinator",
+					"short": {
+						"de": "Raum aus seiner Gruppe lösen",
+						"en": "Take a room out of its group"
+					},
+					"examples": [
+						{
+							"url": "zone=bad&action=becomegroupcoordinator"
+						}
+					]
+				},
+				{
+					"id": "createstereopair",
+					"short": {
+						"de": "Zwei Player zum Stereopaar verbinden",
+						"en": "Combine two players to a stereo pair"
+					},
+					"detail": {
+						"de": "<code>zone</code> ist der linke, <code>pair</code> der rechte Player. Beide müssen baugleich sein.",
+						"en": "<code>zone</code> is the left player and <code>pair</code> the right one. Both have to be the same model."
+					},
+					"options": [
+						{
+							"name": "pair",
+							"values": {
+								"de": "Raum",
+								"en": "room"
+							},
+							"de": "rechter Player",
+							"en": "right player"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=createstereopair&pair=bad"
+						}
+					]
+				},
+				{
+					"id": "seperatestereopair",
+					"short": {
+						"de": "Stereopaar trennen",
+						"en": "Separate a stereo pair"
+					},
+					"detail": {
+						"de": "Die Schreibweise des Befehls ist tatsächlich <code>seperate…</code>. Die Räume wie beim Verbinden angeben.",
+						"en": "The command is really spelled <code>seperate…</code>. Name the rooms as when combining them."
+					},
+					"options": [
+						{
+							"name": "pair",
+							"values": {
+								"de": "Raum",
+								"en": "room"
+							},
+							"de": "rechter Player",
+							"en": "right player"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=seperatestereopair&pair=bad"
+						}
+					]
+				},
+				{
+					"id": "getgroup",
+					"short": {
+						"de": "Mitglieder der eigenen Gruppe anzeigen",
+						"en": "Show the members of this group"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getgroup"
+						}
+					]
+				},
+				{
+					"id": "getgroups",
+					"short": {
+						"de": "Alle Gruppen anzeigen",
+						"en": "Show all groups"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getgroups"
+						}
+					]
+				},
+				{
+					"id": "masterplayer",
+					"short": {
+						"de": "Zu jedem Gruppenmitglied den Master anzeigen",
+						"en": "Show the master of every group member"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=masterplayer"
+						}
+					]
+				},
+				{
+					"id": "getroomcoordinator",
+					"short": {
+						"de": "Master des Raums ermitteln",
+						"en": "Find the master of the room"
+					},
+					"detail": {
+						"de": "Gibt nichts aus. Den Master zeigt <a href=\"#cmd-masterplayer\">masterplayer</a>.",
+						"en": "Prints nothing. <a href=\"#cmd-masterplayer\">masterplayer</a> shows the master."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getroomcoordinator"
+						}
+					]
+				},
+				{
+					"id": "getzonegroupstate",
+					"short": {
+						"de": "Zustand aller Räume als Rohdaten",
+						"en": "Raw state of all rooms"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getzonegroupstate"
+						}
+					]
+				},
+				{
+					"id": "getzonegroupattributes",
+					"short": {
+						"de": "Gruppendaten des Players als Rohdaten",
+						"en": "Raw group data of the player"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getzonegroupattributes"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "durchsagen",
+			"title": {
+				"de": "Durchsagen (T2S)",
+				"en": "Announcements (T2S)"
+			},
+			"intro": {
+				"de": "Eine Durchsage unterbricht die Musik, danach spielt alles weiter wie vorher: Titel, Sender, Lautstärke und Gruppe werden wiederhergestellt. Den Anbieter, die Stimme und die Standard-Lautstärke legst du auf der Seite <a href=\"./index.cgi\">Einstellungen</a> fest.",
+				"en": "An announcement interrupts the music and everything continues afterwards: track, station, volume and group are restored. Choose the provider, the voice and the default volume on the page <a href=\"./index.cgi\">Settings</a>."
+			},
+			"commands": [
+				{
+					"id": "say",
+					"short": {
+						"de": "Text, MP3 oder Ansage abspielen",
+						"en": "Play a text, an MP3 file or an announcement"
+					},
+					"detail": {
+						"de": "<p>Der wichtigste Befehl für Durchsagen. Er braucht <b>genau eine Quelle</b>, alles andere ist freiwillig. Mit <code>member</code> ertönt die Durchsage in mehreren Räumen.</p><p>Dieselbe Durchsage wird innerhalb der eingestellten Wartezeit nicht wiederholt. Bei <code>text=0</code> oder <code>text=null</code> passiert nichts.</p>",
+						"en": "<p>The most important command for announcements. It needs <b>exactly one source</b>, everything else is optional. With <code>member</code> the announcement plays in several rooms.</p><p>The same announcement is not repeated within the configured waiting time. Nothing happens with <code>text=0</code> or <code>text=null</code>.</p>"
+					},
+					"options": [
+						{
+							"name": "text",
+							"values": "Text",
+							"de": "Quelle: beliebiger Text",
+							"en": "source: any text"
+						},
+						{
+							"name": "messageid",
+							"values": {
+								"de": "Dateiname",
+								"en": "file name"
+							},
+							"de": "Quelle: eigene MP3-Datei aus dem Ordner <code>tts/mp3</code>, erlaubt sind Buchstaben, Ziffern, <code>_</code> und <code>-</code>",
+							"en": "source: own MP3 file from the folder <code>tts/mp3</code>; letters, digits, <code>_</code> and <code>-</code> are allowed"
+						},
+						{
+							"name": "weather … sonos",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "Quelle: fertige Ansage, siehe <a href=\"#t-ansagen\">Fertige Ansagen</a>",
+							"en": "source: ready-made announcement, see <a href=\"#t-ansagen\">Ready-made announcements</a>"
+						},
+						{
+							"name": "greet",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "stellt eine Begrüßung passend zur Tageszeit voran. Für Text, Uhrzeit, Wetter, Pollen und Abfall.",
+							"en": "starts with a greeting that fits the time of day. For text, clock, weather, pollen and waste."
+						},
+						{
+							"name": "playgong",
+							"values": {
+								"de": "ohne Wert | yes | Dateiname",
+								"en": "no value | yes | file name"
+							},
+							"de": "spielt vorher einen Gong. Ohne Wert oder mit <code>yes</code> den Standard-Gong aus den Einstellungen, sonst die genannte Datei ohne <code>.mp3</code>.",
+							"en": "plays a gong first. Without a value or with <code>yes</code> the default gong from the settings, otherwise the named file without <code>.mp3</code>."
+						},
+						{
+							"name": "groupvolume",
+							"values": "0–200",
+							"de": "nur mit <code>member</code>: macht die Mitglieder um so viel Prozent lauter als ihr momentaner Wert. Der Player aus <code>zone</code> und Audio Clips nehmen den Wert direkt als Lautstärke. Einfacher ist meist <code>volume</code>.",
+							"en": "only with <code>member</code>: makes the members louder by this percentage of their current value. The player in <code>zone</code> and audio clips take the value directly as volume. <code>volume</code> is usually simpler."
+						},
+						{
+							"name": "clip",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "spielt die Durchsage als Audio Clip über die laufende Musik, ohne sie anzuhalten. Nur für Player mit Clip-Unterstützung.",
+							"en": "plays the announcement as an audio clip on top of the music without stopping it. Only for players with clip support."
+						},
+						{
+							"name": "high",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "gibt dem Clip eine hohe Priorität",
+							"en": "gives the clip a high priority"
+						},
+						{
+							"name": "paused",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "nur auf Playern, die gerade nichts abspielen",
+							"en": "only on players which are not playing anything"
+						},
+						{
+							"name": "urgent",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "wichtig: spielt auch, wenn Durchsagen in den Einstellungen ausgeschaltet sind",
+							"en": "important: also plays if announcements are switched off in the settings"
+						},
+						{
+							"name": "batch",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "sammelt die Durchsage nur, siehe <a href=\"#cmd-playbatch\">playbatch</a>",
+							"en": "only collects the announcement, see <a href=\"#cmd-playbatch\">playbatch</a>"
+						},
+						{
+							"name": "nocache",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "erzeugt die Sprachdatei neu, statt eine vorhandene zu verwenden",
+							"en": "creates the speech file again instead of using an existing one"
+						},
+						{
+							"name": "t2sengine, language, voice",
+							"values": {
+								"de": "siehe unten",
+								"en": "see below"
+							},
+							"de": "andere Stimme nur für diesen Aufruf, siehe <a href=\"#t-stimme\">Stimme wechseln</a>",
+							"en": "different voice for this call only, see <a href=\"#t-stimme\">Changing the voice</a>"
+						}
+					],
+					"more": [
+						"volume",
+						"keepvolume",
+						"profile",
+						"member",
+						"wait"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=say&text=Das%20Essen%20ist%20fertig",
+							"de": "einfacher Text",
+							"en": "plain text"
+						},
+						{
+							"url": "zone=kueche&action=say&text=Es%20hat%20geklingelt&member=bad,wohnzimmer&volume=40&playgong",
+							"de": "mit Gong in drei Räumen",
+							"en": "with a gong in three rooms"
+						},
+						{
+							"url": "zone=bad&action=say&messageid=alarm&volume=60&urgent",
+							"de": "eigene MP3-Datei, auch bei ausgeschalteten Durchsagen",
+							"en": "own MP3 file, even if announcements are switched off"
+						},
+						{
+							"url": "zone=bad&action=say&weather&greet",
+							"de": "Wetter mit Begrüßung",
+							"en": "weather with greeting"
+						},
+						{
+							"url": "zone=kueche&action=say&text=Draußen%20sind%20<v>%20Grad",
+							"de": "Wert aus Loxone im Text",
+							"en": "value from Loxone in the text"
+						}
+					]
+				},
+				{
+					"id": "doorbell",
+					"short": {
+						"de": "Türklingel abspielen",
+						"en": "Play a doorbell"
+					},
+					"detail": {
+						"de": "Spielt den Ton als Audio Clip mit hoher Priorität, die Musik läuft leiser weiter. Nur für Player mit Clip-Unterstützung.",
+						"en": "Plays the sound as an audio clip with high priority while the music continues quietly. Only for players with clip support."
+					},
+					"options": [
+						{
+							"name": "file",
+							"values": {
+								"de": "chime | Dateiname",
+								"en": "chime | file name"
+							},
+							"de": "<code>chime</code> ist der Ton von Sonos, sonst eine eigene MP3-Datei aus <code>tts/mp3</code>",
+							"en": "<code>chime</code> is the sound of Sonos, otherwise an own MP3 file from <code>tts/mp3</code>"
+						},
+						{
+							"name": "paused",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "nur auf Playern, die gerade nichts abspielen",
+							"en": "only on players which are not playing anything"
+						}
+					],
+					"more": [
+						"volume",
+						"profile",
+						"member"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=doorbell&file=chime&member=all&volume=40"
+						}
+					]
+				},
+				{
+					"id": "playbatch",
+					"short": {
+						"de": "Gesammelte Durchsagen abspielen",
+						"en": "Play collected announcements"
+					},
+					"detail": {
+						"de": "Mit <code>say&amp;…&amp;batch</code> werden Durchsagen nur gesammelt. <code>playbatch</code> spielt sie dann nacheinander ab, die Musik wird nur einmal unterbrochen. Beim Sammeln sind <code>volume</code>, <code>rampto</code>, <code>playmode</code> und <code>playgong</code> nicht erlaubt, und es geht nur für einen einzelnen Player.",
+						"en": "<code>say&amp;…&amp;batch</code> only collects announcements. <code>playbatch</code> plays them one after another and interrupts the music only once. While collecting, <code>volume</code>, <code>rampto</code>, <code>playmode</code> and <code>playgong</code> are not allowed, and it only works for a single player."
+					},
+					"more": [
+						"volume"
+					],
+					"examples": [
+						{
+							"url": "zone=kueche&action=say&text=Fenster%20im%20Bad%20offen&batch",
+							"de": "sammeln",
+							"en": "collect"
+						},
+						{
+							"url": "zone=kueche&action=say&weather&batch",
+							"de": "sammeln",
+							"en": "collect"
+						},
+						{
+							"url": "zone=kueche&action=playbatch",
+							"de": "abspielen",
+							"en": "play"
+						}
+					]
+				},
+				{
+					"id": "present",
+					"short": {
+						"de": "Durchsagen erlauben (jemand ist da)",
+						"en": "Allow announcements (somebody is home)"
+					},
+					"detail": {
+						"de": "Hebt <a href=\"#cmd-absent\">absent</a> wieder auf.",
+						"en": "Ends <a href=\"#cmd-absent\">absent</a>."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=present"
+						}
+					]
+				},
+				{
+					"id": "absent",
+					"short": {
+						"de": "Durchsagen unterdrücken (niemand ist da)",
+						"en": "Suppress announcements (nobody is home)"
+					},
+					"detail": {
+						"de": "Solange Abwesenheit gesetzt ist, werden Durchsagen nicht abgespielt. Verbinde beide Befehle zum Beispiel mit der Anwesenheit in Loxone.",
+						"en": "While absence is set, announcements are not played. Connect both commands with the presence in Loxone, for example."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=absent"
+						}
+					]
+				},
+				{
+					"id": "mp3rights",
+					"short": {
+						"de": "Dateirechte der MP3-Dateien reparieren",
+						"en": "Repair the file permissions of the MP3 files"
+					},
+					"detail": {
+						"de": "Hilft, wenn neu kopierte MP3-Dateien nicht abgespielt werden.",
+						"en": "Helps if newly copied MP3 files are not played."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=mp3rights"
+						}
+					]
+				},
+				{
+					"id": "sendmessage",
+					"short": {
+						"de": "Veraltet: bitte say verwenden",
+						"en": "Outdated: please use say"
+					},
+					"detail": {
+						"de": "Alter Name von <a href=\"#cmd-say\">say</a> für einen Player. Funktioniert weiter, aber ohne <code>profile</code>.",
+						"en": "Old name of <a href=\"#cmd-say\">say</a> for one player. It still works, but without <code>profile</code>."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=sendmessage&text=Hallo"
+						}
+					]
+				},
+				{
+					"id": "sendgroupmessage",
+					"short": {
+						"de": "Veraltet: bitte say mit member verwenden",
+						"en": "Outdated: please use say with member"
+					},
+					"detail": {
+						"de": "Alter Name von <a href=\"#cmd-say\">say</a> für mehrere Player. Funktioniert weiter, aber ohne <code>profile</code>.",
+						"en": "Old name of <a href=\"#cmd-say\">say</a> for several players. It still works, but without <code>profile</code>."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=sendgroupmessage&member=bad&text=Hallo"
+						}
+					]
+				}
+			],
+			"topics": [
+				{
+					"id": "ansagen",
+					"title": {
+						"de": "Fertige Ansagen für say",
+						"en": "Ready-made announcements for say"
+					},
+					"text": {
+						"de": "<div class=\"s4w-scroll\"><table class=\"s4w-table\"><thead><tr><th>Parameter</th><th>Ansage</th><th>Voraussetzung</th></tr></thead><tbody>\n<tr><td><code>clock</code></td><td>Uhrzeit</td><td>keine</td></tr>\n<tr><td><code>weather</code></td><td>Wetter und Aussichten</td><td>Plugin Weather4Lox</td></tr>\n<tr><td><code>pollen</code></td><td>Pollenflug</td><td>Ort in den Einstellungen</td></tr>\n<tr><td><code>warning</code></td><td>Wetterwarnung des Deutschen Wetterdienstes</td><td>Ort und Region in den Einstellungen</td></tr>\n<tr><td><code>distance&amp;to=ZIEL</code></td><td>Entfernung und Fahrzeit</td><td>Google Schlüssel und Startadresse in den Einstellungen</td></tr>\n<tr><td><code>abfall</code></td><td>Müllabfuhr heute und morgen</td><td>Abfallkalender-Adresse in den Einstellungen</td></tr>\n<tr><td><code>calendar</code></td><td>Termine</td><td>Plugin Caldav-4-Lox und dessen Adresse in den Einstellungen</td></tr>\n<tr><td><code>sonos</code></td><td>laufender Titel oder Sender</td><td>nur für einen einzelnen Player</td></tr>\n</tbody></table></div>\n<p>Für <code>distance</code> gibt es noch <code>traffic</code> (mit Verkehrslage), <code>model=best_guess|pessimistic|optimistic</code> (Schätzung der Verkehrslage) und <code>deptime=14:30</code> (Abfahrtszeit).</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=say&amp;distance&amp;to=Frankfurt&amp;traffic</pre>",
+						"en": "<div class=\"s4w-scroll\"><table class=\"s4w-table\"><thead><tr><th>Parameter</th><th>Announcement</th><th>Requirement</th></tr></thead><tbody>\n<tr><td><code>clock</code></td><td>time</td><td>none</td></tr>\n<tr><td><code>weather</code></td><td>weather and forecast</td><td>plugin Weather4Lox</td></tr>\n<tr><td><code>pollen</code></td><td>pollen count</td><td>town in the settings</td></tr>\n<tr><td><code>warning</code></td><td>weather warning of the German weather service</td><td>town and region in the settings</td></tr>\n<tr><td><code>distance&amp;to=DESTINATION</code></td><td>distance and driving time</td><td>Google key and start address in the settings</td></tr>\n<tr><td><code>abfall</code></td><td>waste collection today and tomorrow</td><td>address of the waste calendar in the settings</td></tr>\n<tr><td><code>calendar</code></td><td>appointments</td><td>plugin Caldav-4-Lox and its address in the settings</td></tr>\n<tr><td><code>sonos</code></td><td>current track or station</td><td>only for a single player</td></tr>\n</tbody></table></div>\n<p><code>distance</code> also knows <code>traffic</code> (with traffic conditions), <code>model=best_guess|pessimistic|optimistic</code> (traffic estimate) and <code>deptime=14:30</code> (departure time).</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=say&amp;distance&amp;to=Frankfurt&amp;traffic</pre>"
+					}
+				},
+				{
+					"id": "stimme",
+					"title": {
+						"de": "Stimme nur für einen Aufruf wechseln",
+						"en": "Changing the voice for one call"
+					},
+					"text": {
+						"de": "<p>Mit <code>t2sengine</code> wählst du den Anbieter, mit <code>language</code> und <code>voice</code> die Stimme. Welche Werte es gibt, zeigen die Auswahlfelder auf der Seite <a href=\"./index.cgi\">Einstellungen</a>. Der Schlüssel des Anbieters muss dort gespeichert sein, in der Adresse wird er nicht akzeptiert.</p>\n<div class=\"s4w-scroll\"><table class=\"s4w-table\"><thead><tr><th>t2sengine</th><th>Anbieter</th><th>Besonderheit</th></tr></thead><tbody>\n<tr><td><code>9012</code></td><td>Piper</td><td>läuft ohne Internet, <code>speaker=0–7</code> wählt bei Stimmen mit mehreren Sprechern den Sprecher</td></tr>\n<tr><td><code>9001</code></td><td>Microsoft Azure</td><td><code>region</code> für den Standort des Dienstes</td></tr>\n<tr><td><code>4001</code></td><td>Amazon Polly</td><td></td></tr>\n<tr><td><code>8001</code></td><td>Google Cloud</td><td></td></tr>\n<tr><td><code>9011</code></td><td>ElevenLabs</td><td></td></tr>\n<tr><td><code>1001</code></td><td>VoiceRSS</td><td></td></tr>\n<tr><td><code>6001</code></td><td>ResponsiveVoice</td><td></td></tr>\n</tbody></table></div>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=say&amp;text=Hallo&amp;t2sengine=9012&amp;language=de_DE&amp;voice=thorsten</pre>",
+						"en": "<p><code>t2sengine</code> selects the provider, <code>language</code> and <code>voice</code> select the voice. The lists on the page <a href=\"./index.cgi\">Settings</a> show the possible values. The key of the provider has to be saved there, it is not accepted in the address.</p>\n<div class=\"s4w-scroll\"><table class=\"s4w-table\"><thead><tr><th>t2sengine</th><th>Provider</th><th>Details</th></tr></thead><tbody>\n<tr><td><code>9012</code></td><td>Piper</td><td>works without internet, <code>speaker=0–7</code> selects the speaker of voices with several speakers</td></tr>\n<tr><td><code>9001</code></td><td>Microsoft Azure</td><td><code>region</code> for the location of the service</td></tr>\n<tr><td><code>4001</code></td><td>Amazon Polly</td><td></td></tr>\n<tr><td><code>8001</code></td><td>Google Cloud</td><td></td></tr>\n<tr><td><code>9011</code></td><td>ElevenLabs</td><td></td></tr>\n<tr><td><code>1001</code></td><td>VoiceRSS</td><td></td></tr>\n<tr><td><code>6001</code></td><td>ResponsiveVoice</td><td></td></tr>\n</tbody></table></div>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=say&amp;text=Hello&amp;t2sengine=9012&amp;language=de_DE&amp;voice=thorsten</pre>"
+					}
+				}
+			]
+		},
+		{
+			"id": "follow",
+			"title": {
+				"de": "Follow me",
+				"en": "Follow me"
+			},
+			"intro": {
+				"de": "Die Musik folgt dir mit einem Präsenzmelder von Raum zu Raum. <code>zone</code> ist der Raum, den du betrittst, <code>host</code> der Raum, in dem die Musik läuft.",
+				"en": "With a presence detector the music follows you from room to room. <code>zone</code> is the room you enter, <code>host</code> is the room where the music is playing."
+			},
+			"commands": [
+				{
+					"id": "follow",
+					"short": {
+						"de": "Der Musik eines anderen Raums folgen",
+						"en": "Follow the music of another room"
+					},
+					"detail": {
+						"de": "Der Player schließt sich dem Raum <code>host</code> an. Spielt er selbst schon etwas, bleibt er unverändert. Spielt der Host nichts, hilft eine der beiden Ersatzfunktionen. Fernsehton wird nicht übernommen.",
+						"en": "The player joins the room <code>host</code>. It stays as it is if it is already playing. If the host is not playing, one of the two fallbacks helps. TV sound is not taken over."
+					},
+					"options": [
+						{
+							"name": "host",
+							"values": {
+								"de": "Raum",
+								"en": "room"
+							},
+							"de": "Raum, dem gefolgt wird. Ohne Angabe gilt „Player folgen“ aus den Optionen.",
+							"en": "room to follow. Without it the player selected in the options is used."
+						},
+						{
+							"name": "play",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "Ersatz: eigene Warteschlange abspielen",
+							"en": "fallback: play the own queue"
+						},
+						{
+							"name": "function",
+							"values": {
+								"de": "Schalter, ohne Wert",
+								"en": "switch, no value"
+							},
+							"de": "Ersatz: Folgefunktion aus den Optionen starten. Nicht zusammen mit <code>play</code>.",
+							"en": "fallback: start the follow-up function from the options. Not together with <code>play</code>."
+						}
+					],
+					"more": [
+						"volume"
+					],
+					"examples": [
+						{
+							"url": "zone=bad&action=follow&host=wohnzimmer&volume=15"
+						},
+						{
+							"url": "zone=bad&action=follow&host=wohnzimmer&function",
+							"de": "mit Ersatzfunktion",
+							"en": "with fallback"
+						}
+					]
+				},
+				{
+					"id": "leave",
+					"short": {
+						"de": "Dem anderen Raum nicht mehr folgen",
+						"en": "Stop following the other room"
+					},
+					"detail": {
+						"de": "Verbinde den Befehl mit dem Ende der Anwesenheit. Nur Räume, die mit <a href=\"#cmd-follow\">follow</a> dazugekommen sind, verlassen die Gruppe.",
+						"en": "Connect the command with the end of the presence. Only rooms which joined with <a href=\"#cmd-follow\">follow</a> leave the group."
+					},
+					"options": [
+						{
+							"name": "delay",
+							"values": "1–300",
+							"de": "Sekunden bis zum Verlassen. Ohne Angabe gilt der Wert aus den Optionen, einer von beiden ist nötig.",
+							"en": "seconds before leaving. Without it the value from the options is used, one of the two is required."
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=bad&action=leave&delay=30"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "wecker",
+			"title": {
+				"de": "Wecker",
+				"en": "Alarms"
+			},
+			"intro": {
+				"de": "Die Wecker legst du in der Sonos App an. Das Plugin kann sie aus- und wieder einschalten, zum Beispiel im Urlaub.",
+				"en": "Create the alarms in the Sonos app. The plugin can switch them off and on again, for example during holidays."
+			},
+			"commands": [
+				{
+					"id": "listalarms",
+					"short": {
+						"de": "Alle Wecker mit Nummer anzeigen",
+						"en": "Show all alarms with their number"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=listalarms"
+						}
+					]
+				},
+				{
+					"id": "alarmoff",
+					"short": {
+						"de": "Wecker ausschalten",
+						"en": "Switch alarms off"
+					},
+					"options": [
+						{
+							"name": "id",
+							"values": "1,2",
+							"de": "Nummern der Wecker aus <a href=\"#cmd-listalarms\">listalarms</a>. Ohne Angabe gilt der Befehl für alle.",
+							"en": "numbers of the alarms from <a href=\"#cmd-listalarms\">listalarms</a>. Without it the command applies to all."
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=schlafzimmer&action=alarmoff",
+							"de": "alle",
+							"en": "all"
+						},
+						{
+							"url": "zone=schlafzimmer&action=alarmoff&id=12,15",
+							"de": "nur zwei",
+							"en": "only two"
+						}
+					]
+				},
+				{
+					"id": "alarmon",
+					"short": {
+						"de": "Wecker wieder einschalten",
+						"en": "Switch alarms on again"
+					},
+					"detail": {
+						"de": "Schaltet nur die Wecker ein, die vorher mit <a href=\"#cmd-alarmoff\">alarmoff</a> ausgeschaltet wurden. Verwende dieselbe Angabe bei <code>id</code> wie beim Ausschalten.",
+						"en": "Only switches on alarms which were switched off with <a href=\"#cmd-alarmoff\">alarmoff</a>. Use the same <code>id</code> as when switching them off."
+					},
+					"options": [
+						{
+							"name": "id",
+							"values": "1,2",
+							"de": "Nummern der Wecker aus <a href=\"#cmd-listalarms\">listalarms</a>. Ohne Angabe gilt der Befehl für alle.",
+							"en": "numbers of the alarms from <a href=\"#cmd-listalarms\">listalarms</a>. Without it the command applies to all."
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=schlafzimmer&action=alarmon",
+							"de": "alle",
+							"en": "all"
+						},
+						{
+							"url": "zone=schlafzimmer&action=alarmon&id=12,15",
+							"de": "dieselben zwei",
+							"en": "the same two"
+						}
+					]
+				},
+				{
+					"id": "alarmstop",
+					"short": {
+						"de": "Klingelnden Wecker beenden",
+						"en": "Stop a ringing alarm"
+					},
+					"options": [
+						{
+							"name": "member",
+							"values": {
+								"de": "raum1,raum2 | all",
+								"en": "room1,room2 | all"
+							},
+							"de": "weitere Räume",
+							"en": "further rooms"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=schlafzimmer&action=alarmstop"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "system",
+			"title": {
+				"de": "System und Player",
+				"en": "System and players"
+			},
+			"commands": [
+				{
+					"id": "off",
+					"short": {
+						"de": "Plugin-Befehle ausschalten",
+						"en": "Switch the plugin commands off"
+					},
+					"detail": {
+						"de": "Danach ignoriert das Plugin alle Befehle außer <a href=\"#cmd-on\">on</a>.",
+						"en": "Afterwards the plugin ignores all commands except <a href=\"#cmd-on\">on</a>."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=off"
+						}
+					]
+				},
+				{
+					"id": "on",
+					"short": {
+						"de": "Plugin-Befehle wieder einschalten",
+						"en": "Switch the plugin commands on again"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=on"
+						}
+					]
+				},
+				{
+					"id": "setledstate",
+					"short": {
+						"de": "Status-LED am Player schalten",
+						"en": "Switch the status LED of the player"
+					},
+					"options": [
+						{
+							"name": "state",
+							"values": "on | off",
+							"de": "ein | aus",
+							"en": "on | off"
+						}
+					],
+					"examples": [
+						{
+							"url": "zone=schlafzimmer&action=setledstate&state=off"
+						}
+					]
+				},
+				{
+					"id": "getledstate",
+					"short": {
+						"de": "Zustand der Status-LED anzeigen",
+						"en": "Show the state of the status LED"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getledstate"
+						}
+					]
+				},
+				{
+					"id": "battery",
+					"short": {
+						"de": "Akkustand prüfen",
+						"en": "Check the battery"
+					},
+					"detail": {
+						"de": "Für Roam und Move. Bei 20 % oder weniger steht eine Warnung im Protokoll, geprüft wird nur zwischen 8 und 22 Uhr.",
+						"en": "For Roam and Move. At 20 % or less the log shows a warning, the check only runs between 8:00 and 22:00."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=battery"
+						}
+					]
+				},
+				{
+					"id": "update",
+					"short": {
+						"de": "Sonos Firmware prüfen",
+						"en": "Check the Sonos firmware"
+					},
+					"detail": {
+						"de": "Zeigt, ob für die Player ein Update verfügbar ist. Automatische Updates stellst du in den <a href=\"./index.cgi?do=details\">Optionen</a> ein.",
+						"en": "Shows whether an update for the players is available. Set up automatic updates in the <a href=\"./index.cgi?do=details\">options</a>."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=update"
+						}
+					]
+				},
+				{
+					"id": "debuginfo",
+					"short": {
+						"de": "Datei für die Fehlersuche erstellen",
+						"en": "Create a file for troubleshooting"
+					},
+					"detail": {
+						"de": "Sammelt die Einstellungen ohne Schlüssel und ohne vollständige IP-Adressen, damit du sie weitergeben kannst. Die Datei heißt <code>data/plugins/sonos4lox/s4lox_debug_config.json</code>.",
+						"en": "Collects the settings without keys and without complete IP addresses, so that you can share them. The file is <code>data/plugins/sonos4lox/s4lox_debug_config.json</code>."
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=debuginfo"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "info",
+			"title": {
+				"de": "Informationen auslesen",
+				"en": "Reading information"
+			},
+			"intro": {
+				"de": "Diese Befehle ändern nichts, sie zeigen im Browser die Daten des Players an. Für die Anzeige in Loxone sind die <a href=\"#k-miniserver\">Daten per MQTT oder UDP</a> besser geeignet.",
+				"en": "These commands change nothing, they show the data of the player in the browser. For Loxone, the <a href=\"#k-miniserver\">data via MQTT or UDP</a> is the better choice."
+			},
+			"commands": [
+				{
+					"id": "getpositioninfo",
+					"short": {
+						"de": "Aktueller Titel, Dauer und Position",
+						"en": "Current track, duration and position"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getpositioninfo"
+						}
+					]
+				},
+				{
+					"id": "getmediainfo",
+					"short": {
+						"de": "Aktuelle Quelle und Anzahl der Titel",
+						"en": "Current source and number of tracks"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getmediainfo"
+						}
+					]
+				},
+				{
+					"id": "gettransportinfo",
+					"short": {
+						"de": "Wiedergabestatus (spielt, pausiert, gestoppt)",
+						"en": "Playback state (playing, paused, stopped)"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=gettransportinfo"
+						}
+					]
+				},
+				{
+					"id": "gettransportsettings",
+					"short": {
+						"de": "Zufallswiedergabe und Wiederholung",
+						"en": "Shuffle and repeat"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=gettransportsettings"
+						}
+					]
+				},
+				{
+					"id": "getcurrenttransportactions",
+					"short": {
+						"de": "Momentan mögliche Bedienung, zum Beispiel Next oder Seek",
+						"en": "Currently possible controls, for example next or seek"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getcurrenttransportactions"
+						}
+					]
+				},
+				{
+					"id": "getzoneinfo",
+					"short": {
+						"de": "IP- und MAC-Adresse, Seriennummer, Softwarestand, Rincon-ID",
+						"en": "IP and MAC address, serial number, software version, Rincon ID"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getzoneinfo"
+						}
+					]
+				},
+				{
+					"id": "getzoneattributes",
+					"short": {
+						"de": "Name und Symbol des Raums",
+						"en": "Name and icon of the room"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getzoneattributes"
+						}
+					]
+				},
+				{
+					"id": "getzonestatus",
+					"short": {
+						"de": "Einzeln, Master oder Mitglied einer Gruppe",
+						"en": "Single, master or member of a group"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getzonestatus"
+						}
+					]
+				},
+				{
+					"id": "getaudioinputattributes",
+					"short": {
+						"de": "Name und Symbol des Line-In Eingangs",
+						"en": "Name and icon of the line-in input"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=getaudioinputattributes"
+						}
+					]
+				},
+				{
+					"id": "services",
+					"short": {
+						"de": "Verfügbare Musikdienste",
+						"en": "Available music services"
+					},
+					"examples": [
+						{
+							"url": "zone=kueche&action=services"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "miniserver",
+			"title": {
+				"de": "Daten an den Miniserver",
+				"en": "Data for the Miniserver"
+			},
+			"intro": {
+				"de": "Das Plugin meldet jede Änderung an den Playern von selbst. Einschalten kannst du das auf der Seite <a href=\"./index.cgi\">Einstellungen</a> unter „Verbindung zum Miniserver“.",
+				"en": "The plugin reports every change of the players by itself. Switch this on at the page <a href=\"./index.cgi\">Settings</a> in the section for the connection to the Miniserver."
+			},
+			"topics": [
+				{
+					"id": "wege",
+					"title": {
+						"de": "MQTT oder UDP",
+						"en": "MQTT or UDP"
+					},
+					"text": {
+						"de": "<ul>\n<li><b>MQTT</b> ist die Vorgabe. Die Werte kommen über das MQTT Gateway des LoxBerry zum Miniserver, auch Texte wie Titel und Interpret.</li>\n<li><b>UDP</b> wird zusätzlich direkt an den Miniserver gesendet, wenn du einen UDP Port einträgst. Hier gibt es nur Zahlen, keine Texte. Der Port muss in der Firewall frei sein.</li>\n</ul>\n<p>Für beide Wege kannst du in den Einstellungen eine fertige Vorlage herunterladen und in der Loxone Config unter „Virtuelle Eingänge – Vordefinierte UDP/HTTP Geräte“ importieren.</p>",
+						"en": "<ul>\n<li><b>MQTT</b> is the default. The values reach the Miniserver through the MQTT Gateway of the LoxBerry, including texts such as title and artist.</li>\n<li><b>UDP</b> is additionally sent directly to the Miniserver if you enter a UDP port. It only carries numbers, no texts. The port has to be open in the firewall.</li>\n</ul>\n<p>The settings offer a ready-made template for both ways. Import it in Loxone Config under the predefined UDP/HTTP devices of the virtual inputs.</p>"
+					}
+				},
+				{
+					"id": "werte",
+					"title": {
+						"de": "Die wichtigsten Werte",
+						"en": "The most important values"
+					},
+					"text": {
+						"de": "<p>Die MQTT Themen beginnen mit <code>s4lox/sonos/RAUM/</code>, bei UDP steht <code>RAUM</code> (hier <code>ROOM</code>) im Namen. Eine Durchsage meldet <code>s4lox/t2s/RAUM</code> mit 1, solange sie läuft.</p><div class=\"s4w-scroll\"><table class=\"s4w-table\"><thead><tr><th>MQTT</th><th>UDP</th><th>Bedeutung</th></tr></thead><tbody>\n<tr><td><code>state/state_code</code></td><td><code>ROOM_state_code</code></td><td>Wiedergabe: 1 spielt, 2 Pause, 3 gestoppt, 4 Übergang, 0 unbekannt</td></tr>\n<tr><td><code>volume/volume</code></td><td><code>ROOM_volume</code></td><td>Lautstärke 0–100</td></tr>\n<tr><td><code>mute/mute</code></td><td><code>ROOM_mute</code></td><td>stumm 0/1</td></tr>\n<tr><td><code>track/source</code></td><td><code>ROOM_current_source</code></td><td>Quelle: 0 nichts, 1 Radio, 2 Playlist/Stream, 3 TV, 4 Line-In</td></tr>\n<tr><td><code>track/tvstate</code></td><td><code>ROOM_tvstate</code></td><td>Fernsehton 0/1</td></tr>\n<tr><td><code>group/role_code</code></td><td><code>ROOM_group_role</code></td><td>Gruppe: 1 einzeln, 2 Master, 3 Mitglied</td></tr>\n<tr><td><code>playmode/code</code></td><td><code>ROOM_playmode_code</code></td><td>0 normal, 1 alles wiederholen, 2 Titel wiederholen, 3 Zufall, 4 Zufall + alles, 5 Zufall + Titel, 99 unbekannt</td></tr>\n<tr><td><code>eq/bass, eq/treble, eq/loudness</code></td><td><code>ROOM_bass, ROOM_treble, ROOM_loudness</code></td><td>Klangeinstellungen</td></tr>\n<tr><td><code>position/track_no, …/track_count</code></td><td><code>ROOM_track_no, ROOM_track_count</code></td><td>Titelnummer und Anzahl der Titel</td></tr>\n<tr><td><code>position/position_sec, …/duration_sec</code></td><td><code>ROOM_position_sec, ROOM_duration_sec</code></td><td>Position und Dauer in Sekunden</td></tr>\n<tr><td><code>track/title, …/artist, …/album</code></td><td>–</td><td>Titel, Interpret und Album als Text</td></tr>\n<tr><td><code>track/titint</code></td><td>–</td><td>Titel und Interpret in einem Text</td></tr>\n<tr><td><code>track/radio</code></td><td>–</td><td>Name des Radiosenders</td></tr>\n<tr><td><code>track/cover</code></td><td>–</td><td>Adresse des Coverbilds</td></tr>\n<tr><td><code>nexttrack/title, …/artist</code></td><td>–</td><td>nächster Titel</td></tr>\n</tbody></table></div><p>Alle Werte mit den Befehlserkennungen zum Kopieren stehen in der <a href=\"/plugins/sonos4lox/LayoutUI/images/sonos4lox-virtual-inputs.html\" target=\"_blank\" rel=\"noopener\">vollständigen Liste der virtuellen Eingänge</a> (englisch).</p>",
+						"en": "<p>The MQTT topics start with <code>s4lox/sonos/ROOM/</code>, with UDP <code>ROOM</code> is part of the name. <code>s4lox/t2s/ROOM</code> is 1 while an announcement is playing.</p><div class=\"s4w-scroll\"><table class=\"s4w-table\"><thead><tr><th>MQTT</th><th>UDP</th><th>Meaning</th></tr></thead><tbody>\n<tr><td><code>state/state_code</code></td><td><code>ROOM_state_code</code></td><td>Playback: 1 playing, 2 paused, 3 stopped, 4 transition, 0 unknown</td></tr>\n<tr><td><code>volume/volume</code></td><td><code>ROOM_volume</code></td><td>Volume 0–100</td></tr>\n<tr><td><code>mute/mute</code></td><td><code>ROOM_mute</code></td><td>muted 0/1</td></tr>\n<tr><td><code>track/source</code></td><td><code>ROOM_current_source</code></td><td>Source: 0 nothing, 1 radio, 2 playlist/stream, 3 TV, 4 line-in</td></tr>\n<tr><td><code>track/tvstate</code></td><td><code>ROOM_tvstate</code></td><td>TV sound 0/1</td></tr>\n<tr><td><code>group/role_code</code></td><td><code>ROOM_group_role</code></td><td>Group: 1 single, 2 master, 3 member</td></tr>\n<tr><td><code>playmode/code</code></td><td><code>ROOM_playmode_code</code></td><td>0 normal, 1 repeat all, 2 repeat one, 3 shuffle, 4 shuffle + all, 5 shuffle + one, 99 unknown</td></tr>\n<tr><td><code>eq/bass, eq/treble, eq/loudness</code></td><td><code>ROOM_bass, ROOM_treble, ROOM_loudness</code></td><td>Sound settings</td></tr>\n<tr><td><code>position/track_no, …/track_count</code></td><td><code>ROOM_track_no, ROOM_track_count</code></td><td>Track number and number of tracks</td></tr>\n<tr><td><code>position/position_sec, …/duration_sec</code></td><td><code>ROOM_position_sec, ROOM_duration_sec</code></td><td>Position and duration in seconds</td></tr>\n<tr><td><code>track/title, …/artist, …/album</code></td><td>–</td><td>Title, artist and album as text</td></tr>\n<tr><td><code>track/titint</code></td><td>–</td><td>Title and artist in one text</td></tr>\n<tr><td><code>track/radio</code></td><td>–</td><td>Name of the radio station</td></tr>\n<tr><td><code>track/cover</code></td><td>–</td><td>Address of the cover image</td></tr>\n<tr><td><code>nexttrack/title, …/artist</code></td><td>–</td><td>next track</td></tr>\n</tbody></table></div><p>The <a href=\"/plugins/sonos4lox/LayoutUI/images/sonos4lox-virtual-inputs.html\" target=\"_blank\" rel=\"noopener\">complete list of the virtual inputs</a> contains all values with the command recognitions to copy.</p>"
+					}
+				}
+			]
+		},
+		{
+			"id": "rezepte",
+			"title": {
+				"de": "Beispiele aus der Praxis",
+				"en": "Practical examples"
+			},
+			"topics": [
+				{
+					"id": "r-bad",
+					"title": {
+						"de": "Ein Taster im Bad",
+						"en": "One push button in the bathroom"
+					},
+					"text": {
+						"de": "<p>Einfachklick: an oder nächster Sender</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=nextpush&amp;volume=20</pre>\n<p>Doppelklick: bei den anderen mithören</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=zapzone</pre>\n<p>Langer Klick: leise ausblenden</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=softstop</pre>",
+						"en": "<p>Single click: on or next station</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=nextpush&amp;volume=20</pre>\n<p>Double click: listen to the other rooms</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=zapzone</pre>\n<p>Long click: fade out</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=softstop</pre>"
+					}
+				},
+				{
+					"id": "r-wecken",
+					"title": {
+						"de": "Sanft wecken",
+						"en": "Waking up gently"
+					},
+					"text": {
+						"de": "<p>Ein Sender wird langsam lauter und geht nach einer Stunde wieder aus.</p>\n<pre>/plugins/sonos4lox/index.php?zone=schlafzimmer&amp;action=pluginradio&amp;radio=Jazz&amp;volume=25&amp;rampto=alarm&amp;timer=60</pre>\n<p>Danach das Wetter</p>\n<pre>/plugins/sonos4lox/index.php?zone=schlafzimmer&amp;action=say&amp;weather&amp;greet</pre>",
+						"en": "<p>A station slowly gets louder and stops after one hour.</p>\n<pre>/plugins/sonos4lox/index.php?zone=schlafzimmer&amp;action=pluginradio&amp;radio=Jazz&amp;volume=25&amp;rampto=alarm&amp;timer=60</pre>\n<p>The weather afterwards</p>\n<pre>/plugins/sonos4lox/index.php?zone=schlafzimmer&amp;action=say&amp;weather&amp;greet</pre>"
+					}
+				},
+				{
+					"id": "r-klingel",
+					"title": {
+						"de": "Es klingelt an der Tür",
+						"en": "Somebody rings the doorbell"
+					},
+					"text": {
+						"de": "<p>Mit Audio Clip, die Musik läuft weiter</p>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=doorbell&amp;file=chime&amp;member=all&amp;volume=40</pre>\n<p>Für ältere Player als Durchsage mit Gong</p>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=say&amp;text=Es%20hat%20geklingelt&amp;playgong&amp;member=all</pre>",
+						"en": "<p>As an audio clip, the music continues</p>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=doorbell&amp;file=chime&amp;member=all&amp;volume=40</pre>\n<p>For older players as an announcement with a gong</p>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=say&amp;text=The%20doorbell%20rang&amp;playgong&amp;member=all</pre>"
+					}
+				},
+				{
+					"id": "r-praesenz",
+					"title": {
+						"de": "Musik folgt dem Präsenzmelder",
+						"en": "Music follows the presence detector"
+					},
+					"text": {
+						"de": "<p>Präsenz beginnt</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=follow&amp;host=wohnzimmer&amp;volume=15</pre>\n<p>Präsenz endet</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=leave&amp;delay=60</pre>",
+						"en": "<p>Presence starts</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=follow&amp;host=wohnzimmer&amp;volume=15</pre>\n<p>Presence ends</p>\n<pre>/plugins/sonos4lox/index.php?zone=bad&amp;action=leave&amp;delay=60</pre>"
+					}
+				},
+				{
+					"id": "r-nacht",
+					"title": {
+						"de": "Nachtruhe",
+						"en": "Quiet hours"
+					},
+					"text": {
+						"de": "<p>Abends: Lautstärke begrenzen</p>\n<pre>/plugins/sonos4lox/index.php?zone=wohnzimmer&amp;action=setmaxvolume&amp;volume=25&amp;member=all</pre>\n<p>Morgens: Grenze aufheben</p>\n<pre>/plugins/sonos4lox/index.php?zone=wohnzimmer&amp;action=setmaxvolume&amp;reset</pre>",
+						"en": "<p>In the evening: limit the volume</p>\n<pre>/plugins/sonos4lox/index.php?zone=wohnzimmer&amp;action=setmaxvolume&amp;volume=25&amp;member=all</pre>\n<p>In the morning: remove the limit</p>\n<pre>/plugins/sonos4lox/index.php?zone=wohnzimmer&amp;action=setmaxvolume&amp;reset</pre>"
+					}
+				},
+				{
+					"id": "r-weg",
+					"title": {
+						"de": "Alle verlassen das Haus",
+						"en": "Everybody leaves the house"
+					},
+					"text": {
+						"de": "<p>Musik aus</p>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=softstopall</pre>\n<p>Durchsagen unterdrücken, bis <code>present</code> kommt</p>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=absent</pre>",
+						"en": "<p>Music off</p>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=softstopall</pre>\n<p>Suppress announcements until <code>present</code> is called</p>\n<pre>/plugins/sonos4lox/index.php?zone=kueche&amp;action=absent</pre>"
+					}
+				}
+			]
+		},
+		{
+			"id": "hilfe",
+			"title": {
+				"de": "Fehlersuche",
+				"en": "Troubleshooting"
+			},
+			"intro": {
+				"de": "Der erste Blick gilt immer den <a href=\"./index.cgi?do=logfiles\">Logfiles</a>: Dort steht im Klartext, warum ein Befehl nicht ausgeführt wurde.",
+				"en": "Always look at the <a href=\"./index.cgi?do=logfiles\">Logfiles</a> first: they say in plain words why a command was not executed."
+			},
+			"topics": [
+				{
+					"id": "h-nichts",
+					"title": {
+						"de": "Es passiert gar nichts",
+						"en": "Nothing happens at all"
+					},
+					"text": {
+						"de": "<ul>\n<li>Ist der Raum genau so geschrieben wie in den <a href=\"./index.cgi\">Einstellungen</a>?</li>\n<li>Zeigt die Playerliste den Player als online an? Ein oranger Punkt heißt: außerhalb der eingestellten Zeit.</li>\n<li>Wurde das Plugin mit <a href=\"#cmd-off\">off</a> ausgeschaltet? Dann <a href=\"#cmd-on\">on</a> aufrufen.</li>\n<li>Stimmen Adresse und Port im virtuellen Ausgang? Rufe die Adresse zum Vergleich im Browser auf.</li>\n<li>Hänge <code>&amp;debug</code> an den Aufruf und sieh dir das zusätzliche Protokoll an.</li>\n</ul>",
+						"en": "<ul>\n<li>Is the room spelled exactly as in the <a href=\"./index.cgi\">Settings</a>?</li>\n<li>Does the list of players show it as online? An orange dot means: outside the configured hours.</li>\n<li>Was the plugin switched off with <a href=\"#cmd-off\">off</a>? Then call <a href=\"#cmd-on\">on</a>.</li>\n<li>Are address and port of the virtual output correct? Open the address in the browser to compare.</li>\n<li>Add <code>&amp;debug</code> to the call and look at the additional log.</li>\n</ul>"
+					}
+				},
+				{
+					"id": "h-t2s",
+					"title": {
+						"de": "Die Durchsage kommt nicht",
+						"en": "The announcement is missing"
+					},
+					"text": {
+						"de": "<ul>\n<li>Sind Durchsagen in den Einstellungen eingeschaltet, oder gilt gerade <a href=\"#cmd-absent\">absent</a>?</li>\n<li>Wurde dieselbe Durchsage eben erst abgespielt? Innerhalb der Wartezeit wird sie übersprungen.</li>\n<li>Ist beim Anbieter ein gültiger Schlüssel gespeichert? Piper funktioniert ohne Schlüssel und ohne Internet.</li>\n<li>Klingt die Stimme nach einer Änderung noch wie vorher? Einmal <code>&amp;nocache</code> anhängen.</li>\n<li>Alte S1 Player können eine Durchsage nicht anführen. Nimm bei <code>zone</code> einen S2 Player und den alten bei <code>member</code>.</li>\n<li>Eigene MP3-Datei wird nicht gefunden? <a href=\"#cmd-mp3rights\">mp3rights</a> aufrufen.</li>\n</ul>",
+						"en": "<ul>\n<li>Are announcements switched on in the settings, or is <a href=\"#cmd-absent\">absent</a> active?</li>\n<li>Was the same announcement played just before? It is skipped within the waiting time.</li>\n<li>Is a valid key saved for the provider? Piper works without a key and without internet.</li>\n<li>Does the voice still sound as before after a change? Add <code>&amp;nocache</code> once.</li>\n<li>Old S1 players cannot lead an announcement. Use an S2 player for <code>zone</code> and the old one for <code>member</code>.</li>\n<li>Your own MP3 file is not found? Call <a href=\"#cmd-mp3rights\">mp3rights</a>.</li>\n</ul>"
+					}
+				},
+				{
+					"id": "h-namen",
+					"title": {
+						"de": "Befehle mit ähnlichen Namen",
+						"en": "Commands with similar names"
+					},
+					"text": {
+						"de": "<p>Diese Namen stammen aus den Optionen und sind selbst keine Befehle:</p>\n<ul>\n<li><code>trackfavorites</code> → <a href=\"#cmd-playtrackfavorites\">playtrackfavorites</a></li>\n<li><code>radiofavorites</code> → <a href=\"#cmd-playradiofavorites\">playradiofavorites</a></li>\n<li><code>playlistfavorites</code> → <a href=\"#cmd-playplfavorites\">playplfavorites</a></li>\n</ul>",
+						"en": "<p>These names come from the options and are not commands themselves:</p>\n<ul>\n<li><code>trackfavorites</code> → <a href=\"#cmd-playtrackfavorites\">playtrackfavorites</a></li>\n<li><code>radiofavorites</code> → <a href=\"#cmd-playradiofavorites\">playradiofavorites</a></li>\n<li><code>playlistfavorites</code> → <a href=\"#cmd-playplfavorites\">playplfavorites</a></li>\n</ul>"
+					}
+				},
+				{
+					"id": "h-hilfe",
+					"title": {
+						"de": "Weitere Hilfe",
+						"en": "More help"
+					},
+					"text": {
+						"de": "<p>Das <a href=\"https://wiki.loxberry.de/plugins/sonos4loxone/start\" target=\"_blank\" rel=\"noopener\">LoxBerry Wiki</a> beschreibt auch Installation und Einrichtung. Fehler kannst du auf <a href=\"https://github.com/Liver64/LoxBerry-Sonos/issues\" target=\"_blank\" rel=\"noopener\">GitHub</a> melden, am besten mit dem Protokoll und der Datei aus <a href=\"#cmd-debuginfo\">debuginfo</a>.</p>",
+						"en": "<p>The <a href=\"https://wiki.loxberry.de/plugins/sonos4loxone/start\" target=\"_blank\" rel=\"noopener\">LoxBerry Wiki</a> also describes installation and setup (in German). Report problems on <a href=\"https://github.com/Liver64/LoxBerry-Sonos/issues\" target=\"_blank\" rel=\"noopener\">GitHub</a>, preferably with the log and the file from <a href=\"#cmd-debuginfo\">debuginfo</a>.</p>"
+					}
+				}
+			]
+		}
+	]
+}

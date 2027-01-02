@@ -294,6 +294,38 @@ await check('Tooltips der Audio Profile sichtbar', async () => {
     }
 });
 
+// The wiki stands between Testing and the MQTT connection, which the sample config leaves out.
+await check('Wiki mit Inhaltsverzeichnis und Suche', async () => {
+    for (const [name, width] of [['desktop', 1500], ['handy', 390]]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('about:blank');
+        await page.goto(`${settings}?do=wiki#cmd-say`);
+        const item = (id) => page.locator(`#cmd-${id}`);
+        const inView = (id) => page.waitForFunction((command) => {
+            const { top } = document.getElementById(command).getBoundingClientRect();
+            return document.getElementById(command).open && top >= 0 && top < 100;
+        }, `cmd-${id}`);
+        await inView('say');
+        const broken = await page.evaluate(() => [...document.querySelectorAll('#s4w a[href^="#"]')]
+            .map((link) => link.hash).filter((hash) => !document.getElementById(hash.slice(1))));
+        assert.deepEqual(broken, [], 'links without a target');
+        if (width < 1180) await page.locator('#s4w-toc > summary').click();
+        await page.locator('[data-chapter="k-gruppen"] > summary').click();
+        await page.locator('#s4w-toc a[href="#cmd-addmember"]').click();
+        await inView('addmember');
+        await page.locator('#s4w-search').fill('spotify');
+        assert.ok(await item('spotify').isVisible());
+        assert.ok(await item('play').isHidden());
+        await page.locator('#s4w-search').fill('');
+        await page.locator('[data-open="1"]').click();
+        const wide = await page.evaluate(() => [...document.querySelectorAll('.s4w-card')]
+            .filter((card) => card.scrollWidth > card.clientWidth + 1).map((card) => card.id));
+        assert.deepEqual(wide, [], 'cards with text outside');
+        await page.locator('[data-open="0"]').click();
+        await shot(`wiki-${name}`);
+    }
+});
+
 await check('Seite Testing bedienbar', async () => {
     await page.setViewportSize({ width: 1500, height: 1000 });
     await page.goto(testing);

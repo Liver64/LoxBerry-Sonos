@@ -1,0 +1,88 @@
+<!-- Wiki: all URL commands of the plugin. Texts: templates/wiki.json, behaviour: LayoutUI/wiki/wiki.js -->
+<link rel="stylesheet" href="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/wiki/wiki.css?v=<TMPL_VAR WIKI_VERSION>">
+<div id="s4w" class="s4w" data-role="none" data-host="<TMPL_VAR NAME=WIKI_HOST ESCAPE=HTML>" data-t-copied="<TMPL_VAR NAME=WIKI.COPIED ESCAPE=HTML>">
+	<header class="s4w-head">
+		<h2 class="auto-style3"><TMPL_VAR WIKI.TITLE></h2>
+		<img class="ico_sonos" alt="Sonos" width="186" height="125" src="/plugins/<TMPL_VAR PLUGINDIR>/images/<TMPL_IF THEMEGLASS>sonos_logo_white.svg<TMPL_ELSE><TMPL_IF THEMEMAC>sonos_mac_classic.svg<TMPL_ELSE>sonos_logo_black.svg</TMPL_IF></TMPL_IF>">
+	</header>
+
+	<div class="s4w-columns">
+		<nav class="s4w-card s4w-nav" aria-label="<TMPL_VAR NAME=WIKI.CONTENTS ESCAPE=HTML>">
+			<input type="search" id="s4w-search" data-role="none" data-lb-real-glass="off" autocomplete="off" placeholder="<TMPL_VAR NAME=WIKI.SEARCH ESCAPE=HTML>" aria-label="<TMPL_VAR NAME=WIKI.SEARCH ESCAPE=HTML>">
+			<p id="s4w-none" role="status" hidden><TMPL_VAR WIKI.NOTHING></p>
+			<details class="s4w-toc" id="s4w-toc" open>
+				<summary><TMPL_VAR WIKI.CONTENTS></summary>
+				<TMPL_LOOP CHAPTERS>
+				<details class="s4w-toc-chapter" data-chapter="k-<TMPL_VAR ID>">
+					<summary><TMPL_VAR TITLE></summary>
+					<ul>
+						<li><a href="#k-<TMPL_VAR ID>"><TMPL_VAR WIKI.OVERVIEW></a></li>
+						<TMPL_LOOP COMMANDS><li><a href="#cmd-<TMPL_VAR ID>"><code><TMPL_VAR ID></code></a></li>
+						</TMPL_LOOP><TMPL_LOOP TOPICS><li><a href="#t-<TMPL_VAR ID>"><TMPL_VAR TITLE></a></li>
+						</TMPL_LOOP>
+					</ul>
+				</details>
+				</TMPL_LOOP>
+			</details>
+		</nav>
+
+		<div class="s4w-content">
+			<p class="s4w-tools">
+				<button type="button" data-role="none" data-open="1"><TMPL_VAR WIKI.OPEN_ALL></button>
+				<button type="button" data-role="none" data-open="0"><TMPL_VAR WIKI.CLOSE_ALL></button>
+			</p>
+			<TMPL_LOOP CHAPTERS>
+			<section class="s4w-card s4w-chapter" id="k-<TMPL_VAR ID>">
+				<h3><TMPL_VAR TITLE></h3>
+				<TMPL_IF INTRO><p class="s4w-intro"><TMPL_VAR INTRO></p></TMPL_IF>
+				<TMPL_IF PARAMS>
+				<div class="s4w-scroll"><table class="s4w-table">
+					<thead><tr><th><TMPL_VAR WIKI.PARAMETER></th><th><TMPL_VAR WIKI.VALUES></th><th><TMPL_VAR WIKI.MEANING></th></tr></thead>
+					<tbody>
+						<TMPL_LOOP PARAMS><tr id="p-<TMPL_VAR NAME>"><td><code><TMPL_VAR NAME></code></td><td><TMPL_VAR NAME=VALUES ESCAPE=HTML></td><td><TMPL_VAR TEXT></td></tr>
+						</TMPL_LOOP>
+					</tbody>
+				</table></div>
+				</TMPL_IF>
+				<TMPL_LOOP COMMANDS>
+				<details class="s4w-item" id="cmd-<TMPL_VAR ID>">
+					<summary><code><TMPL_VAR ID></code> <span><TMPL_VAR SHORT></span></summary>
+					<div class="s4w-body">
+						<TMPL_IF DETAIL><div><TMPL_VAR DETAIL></div></TMPL_IF>
+						<TMPL_IF OPTIONS>
+						<div class="s4w-scroll"><table class="s4w-table">
+							<thead><tr><th><TMPL_VAR WIKI.PARAMETER></th><th><TMPL_VAR WIKI.VALUES></th><th><TMPL_VAR WIKI.MEANING></th></tr></thead>
+							<tbody>
+								<TMPL_LOOP OPTIONS><tr><td><TMPL_IF NAME><code><TMPL_VAR NAME></code></TMPL_IF></td><td><TMPL_VAR NAME=VALUES ESCAPE=HTML></td><td><TMPL_VAR TEXT></td></tr>
+								</TMPL_LOOP>
+							</tbody>
+						</table></div>
+						</TMPL_IF>
+						<TMPL_IF MORE>
+						<p class="s4w-more"><TMPL_VAR WIKI.MORE>
+							<TMPL_LOOP MORE><a href="#p-<TMPL_VAR VALUE>"><code><TMPL_VAR VALUE></code></a>
+							</TMPL_LOOP>
+						</p>
+						</TMPL_IF>
+						<TMPL_LOOP EXAMPLES>
+						<div class="s4w-example">
+							<TMPL_IF TEXT><span><TMPL_VAR TEXT></span></TMPL_IF>
+							<pre>/plugins/<TMPL_VAR PLUGINDIR>/index.php?<TMPL_VAR NAME=URL ESCAPE=HTML></pre>
+						</div>
+						</TMPL_LOOP>
+					</div>
+				</details>
+				</TMPL_LOOP>
+				<TMPL_LOOP TOPICS>
+				<details class="s4w-item" id="t-<TMPL_VAR ID>">
+					<summary><span><TMPL_VAR TITLE></span></summary>
+					<div class="s4w-body"><TMPL_VAR TEXT></div>
+				</details>
+				</TMPL_LOOP>
+			</section>
+			</TMPL_LOOP>
+		</div>
+	</div>
+	<template id="s4w-copy"><button type="button" class="s4w-copy" data-role="none"><TMPL_VAR WIKI.COPY></button></template>
+</div>
+<script src="/plugins/<TMPL_VAR PLUGINDIR>/LayoutUI/wiki/wiki.js?v=<TMPL_VAR WIKI_VERSION>"></script>
