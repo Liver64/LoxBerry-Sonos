@@ -169,8 +169,8 @@
 				"en": "Playback"
 			},
 			"intro": {
-				"de": "Gehört der Player zu einer Gruppe, steuern diese Befehle immer die ganze Gruppe, egal welches Mitglied du bei <code>zone</code> angibst.",
-				"en": "If the player belongs to a group, these commands always control the whole group, no matter which member you name in <code>zone</code>."
+				"de": "Gehört der Player zu einer Gruppe, steuern diese Befehle die ganze Gruppe, egal welches Mitglied du bei <code>zone</code> angibst. Ausnahmen: Mit <a href=\"#cmd-playqueue\">playqueue</a>, <a href=\"#cmd-clearqueue\">clearqueue</a> und <a href=\"#cmd-linein\">linein</a> verlässt ein Mitglied die Gruppe.",
+				"en": "If the player belongs to a group, these commands control the whole group, no matter which member you name in <code>zone</code>. Exceptions: with <a href=\"#cmd-playqueue\">playqueue</a>, <a href=\"#cmd-clearqueue\">clearqueue</a> and <a href=\"#cmd-linein\">linein</a> a member leaves the group."
 			},
 			"commands": [
 				{
@@ -184,7 +184,6 @@
 						"en": "Continues with what was loaded last: track, playlist or radio station. Nothing happens if the queue is empty, the log shows a note."
 					},
 					"more": [
-						"volume",
 						"playmode",
 						"timer",
 						"wait"
@@ -287,8 +286,8 @@
 						"en": "Play the queue"
 					},
 					"detail": {
-						"de": "Wechselt von Radio, TV oder Line-In zurück zur Warteschlange. Ist der Player leise, steigt die Lautstärke mit der in den Optionen eingestellten Anstiegsart (Rampto).",
-						"en": "Switches from radio, TV or line-in back to the queue. If the player is quiet, the volume rises with the ramp type selected in the options (Rampto)."
+						"de": "Wechselt von Radio, TV oder Line-In zurück zur Warteschlange. Ist der Player höchstens so laut wie „Rampto Volume“ aus den <a href=\"./index.cgi?do=details\">Optionen</a>, steigt die Lautstärke mit der dort eingestellten Anstiegsart bis zum Wert aus <code>volume</code> oder zur Standard-Lautstärke. Ist er lauter, bleibt die Lautstärke unverändert, auch mit <code>volume</code>.",
+						"en": "Switches from radio, TV or line-in back to the queue. If the volume of the player does not exceed “Rampto Volume” from the <a href=\"./index.cgi?do=details\">options</a>, it rises with the ramp type selected there up to <code>volume</code> or the default volume. If the player is louder, its volume stays unchanged, even with <code>volume</code>."
 					},
 					"more": [
 						"volume"
@@ -392,12 +391,9 @@
 						"en": "Switch to the line-in input"
 					},
 					"detail": {
-						"de": "Nur für Player mit Line-In Anschluss.",
-						"en": "Only for players with a line-in connector."
+						"de": "Nur für Player mit Line-In Anschluss. Die Lautstärke bleibt unverändert.",
+						"en": "Only for players with a line-in connector. The volume stays unchanged."
 					},
-					"more": [
-						"volume"
-					],
 					"examples": [
 						{
 							"url": "zone=kueche&action=linein"
@@ -447,8 +443,8 @@
 						"en": "Fade out and stop the player"
 					},
 					"detail": {
-						"de": "Regelt die Lautstärke langsam herunter, stoppt und stellt danach die vorherige Lautstärke wieder ein. Ein Player mit Fernsehton wird übersprungen.",
-						"en": "Lowers the volume slowly, stops and then restores the previous volume. A player with TV sound is skipped."
+						"de": "Regelt die Lautstärke langsam herunter, stoppt und stellt danach die vorherige Lautstärke wieder ein. In einer Gruppe wird nur der Raum aus <code>zone</code> ausgeblendet, danach hält die ganze Gruppe an. Ein Player mit Fernsehton wird übersprungen.",
+						"en": "Lowers the volume slowly, stops and then restores the previous volume. In a group only the room in <code>zone</code> is faded out, then the whole group stops. A player with TV sound is skipped."
 					},
 					"examples": [
 						{
@@ -2193,10 +2189,7 @@
 						},
 						{
 							"name": "nocache",
-							"values": {
-								"de": "Schalter, ohne Wert",
-								"en": "switch, no value"
-							},
+							"values": "1",
 							"de": "erzeugt die Sprachdatei neu, statt eine vorhandene zu verwenden",
 							"en": "creates the speech file again instead of using an existing one"
 						},
@@ -2252,8 +2245,8 @@
 						"en": "Play a doorbell"
 					},
 					"detail": {
-						"de": "Spielt den Ton als Audio Clip mit hoher Priorität, die Musik läuft leiser weiter. Nur für Player mit Clip-Unterstützung.",
-						"en": "Plays the sound as an audio clip with high priority while the music continues quietly. Only for players with clip support."
+						"de": "Spielt den Ton als Audio Clip mit hoher Priorität, die Musik läuft leiser weiter. Nur für Player mit Clip-Unterstützung. Die Lautstärke aus <code>profile</code> gilt nur, wenn das Profil eine Gruppe festlegt, sonst die Standard-Lautstärke für Durchsagen.",
+						"en": "Plays the sound as an audio clip with high priority while the music continues quietly. Only for players with clip support. The volume from <code>profile</code> only applies if the profile defines a group, otherwise the default volume for announcements is used."
 					},
 					"options": [
 						{
@@ -2600,17 +2593,6 @@
 						"de": "Klingelnden Wecker beenden",
 						"en": "Stop a ringing alarm"
 					},
-					"options": [
-						{
-							"name": "member",
-							"values": {
-								"de": "raum1,raum2 | all",
-								"en": "room1,room2 | all"
-							},
-							"de": "weitere Räume",
-							"en": "further rooms"
-						}
-					],
 					"examples": [
 						{
 							"url": "zone=schlafzimmer&action=alarmstop"
@@ -3008,8 +2990,8 @@
 						"en": "The announcement is missing"
 					},
 					"text": {
-						"de": "<ul>\n<li>Sind Durchsagen in den Einstellungen eingeschaltet, oder gilt gerade <a href=\"#cmd-absent\">absent</a>?</li>\n<li>Wurde dieselbe Durchsage eben erst abgespielt? Innerhalb der Wartezeit wird sie übersprungen.</li>\n<li>Ist beim Anbieter ein gültiger Schlüssel gespeichert? Piper funktioniert ohne Schlüssel und ohne Internet.</li>\n<li>Klingt die Stimme nach einer Änderung noch wie vorher? Einmal <code>&amp;nocache</code> anhängen.</li>\n<li>Alte S1 Player können eine Durchsage nicht anführen. Nimm bei <code>zone</code> einen S2 Player und den alten bei <code>member</code>.</li>\n<li>Eigene MP3-Datei wird nicht gefunden? <a href=\"#cmd-mp3rights\">mp3rights</a> aufrufen.</li>\n</ul>",
-						"en": "<ul>\n<li>Are announcements switched on in the settings, or is <a href=\"#cmd-absent\">absent</a> active?</li>\n<li>Was the same announcement played just before? It is skipped within the waiting time.</li>\n<li>Is a valid key saved for the provider? Piper works without a key and without internet.</li>\n<li>Does the voice still sound as before after a change? Add <code>&amp;nocache</code> once.</li>\n<li>Old S1 players cannot lead an announcement. Use an S2 player for <code>zone</code> and the old one for <code>member</code>.</li>\n<li>Your own MP3 file is not found? Call <a href=\"#cmd-mp3rights\">mp3rights</a>.</li>\n</ul>"
+						"de": "<ul>\n<li>Sind Durchsagen in den Einstellungen eingeschaltet, oder gilt gerade <a href=\"#cmd-absent\">absent</a>?</li>\n<li>Wurde dieselbe Durchsage eben erst abgespielt? Innerhalb der Wartezeit wird sie übersprungen.</li>\n<li>Ist beim Anbieter ein gültiger Schlüssel gespeichert? Piper funktioniert ohne Schlüssel und ohne Internet.</li>\n<li>Klingt die Stimme nach einer Änderung noch wie vorher? Einmal <code>&amp;nocache=1</code> anhängen.</li>\n<li>Alte S1 Player können eine Durchsage nicht anführen. Nimm bei <code>zone</code> einen S2 Player und den alten bei <code>member</code>.</li>\n<li>Eigene MP3-Datei wird nicht gefunden? <a href=\"#cmd-mp3rights\">mp3rights</a> aufrufen.</li>\n</ul>",
+						"en": "<ul>\n<li>Are announcements switched on in the settings, or is <a href=\"#cmd-absent\">absent</a> active?</li>\n<li>Was the same announcement played just before? It is skipped within the waiting time.</li>\n<li>Is a valid key saved for the provider? Piper works without a key and without internet.</li>\n<li>Does the voice still sound as before after a change? Add <code>&amp;nocache=1</code> once.</li>\n<li>Old S1 players cannot lead an announcement. Use an S2 player for <code>zone</code> and the old one for <code>member</code>.</li>\n<li>Your own MP3 file is not found? Call <a href=\"#cmd-mp3rights\">mp3rights</a>.</li>\n</ul>"
 					}
 				},
 				{

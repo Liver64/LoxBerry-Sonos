@@ -466,6 +466,8 @@ LIMIT = SHM / 's4lox_max_volume.json'
 case('setmaxvolume', 'Grenze setzen und aufheben', 'volume=40', written={LIMIT: r'"volume":40,"zones":\["127.0.0.2"\]'},
      then=[step('reset', written={LIMIT: None})])
 case('setmaxvolume', 'mit member', 'volume=40&member=bad', written={LIMIT: r'"127.0.0.2","127.0.0.3"'})
+case('setmaxvolume', 'member=all', 'volume=40&member=all',
+     written={LIMIT: r'"zones":\["127.0.0.2","127.0.0.1","127.0.0.3"\]'})
 case('setmaxvolume', 'ausgeschaltet', 'volume=40', config={'VARIOUS': {'volmax': 'false'}}, written={LIMIT: None},
      warn='turned off')
 for query in ('', 'volume=abc'):

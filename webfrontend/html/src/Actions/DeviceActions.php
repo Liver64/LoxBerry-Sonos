@@ -136,7 +136,8 @@ class S4L_DeviceActions
         }
 
         if ($this->request->has('member')) {
-            $members = explode(',', (string)$this->request->get('member'));
+            $member = (string)$this->request->get('member');
+            $members = $member === 'all' ? array_keys($this->sonoszone) : explode(',', $member);
             foreach ($members as $member) {
                 $member = trim($member);
                 if ($member === '') {
