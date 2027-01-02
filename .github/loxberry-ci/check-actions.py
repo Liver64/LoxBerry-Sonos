@@ -398,6 +398,7 @@ case('zapzone', 'unbekannte Einstellung', config={'VARIOUS': {'selfunction': 'ta
 # --- follow -----------------------------------------------------------------
 FOLLOWS = [f'kueche SetAVTransportURI {JOIN["bad"]}', 'kueche SetMute 0']
 BATH_PLAYS = {'bad': PLAYING}
+FOLLOW_FILE = SHM / 's4lox_follow_kueche.json'
 case('follow', 'folgt und bleibt dabei', 'host=bad', state=BATH_PLAYS, calls=FOLLOWS, then=[step(calls=[])])
 case('follow', 'mit volume', 'host=bad&volume=30', state=BATH_PLAYS, calls=FOLLOWS + ['kueche SetVolume 30'])
 case('follow', 'Vorbild aus den Einstellungen', state=BATH_PLAYS, calls=FOLLOWS,
@@ -420,8 +421,15 @@ case('leave', 'verlässt die Gruppe', 'delay=1', state=BATH_PLAYS, min_seconds=1
      files={SHM / 's4lox_follow_kueche.json': '1'}, then=[step(calls=[])])
 case('leave', 'Wartezeit aus den Einstellungen', state=BATH_PLAYS, min_seconds=1, calls=[ALONE],
      files={SHM / 's4lox_follow_kueche.json': '1'}, config={'VARIOUS': {'follow_wait': '1'}})
-case('leave', 'ohne Wartezeit', files={SHM / 's4lox_follow_kueche.json': '1'}, rejected=True)
+for query, wait in (('', 'false'), ('', '0'), ('delay=0', 'false')):
+    case('leave', f'ohne Wartezeit: {query or wait}', query, state=BATH_PLAYS, calls=[ALONE],
+         files={FOLLOW_FILE: '1'}, config={'VARIOUS': {'follow_wait': wait}}, then=[step(calls=[])])
 case('leave', 'Player folgt nicht', 'delay=1')
+case('follow', 'Player ist schon in der Gruppe', 'host=bad', state={**BATH_PLAYS, 'kueche': {'uri': JOIN['bad']}},
+     calls=[], then=[step(calls=[ALONE], action='leave'), step(calls=[], action='leave')])
+case('follow', 'Player ist in einer anderen Gruppe', 'host=bad',
+     state={**BATH_PLAYS, 'wohnzimmer': PLAYING, 'kueche': {'uri': JOIN['wohnzimmer']}},
+     calls=[], then=[step(calls=[], action='leave')])
 
 # --- music services ---------------------------------------------------------
 START = ['kueche SetVolume 15', 'kueche SetMute 0', 'kueche Play']
@@ -1076,6 +1084,26 @@ def with_prefixes(values):
     return [(f'{prefix}/{name}', value) for name, value in values for prefix in ('Sonos4lox', 's4lox')]
 
 
+def check_follow_during_leave(base_config):
+    """A new follow stops a leave that is still waiting."""
+    house.reset({**BATH_PLAYS, 'kueche': {'uri': JOIN['bad']}})
+    clear_markers()
+    CONFIG.write_text(json.dumps(base_config, indent=2), encoding='utf-8')
+    FOLLOW_FILE.write_text('1')
+    give_to_loxberry(FOLLOW_FILE)
+
+    def call(query):
+        with urllib.request.urlopen(f'{URL}?zone=kueche&action={query}', timeout=60) as response:
+            response.read()
+
+    waiting = threading.Thread(target=call, args=('leave&delay=4',))
+    waiting.start()
+    time.sleep(2)
+    call('follow&host=bad')
+    waiting.join()
+    return compare('follow während der Wartezeit von leave', (house.calls, FOLLOW_FILE.exists()), ([], True))
+
+
 def check_alarm_push(base_config):
     """The daily cron job sends the alarms."""
     house.reset({})
@@ -1167,6 +1195,7 @@ def main():
             for test in failed:
                 result(f'{title}: {test["action"]}, {test["title"]}', False)
             passed.append(result(f'Befehle {title}: {len(tests) - len(failed)} von {len(tests)} Fällen', not failed))
+        passed.append(check_follow_during_leave(base_config))
         passed.append(check_alarm_push(base_config))
         passed.append(check_firmware_update(base_config))
     finally:

@@ -624,4 +624,11 @@
 			[BUGFIX] Die Zeiten und der Status der Sonos Wecker werden wieder täglich an den Miniserver gesendet, per MQTT oder per UDP, wenn ein UDP Port eingetragen ist.
 			[IMPROVEMENT] Der Hilfe-Knopf öffnet direkt die Seite im LoxBerry Wiki statt über die alte Adresse loxwiki.eu.
 			[BUGFIX] Das automatische Update der Sonos Firmware startet wieder. Mit Power On wird vorher das Signal zum Einschalten an den Miniserver gesendet, per MQTT oder per UDP, wenn ein UDP Port eingetragen ist, und nach dem Update wieder zurückgesetzt.
+			[BUGFIX] TV Monitor: Nach dem Ausschalten des Fernsehers werden Lautstärke, Klang, Sprach- und Nachtmodus immer zurückgesetzt, auch wenn vorher keine Musik lief. Musik, die schon länger gestoppt war, startet nicht mehr von selbst. Mehrere Soundbars werden getrennt behandelt (PR #121).
+			[BUGFIX] Per UDP kommen t2s_ROOM und update wieder mit beiden Präfixen Sonos4lox und s4lox am Miniserver an (PR #122).
+			[BUGFIX] Beim automatischen Update der Sonos Firmware werden S1 und S2 Player getrennt geprüft und nur auf neuere Versionen aktualisiert. Lehnt ein Player das Update ab, bekommen es die übrigen trotzdem (PR #123).
+			[BUGFIX] crossfade und playmode wirken bei einem Gruppenmitglied auf die ganze Gruppe, statt abzubrechen oder den Player aus der Gruppe zu lösen (PR #124).
+			[BUGFIX] Der Watchdog erkennt einen hängenden Event Listener und startet einen funktionierenden in ruhigen Zeiten nicht mehr neu. Das tägliche Aufräumen bricht bei fehlenden Dateien nicht mehr ab (PR #125).
+			[BUGFIX] Bei Liquid Glass überdecken sich die Felder "aktiv von" und "bis" in der Playerliste nicht mehr (PR #126).
+			[BUGFIX] leave löst den Player auch ohne Nachlauf bzw. delay sofort aus der Gruppe; bisher blieb er dauerhaft in der Gruppe. Ist der Player beim Aufruf von follow schon in der Gruppe, kann leave ihn danach ebenfalls lösen. Ein neues follow während des Nachlaufs hält ihn in der Gruppe.
  

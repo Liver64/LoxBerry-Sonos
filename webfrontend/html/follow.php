@@ -141,6 +141,14 @@ function s4lox_follow_remove_status_file($clientRoom)
 }
 
 /**
+ * Check whether the client is a member of the group of the host.
+ */
+function s4lox_follow_is_member_of($clientRoom, $hostRoom)
+{
+    return getZoneStatus($clientRoom) === 'member' && getCoordinator($clientRoom) === $hostRoom;
+}
+
+/**
  * Execute the configured backup action or abort with a clear log message.
  */
 function s4lox_follow_backup_or_abort($message)
@@ -187,6 +195,15 @@ function follow()
     }
 
     $statehost = checkHostState($hostroom);
+
+    // Already in the group of the host: remember it, otherwise leave() would not release the client.
+    if (!file_exists(s4lox_follow_status_file($client)) && s4lox_follow_is_member_of($client, $hostroom)) {
+        if (s4lox_follow_write_status_file($client)) {
+            LOGINF("follow.php: Client '" . s4lox_follow_log_value($client) . "' already belongs to the group of '" . s4lox_follow_log_value($hostroom) . "' and is now in follow mode.");
+        }
+        return;
+    }
+
     checkClientState();
 
     if (!file_exists(s4lox_follow_status_file($client))) {
@@ -423,7 +440,7 @@ function leave()
     $statusFile = s4lox_follow_status_file($client);
 
     if (!file_exists($statusFile)) {
-        LOGDEB("follow.php: Client '" . s4lox_follow_log_value($client) . "' is not in follow mode. Nothing to leave.");
+        LOGDEB("follow.php: Client '" . s4lox_follow_log_value($client) . "' is not in follow mode. Nothing to leave. Use 'action=becomegroupcoordinator' to leave any other group.");
         return;
     }
 
@@ -443,12 +460,19 @@ function leave()
         $waitleave = s4lox_follow_normalize_delay($config['VARIOUS']['follow_wait']);
         LOGINF("follow.php: " . $waitleave . " seconds delay for client '" . s4lox_follow_log_value($client) . "' was loaded from config.");
     } else {
-        LOGWARN("follow.php: No delay for the leave action was configured or supplied. Please maintain Options or add '&action=leave&delay=SECONDS'.");
-        exit;
+        $waitleave = 0;
+        LOGDEB("follow.php: No delay was configured or supplied, client '" . s4lox_follow_log_value($client) . "' leaves at once.");
     }
 
     if ($waitleave > 0) {
         sleep($waitleave);
+
+        // follow() was called again in the meantime
+        clearstatcache(true, $statusFile);
+        if (file_exists($statusFile)) {
+            LOGINF("follow.php: Client '" . s4lox_follow_log_value($client) . "' is in follow mode again and stays in the group.");
+            return;
+        }
     }
 
     $sonos = new SonosAccess($sonoszone[$client][0]);
