@@ -631,15 +631,17 @@ $navbar{2}{Name} = "$SL{'BASIS.MENU_OPTIONS'}";
 $navbar{2}{URL}  = './index.cgi?do=details';
 $navbar{3}{Name} = "$SL{'BASIS.MENU_VOLUME'}";
 $navbar{3}{URL}  = './index.cgi?do=volume';
+$navbar{5}{Name} = "$SL{'BASIS.MENU_WIKI'}";
+$navbar{5}{URL}  = './index.cgi?do=wiki';
 $navbar{99}{Name} = "$SL{'BASIS.MENU_LOGFILES'}";
 $navbar{99}{URL}  = './index.cgi?do=logfiles';
 if ($mqttcred and $cfg->{LOXONE}->{LoxDaten} eq "true")  {
-    $navbar{5}{Name} = "$SL{'BASIS.MENU_MQTT'}";
+    $navbar{6}{Name} = "$SL{'BASIS.MENU_MQTT'}";
     my $cfgfile = $lbhomedir . '/config/system/mqttgateway.json';
     my $json = LoxBerry::JSON->new();
     $cfgm = $json->open(filename => $cfgfile);
-    $navbar{5}{URL} = '/admin/system/mqtt.cgi';
-    $navbar{5}{target} = '_blank';
+    $navbar{6}{URL} = '/admin/system/mqtt.cgi';
+    $navbar{6}{target} = '_blank';
 }
 if ($log->loglevel() eq "7") {
     $navbar{4}{Name} = $SL{'BASIS.MENU_TESTING'} || 'Testing';
@@ -712,6 +714,13 @@ elsif ($R::do eq "rooms") {
     $template->param("ROOMS", "1");
     my $rooms_js_mtime = (stat($lbphtmldir . "/LayoutUI/rooms/rooms.js"))[9] || 0;
     $template->param("ROOMS_VERSION", $sversion . "." . $rooms_js_mtime);
+    printtemplate();
+}
+elsif ($R::do eq "wiki") {
+    LOGTITLE "Show wiki";
+    $navbar{5}{active} = 1;
+    $template->param("WIKI", "1");
+    wiki();
     printtemplate();
 }
 elsif ($R::do eq "details") {
@@ -3058,6 +3067,38 @@ sub error
     $template->param('ERR_MESSAGE', $error_message);
     LOGERR($error_message);
     form();
+}
+##########################################################################
+# Wiki: templates/wiki.json holds all texts in German and English
+##########################################################################
+sub wiki
+{
+    my $theme_lc = s4l_effective_theme_lc();
+    $template->param("THEMEGLASS", 1) if $theme_lc =~ /glass/;
+    $template->param("THEMEMAC", 1) if $theme_lc eq "classic-mac";
+    $template->param("WIKI_HOST", $host . ($lbport && $lbport ne "80" ? ":$lbport" : ""));
+    my @changed = map { (stat($lbphtmldir . "/LayoutUI/wiki/" . $_))[9] || 0 } qw(wiki.css wiki.js);
+    $template->param("WIKI_VERSION", join(".", $sversion, @changed));
+    # The template works with bytes, so the JSON is not decoded as UTF-8 either.
+    my $wiki = eval { JSON->new->decode(LoxBerry::System::read_file($lbptemplatedir . "/wiki.json")) };
+    if (!$wiki) {
+        LOGERR "The texts of the wiki could not be loaded: $@";
+        return;
+    }
+    $template->param("CHAPTERS", wiki_texts($wiki->{chapters}, $lblang eq "de" ? "de" : "en"));
+}
+# Reduce { de => ..., en => ... } to one language. Further keys beside both languages stay,
+# the chosen one is then called text. Lists of words become rows with the key value.
+sub wiki_texts
+{
+    my ($data, $lang) = @_;
+    return [ map { ref $_ ? wiki_texts($_, $lang) : { value => $_ } } @$data ] if ref $data eq "ARRAY";
+    return $data if ref $data ne "HASH";
+    my %result = map { $_ => wiki_texts($data->{$_}, $lang) } grep { !/^(de|en)$/ } keys %$data;
+    return \%result if !exists $data->{$lang};
+    return $data->{$lang} if !%result;
+    $result{text} = $data->{$lang};
+    return \%result;
 }
 ##########################################################################
 # Init template

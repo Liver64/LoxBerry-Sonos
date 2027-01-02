@@ -466,6 +466,8 @@ LIMIT = SHM / 's4lox_max_volume.json'
 case('setmaxvolume', 'Grenze setzen und aufheben', 'volume=40', written={LIMIT: r'"volume":40,"zones":\["127.0.0.2"\]'},
      then=[step('reset', written={LIMIT: None})])
 case('setmaxvolume', 'mit member', 'volume=40&member=bad', written={LIMIT: r'"127.0.0.2","127.0.0.3"'})
+case('setmaxvolume', 'member=all', 'volume=40&member=all',
+     written={LIMIT: r'"zones":\["127.0.0.2","127.0.0.1","127.0.0.3"\]'})
 case('setmaxvolume', 'ausgeschaltet', 'volume=40', config={'VARIOUS': {'volmax': 'false'}}, written={LIMIT: None},
      warn='turned off')
 for query in ('', 'volume=abc'):
@@ -808,6 +810,14 @@ def unknown_parameters():
     return found
 
 
+def wiki_differences():
+    """Commands which are missing in the wiki of the plugin or no longer exist."""
+    wiki = json.loads(Path(os.environ['LBPTEMPL'], 'sonos4lox', 'wiki.json').read_text(encoding='utf-8'))
+    described = [command['id'] for chapter in wiki['chapters'] for command in chapter.get('commands', [])]
+    commands = Counter(name for section in SECTIONS for name in router_list(section))
+    return commands - Counter(described), Counter(described) - commands
+
+
 def merge(target, changes):
     for key, value in changes.items():
         if isinstance(value, dict):
@@ -1132,6 +1142,10 @@ def main():
     for name, file in unknown.items():
         print(f'Parameter {name} aus {file} fehlt in knownUrlParameters')
     passed.append(result('Befehle: alle verwendeten Parameter sind bekannt', not unknown))
+    undocumented, obsolete = wiki_differences()
+    if undocumented or obsolete:
+        print('Fehlt im Wiki:', ', '.join(undocumented), '- zu viel im Wiki:', ', '.join(obsolete))
+    passed.append(result('Befehle: das Wiki beschreibt genau die vorhandenen Befehle', not undocumented and not obsolete))
 
     status_dir = DATA / 'PlayerStatus'
     links = [CONFIG.parent / 'interfacedownload', HTML / 'interfacedownload']

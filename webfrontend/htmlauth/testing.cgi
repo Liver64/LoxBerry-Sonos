@@ -365,14 +365,16 @@ $navbar{2}{Name} = $SL{'BASIS.MENU_OPTIONS'} || 'Options';
 $navbar{2}{URL}  = './index.cgi?do=details';
 $navbar{3}{Name} = $SL{'BASIS.MENU_VOLUME'} || 'Volume';
 $navbar{3}{URL}  = './index.cgi?do=volume';
+$navbar{5}{Name} = $SL{'BASIS.MENU_WIKI'} || 'Wiki';
+$navbar{5}{URL}  = './index.cgi?do=wiki';
 $navbar{99}{Name} = $SL{'BASIS.MENU_LOGFILES'} || 'Logfiles';
 $navbar{99}{URL}  = './index.cgi?do=logfiles';
 
 my $mqttcred = LoxBerry::IO::mqtt_connectiondetails();
 if ($mqttcred && ref($cfg) eq 'HASH' && ref($cfg->{LOXONE}) eq 'HASH' && ($cfg->{LOXONE}->{LoxDaten} // '') eq 'true') {
-    $navbar{5}{Name} = $SL{'BASIS.MENU_MQTT'} || 'MQTT';
-    $navbar{5}{URL} = '/admin/system/mqtt.cgi';
-    $navbar{5}{target} = '_blank';
+    $navbar{6}{Name} = $SL{'BASIS.MENU_MQTT'} || 'MQTT';
+    $navbar{6}{URL} = '/admin/system/mqtt.cgi';
+    $navbar{6}{target} = '_blank';
 }
 
 $navbar{4}{Name}   = $SL{'BASIS.MENU_TESTING'} || 'Testing';

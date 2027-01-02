@@ -624,4 +624,6 @@
 			[BUGFIX] Die Zeiten und der Status der Sonos Wecker werden wieder täglich an den Miniserver gesendet, per MQTT oder per UDP, wenn ein UDP Port eingetragen ist.
 			[IMPROVEMENT] Der Hilfe-Knopf öffnet direkt die Seite im LoxBerry Wiki statt über die alte Adresse loxwiki.eu.
 			[BUGFIX] Das automatische Update der Sonos Firmware startet wieder. Mit Power On wird vorher das Signal zum Einschalten an den Miniserver gesendet, per MQTT oder per UDP, wenn ein UDP Port eingetragen ist, und nach dem Update wieder zurückgesetzt.
+			[FEATURE] Neue Seite "Wiki" zwischen Testing und MQTT Connection: alle URL Befehle mit Parametern und Beispielen zum Kopieren, mit aufklappbarem Inhaltsverzeichnis und Suche, auf Deutsch und Englisch.
+			[BUGFIX] setmaxvolume mit member=all begrenzt jetzt alle erreichbaren Player statt nur den Raum aus zone.
  

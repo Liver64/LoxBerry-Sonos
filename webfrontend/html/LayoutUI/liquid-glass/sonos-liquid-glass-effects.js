@@ -203,8 +203,9 @@
       return true;
     }
 
-    /* The Rooms page has its own round buttons and redraws them all the time. */
-    if (el.closest('.s4r')) {
+    /* The Rooms page has its own round buttons and redraws them all the time.
+       The wiki has a copy button at every example, far too many for the effect. */
+    if (el.closest('.s4r, .s4w')) {
       return true;
     }
 
