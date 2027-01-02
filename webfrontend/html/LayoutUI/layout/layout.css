@@ -2731,8 +2731,13 @@ body.theme-glass #tblzonen td:nth-child(5) img { background: rgba(255, 255, 255,
 	#tblzonen :is(td.player-online-status, td:nth-child(n+8))::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: .75rem; line-height: 1.2; white-space: nowrap; color: var(--lb-text-secondary, #566070); }
 	#tblzonen input.player-zone-input, #tblzonen input[id^="model"], #tblzonen input[id^="ip"] { min-width: 0 !important; height: 24px !important; min-height: 0 !important; line-height: 24px !important; }
 	#tblzonen input.player-volume-input, #tblzonen input.player-time-input { width: 100% !important; min-width: 0 !important; }
+	#tblzonen .lb-lg-native-time { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
 	#tblzonen :is(.lb-table-footer-row, .player-empty-row) { display: block; border: 0; }
 	#tblzonen :is(.lb-table-footer-row, .player-empty-row) td { display: block; }
+}
+@media (min-width: 1240px) and (max-width: 1440px) {
+	/* the glass time fields are wider */
+	:is(body.theme-liquid-glass, body.theme-user-liquid-glass) #tblzonen tr { grid-template-columns: 56px minmax(0, 1fr) 46px repeat(3, 60px) repeat(2, 128px) 28px 24px; }
 }
 @media (max-width: 1180px) {
 	#tblzonen tr:not(.lb-table-footer-row, .player-empty-row) { grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: 8px; padding: 14px 0; }

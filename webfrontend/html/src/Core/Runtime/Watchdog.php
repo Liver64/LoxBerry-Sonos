@@ -18,7 +18,8 @@ require_once dirname(__DIR__, 2) . "/Support/Logger.php";
 const S4L_WATCHDOG_CONTEXT = 'src/Core/Runtime/Watchdog.php';
 const MAX_LOG_BYTES        = 81920; // 80 KB
 const RESTART_WINDOW_SEC   = 60;    // rate limit per unit
-const NOTIFY_MAX_AGE_SEC   = 600;   // health stale threshold
+const HEALTH_MAX_AGE_SEC   = 600;   // the listener writes health.json every 60 seconds
+const NOTIFY_MAX_AGE_SEC   = 1200;  // after 600 seconds without events the listener subscribes again on its own
 
 $ramdir   = "/run/shm/sonos4lox";
 $stateDir = "REPLACELBHOMEDIR/data/plugins/sonos4lox/watchdog";
@@ -280,19 +281,17 @@ function read_health(string $file): ?array
     return $json;
 }
 
-function health_age_seconds(array $health): ?int
+/**
+ * Age of a timestamp in health.json, measured now. A stored age would stay
+ * the same forever when the listener hangs and no longer writes the file.
+ */
+function health_age_seconds(array $health, string $field): ?int
 {
-    if (isset($health['last_notify_age_sec']) && is_numeric($health['last_notify_age_sec'])) {
-        return (int)$health['last_notify_age_sec'];
-    }
-    if (isset($health['last_notify_ts']) && is_numeric($health['last_notify_ts'])) {
-        return time() - (int)$health['last_notify_ts'];
-    }
-    if (isset($health['timestamp']) && is_numeric($health['timestamp'])) {
-        return time() - (int)$health['timestamp'];
+    if (!isset($health[$field]) || !is_numeric($health[$field])) {
+        return null;
     }
 
-    return null;
+    return time() - (int)$health[$field];
 }
 
 /* === Prepare dirs & log === */
@@ -421,7 +420,8 @@ if ($state === 'active') {
     if ($health === null) {
         restart_listener_with_reason($stateDir, $listener, "health.json is missing or invalid", $rc_total);
     } else {
-        $age = health_age_seconds($health);
+        $age = health_age_seconds($health, 'timestamp');
+        $notifyAge = health_age_seconds($health, 'last_notify_ts') ?? 0;
         $pid = $health['pid'] ?? '?';
         $on  = $health['online_players'] ?? '?';
         $off = $health['offline_players'] ?? '?';
@@ -433,10 +433,12 @@ if ($state === 'active') {
             restart_listener_with_reason($stateDir, $listener, "Health has no usable timestamp fields", $rc_total);
         } elseif ($age < 0) {
             wd_log('INFO', "[$listener] Health age is in the future (clock drift, age={$age}s). Keeping listener active.");
-        } elseif ($age > NOTIFY_MAX_AGE_SEC) {
-            restart_listener_with_reason($stateDir, $listener, "Health is stale (age={$age}s > " . NOTIFY_MAX_AGE_SEC . "s)", $rc_total);
+        } elseif ($age > HEALTH_MAX_AGE_SEC) {
+            restart_listener_with_reason($stateDir, $listener, "Health is stale (age={$age}s > " . HEALTH_MAX_AGE_SEC . "s)", $rc_total);
+        } elseif ($notifyAge > NOTIFY_MAX_AGE_SEC) {
+            restart_listener_with_reason($stateDir, $listener, "No event from any player (for {$notifyAge}s > " . NOTIFY_MAX_AGE_SEC . "s)", $rc_total);
         } else {
-            wd_log('OK', "[$listener] Health OK (age={$age}s <= " . NOTIFY_MAX_AGE_SEC . "s).");
+            wd_log('OK', "[$listener] Health OK (age={$age}s, last event {$notifyAge}s ago).");
         }
     }
 } else {

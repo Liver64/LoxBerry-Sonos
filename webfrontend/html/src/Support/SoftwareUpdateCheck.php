@@ -113,39 +113,52 @@ class S4L_SoftwareUpdateCheck
 
     private static function checkAndStartUpdates(array $onlineZones): void
     {
-        $referenceUpdate = null;
+        // S1 and S2 players have different firmware: one answer per generation.
+        $updates = [];
+        $builds = [];
 
         foreach ($onlineZones as $zone => $data) {
+            $info = json_decode((string)@file_get_contents('http://' . $data[0] . ':1400/info'), true);
+            if (!is_array($info) || !isset($info['device']['softwareVersion'])) {
+                LOGWARN("bin/SW_Update.php: Player '" . $zone . "' did not return its firmware version and is skipped.");
+                continue;
+            }
+            $generation = (string)($info['device']['swGen'] ?? '');
+            $builds[$zone] = [$generation, $info['device']['softwareVersion']];
+            if (isset($updates[$generation])) {
+                continue;
+            }
+
             try {
                 $sonos = new SonosAccess($data[0]);
-                $referenceUpdate = $sonos->CheckForUpdate();
-                LOGOK("bin/SW_Update.php: Updatecheck for Player '" . $zone . "' executed. Actual Version is: 'v" . $referenceUpdate['version'] . "' Build: '" . $referenceUpdate['build'] . "'");
-                break;
+                $update = $sonos->CheckForUpdate();
+                if (empty($update['build']) || empty($update['updateurl'])) {
+                    LOGWARN("bin/SW_Update.php: Updatecheck for Player '" . $zone . "' returned no version; trying the next online player.");
+                    continue;
+                }
+                $updates[$generation] = $update;
+                LOGOK("bin/SW_Update.php: Updatecheck for Player '" . $zone . "' executed. Actual Version is: 'v" . $update['version'] . "' Build: '" . $update['build'] . "'");
             } catch (Exception $e) {
                 LOGWARN("bin/SW_Update.php: Updatecheck for Player '" . $zone . "' failed; trying the next online player.");
             }
         }
 
-        if (!is_array($referenceUpdate)) {
+        if (empty($updates)) {
             LOGERR('bin/SW_Update.php: Updatecheck could not be executed. No online player provided update information.');
             return;
         }
 
         $updateNeeded = [];
-        foreach ($onlineZones as $zone => $data) {
-            $info = json_decode(@file_get_contents('http://' . $data[0] . ':1400/info'), true);
-            if (!is_array($info) || !isset($info['device']['softwareVersion'])) {
+        foreach ($builds as $zone => [$generation, $currentBuild]) {
+            if (!isset($updates[$generation])) {
                 continue;
             }
-
-            $currentBuild = $info['device']['softwareVersion'];
-            if (!is_null($referenceUpdate['build'])) {
-                if ($currentBuild != $referenceUpdate['build']) {
-                    LOGINF("bin/SW_Update.php: Update for Player '" . $zone . "' required. Current Version is: '" . $currentBuild . "' and will be updated to: '" . $referenceUpdate['build'] . "'");
-                    $updateNeeded[] = $zone;
-                } else {
-                    LOGDEB("bin/SW_Update.php: Update for Player '" . $zone . "' is not required. Current Version: '" . $currentBuild . "' is the most actual");
-                }
+            // Only update to a newer version, never go back.
+            if (version_compare($currentBuild, $updates[$generation]['build'], '<')) {
+                LOGINF("bin/SW_Update.php: Update for Player '" . $zone . "' required. Current Version is: '" . $currentBuild . "' and will be updated to: '" . $updates[$generation]['build'] . "'");
+                $updateNeeded[$zone] = $updates[$generation]['updateurl'];
+            } else {
+                LOGDEB("bin/SW_Update.php: Update for Player '" . $zone . "' is not required. Current Version: '" . $currentBuild . "' is the most actual");
             }
         }
 
@@ -154,9 +167,13 @@ class S4L_SoftwareUpdateCheck
         }
 
         if (count($updateNeeded) > 0) {
-            foreach ($updateNeeded as $zone) {
-                $sonos = new SonosAccess($onlineZones[$zone][0]);
-                $sonos->BeginSoftwareUpdate($referenceUpdate['updateurl']);
+            foreach ($updateNeeded as $zone => $updateUrl) {
+                try {
+                    $sonos = new SonosAccess($onlineZones[$zone][0]);
+                    $sonos->BeginSoftwareUpdate($updateUrl);
+                } catch (Exception $e) {
+                    LOGERR("bin/SW_Update.php: Update for Player '" . $zone . "' could not be started: " . $e->getMessage());
+                }
                 sleep(1);
             }
             LOGDEB('bin/SW_Update.php: We wait 10 Minutes until all players were updated...');
